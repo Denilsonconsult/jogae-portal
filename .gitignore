@@ -1,0 +1,7 @@
+node_modules/
+dist/
+dist-check/
+data/
+tests-output/
+.env*
+*.log

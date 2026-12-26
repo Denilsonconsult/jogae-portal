@@ -1,0 +1,451 @@
+import { Teams, ModePicker, VariantPicker } from './social'
+import { isMeldGame, variants } from './meld-rules.mjs'
+import { MeldTable, Joker, Bicho, DrawGame, VideoSlots, Parcheesi, Words } from './tables'
+import { useEffect, useState, useRef } from 'react'
+import { Ban, CircleHelp, ArrowLeft, Trophy, RefreshCw, DoorOpen, Star, Handshake } from 'lucide-react'
+import { Lobby, BlockPlayer } from './moderation'
+
+import { api, Avatar, Rules, Modal } from './ui'
+import { byId } from './data.mjs'
+import { Bingo, Memoria, Frutas, Roleta } from './single'
+import { DamasXadrez, Domino, Ludo } from './boards'
+import { Truco, Poker, Blackjack, Paciencia } from './cards'
+
+const views = {
+  bingo: Bingo,
+  tropical: Bingo,
+  truco: Truco,
+  poker: Poker,
+  blackjack: Blackjack,
+  paciencia: Paciencia,
+  domino: Domino,
+  ludo: Ludo,
+  xadrez: DamasXadrez,
+  damas: DamasXadrez,
+  memoria: Memoria,
+  frutas: Frutas,
+  roleta: Roleta,
+  tranca: MeldTable,
+  buraco: MeldTable,
+  rummy: MeldTable,
+  joker: Joker,
+  bicho: Bicho,
+  tombola: DrawGame,
+  videobingo: DrawGame,
+  videoslots: VideoSlots,
+  parcheesi: Parcheesi,
+  cruzadas: Words,
+}
+export function Match({ initial, ctx, onRestart }) {
+  const [match, setMatch] = useState(initial)
+  const { state: s, game, invite, players, code } = match
+  const [busy, setBusy] = useState(false)
+  const [blockId, selectBlock] = useState(null)
+  const [overlay, setOverlay] = useState('')
+  const [error, setError] = useState('')
+  const [expired, setExpired] = useState(false)
+  const [copied, setCopied] = useState(false)
+  const [finished, setFinished] = useState(false)
+  const [review, setReview] = useState(false)
+
+  const top = useRef(),
+    sending = useRef(false)
+  const g = byId[game],
+    Table = views[game],
+    done = s?.winner !== undefined
+  const waiting = !s,
+    solo = !invite && g.players === 1
+  const bot = !invite && !solo
+  const path = 'match/' + code
+  const won = done && s.winner === s.me % 2
+  const targetPlayer = players.find((v) => v && v.id === blockId)
+  function block(id) {
+    selectBlock(id)
+    setOverlay('block')
+  }
+  async function setup(pairs, room = false, variant = match.variant) {
+    if (pairs === match.pairs && variant === match.variant && !room) return
+    submit(async () => {
+      if (room) {
+        await api(path + '/leave', {})
+        ctx.leave()
+        ctx.room(game, false, pairs, null, variant)
+      } else {
+        await onRestart(pairs, variant)
+        await api(path + '/leave', {}).catch(() => {})
+      }
+    })
+  }
+  const interrupted = s?.note === 'O outro jogador saiu da sala.'
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(code)
+      setCopied(true)
+    } catch {
+      setError('Selecione o código acima para copiar.')
+    }
+  }
+  function failed(e) {
+    setError(e.status === 404 ? 'Esta sala foi encerrada ou expirou.' : e.message)
+    if ([401, 403, 404].includes(e.status)) setExpired(true)
+  }
+  useEffect(() => {
+    if (expired || done || busy || solo || overlay === 'block' || (!invite && s?.turn === s?.me)) return
+    const controller = new AbortController()
+    let valid = true,
+      t
+    async function poll() {
+      if (sending.current) return
+      try {
+        const next = await api(path, undefined, controller.signal)
+        if (valid && !sending.current) {
+          setMatch((prev) =>
+            prev.state && (!next.state || prev.state.revision >= next.state.revision) ? prev : next,
+          )
+          setError('')
+        }
+      } catch (e) {
+        if (valid && !sending.current) failed(e)
+      }
+      if (valid) t = setTimeout(poll, invite && !players[s?.turn]?.robot ? 930 : 430)
+    }
+    t = setTimeout(poll, match.pairs && players[s?.turn]?.robot ? 440 : invite ? 850 : 760)
+    return () => {
+      valid = false
+      controller.abort()
+      clearTimeout(t)
+    }
+  }, [s?.revision, expired, done, busy, overlay === 'block'])
+  useEffect(() => {
+    if (!done) return
+    ctx.refresh()
+    const t = setTimeout(
+      () => {
+        setFinished(true)
+        setOverlay('')
+        top.current?.closest('dialog')?.scrollTo(0, 0)
+      },
+      interrupted
+        ? 0
+        : game === 'roleta'
+          ? 2200
+          : ['frutas', 'joker', 'bicho', 'videoslots', 'videobingo', 'cruzadas'].includes(game)
+            ? 1550
+            : 750,
+    )
+    return () => clearTimeout(t)
+  }, [done])
+
+  async function submit(fn) {
+    if (sending.current) return
+    setError('')
+    sending.current = true
+    setBusy(true)
+    try {
+      await fn()
+    } catch (e) {
+      failed(e)
+    } finally {
+      setBusy(false)
+      sending.current = false
+    }
+  }
+  function manage(mode, target, seat) {
+    submit(async () => {
+      const response = await api(path + '/manage', { mode, target, seat })
+      if (response.closed) {
+        ctx.leave()
+        ctx.notify('Perfil bloqueado e sala encerrada.')
+        return
+      }
+      if (mode === 'block') {
+        setOverlay('')
+        ctx.presence.refresh()
+      }
+      setMatch(response)
+    })
+  }
+  function move(action) {
+    if (
+      (!s.actions.includes(action) &&
+        !(isMeldGame(game) && s.turn === s.me && /^(set|add|take|fit|other):/.test(action)) &&
+        !(game === 'cruzadas' && /^[0-9]:[A-Z]{2,12}$/.test(action))) ||
+      done ||
+      expired
+    )
+      return
+    submit(async () => {
+      try {
+        setMatch(await api(path, { action, revision: s.revision }))
+      } catch (e) {
+        if (e.status !== 409) throw e
+        setMatch(await api(path))
+      }
+    })
+  }
+  const leave = () =>
+    submit(async () => {
+      if (!done && !expired)
+        try {
+          await api(path + '/leave', {})
+        } catch (e) {
+          if (e.status !== 404) throw e
+        }
+      ctx.leave()
+    })
+  function close() {
+    if (overlay) {
+      setOverlay('')
+      return
+    }
+    if (match.pending && !expired) {
+      leave()
+      return
+    }
+    if (done || expired || (!invite && s?.revision === 0)) {
+      leave()
+      return
+    }
+    setOverlay('exit')
+  }
+  const props = { s, move, busy, players, paused: Boolean(overlay), done }
+  return (
+    <Modal
+      onClose={close}
+      extra={
+        'match ' +
+        (overlay ? 'compact' : isMeldGame(game) && s ? 'wide-felt' : match.pairs ? 'duo-match' : '')
+      }
+      wide
+      label={g.name}
+    >
+      <div ref={top} className="matchhead">
+        {overlay ? (
+          <button className="back" onClick={() => setOverlay('')}>
+            <ArrowLeft size={18} />
+            Voltar à partida
+          </button>
+        ) : (
+          <>
+            <h2>
+              {g.name}
+              {match.variant && (invite || s?.revision > 0) && (
+                <small className="table-variant">{variants[match.variant]}</small>
+              )}
+            </h2>
+            {invite && match.host && s && !done && players.some((v, i) => i && v.id) && (
+              <button
+                className="hostblock"
+                aria-label="Bloquear jogador"
+                title="Bloquear jogador"
+                onClick={() => block(match.pairs ? null : players[1].id)}
+              >
+                <Ban size={16} />
+                <span>Bloquear</span>
+              </button>
+            )}
+            <button
+              className="matchhelp"
+              aria-label="Como jogar"
+              title="Como jogar"
+              onClick={() => setOverlay('rules')}
+            >
+              <CircleHelp size={20} />
+              <span>Como jogar</span>
+            </button>
+          </>
+        )}
+      </div>
+      {error && (
+        <div className="error" role="alert">
+          {error}
+          {expired && <button onClick={ctx.leave}>Voltar ao início</button>}
+        </div>
+      )}
+      {overlay === 'block' && !targetPlayer && (
+        <div className="modalpad blocking-list">
+          <h2>Bloquear jogador</h2>
+          {players.map((v, i) =>
+            v?.id && i > 0 ? (
+              <button key={v.id} onClick={() => block(v.id)}>
+                <Avatar id={v.avatar} frame={v.frame} />
+                {v.name} • #{v.id}
+                <Ban size={18} />
+              </button>
+            ) : null,
+          )}
+        </div>
+      )}
+      {overlay === 'block' && targetPlayer && (
+        <BlockPlayer
+          busy={busy}
+          player={targetPlayer}
+          back={() => setOverlay('')}
+          confirm={() => manage('block', targetPlayer.id)}
+        />
+      )}
+      {overlay === 'rules' && <Rules id={game} inside ctx={ctx} />}
+      {overlay === 'exit' && (
+        <div className="modalpad confirm">
+          <div className="bigicon">
+            <DoorOpen />
+          </div>
+          <h2>Sair da partida?</h2>
+          <p>
+            {waiting
+              ? match.host
+                ? 'A sala será encerrada.'
+                : 'Seu lugar na sala ficará livre.'
+              : invite
+                ? match.pairs
+                  ? 'A outra dupla receberá a vitória.'
+                  : 'O outro jogador receberá a vitória.'
+                : 'Você vai perder o progresso desta partida.'}
+          </p>
+          <div className="row">
+            <button className="secondary" onClick={leave}>
+              Sair
+            </button>
+            <button className="primary" onClick={() => setOverlay('')}>
+              Continuar
+            </button>
+          </div>
+        </div>
+      )}
+      <div hidden={Boolean(overlay) || expired}>
+        {waiting ? (
+          <Lobby
+            ctx={ctx}
+            block={block}
+            match={match}
+            manage={manage}
+            leave={leave}
+            copied={copied}
+            copy={copy}
+            busy={busy}
+          />
+        ) : (
+          <>
+            {g.pairs && !invite && !done && s.revision === 0 && (
+              <div className="quickmodes">
+                <ModePicker pairs={match.pairs} set={(v) => setup(v)} disabled={busy} />
+                {game === 'buraco' && (
+                  <VariantPicker
+                    variant={match.variant}
+                    set={(v) => setup(match.pairs, false, v)}
+                    disabled={busy}
+                  />
+                )}
+                <button className="quickroom" disabled={busy} onClick={() => setup(match.pairs, true)}>
+                  <DoorOpen size={16} />
+                  Criar sala
+                </button>
+              </div>
+            )}
+            {match.pairs && (
+              <>
+                <Teams match={match} />
+                <div className="turnline" role="status">
+                  {done
+                    ? 'Fim de jogo'
+                    : s.turn === s.me
+                      ? 'Sua vez'
+                      : 'Vez de ' + players[s.turn].name + (s.turn % 2 === s.me % 2 ? ' • sua dupla' : '')}
+                </div>
+              </>
+            )}
+            {!solo && !match.pairs && (
+              <div className="versus">
+                {[s.me, 1 - s.me].map((i) => (
+                  <div key={i} className={'player ' + (s.turn === i && !done ? 'on' : '')}>
+                    <Avatar id={players[i].avatar} frame={players[i].frame} />
+                    <span>
+                      <b>{i === s.me ? 'Você' : players[i].name}</b>
+                      <small>
+                        {s.score
+                          ? s.score[i] + ' pts'
+                          : s.duel
+                            ? s.counts[i] + ' marcados'
+                            : ['parcheesi', 'ludo'].includes(game)
+                              ? i
+                                ? 'Azul'
+                                : 'Vermelho'
+                              : ['damas', 'xadrez'].includes(game)
+                                ? i
+                                  ? 'Pretas'
+                                  : 'Brancas'
+                                : game === 'domino'
+                                  ? s.hands[i].length + ' peças'
+                                  : i === s.me
+                                    ? players[i].name
+                                    : bot
+                                      ? 'Computador'
+                                      : 'Convidado'}
+                      </small>
+                    </span>
+                  </div>
+                ))}
+                <span className="whose">
+                  {done ? 'Fim de jogo' : s.me === s.turn ? 'Sua vez' : bot ? 'Pensando…' : 'Aguarde…'}
+                </span>
+              </div>
+            )}
+            <div className={'playing ' + game + (busy ? ' busy' : '')}>
+              <Table {...props} />
+            </div>
+            {finished && !review && (
+              <div className="outcome">
+                <div className={'result ' + (won ? 'victory' : '')}>
+                  <span>{won ? <Trophy /> : s.winner === -1 ? <Handshake /> : <RefreshCw />}</span>
+                  <h2>
+                    {won
+                      ? game === 'tombola'
+                        ? 'Tômbola!'
+                        : g.category === 'Bingo'
+                          ? 'Bingo!'
+                          : match.pairs
+                            ? 'Sua dupla venceu!'
+                            : 'Você venceu!'
+                      : s.winner === -1
+                        ? 'Empate!'
+                        : solo
+                          ? 'Fim da rodada'
+                          : match.pairs
+                            ? 'Sua dupla perdeu'
+                            : 'Você perdeu'}
+                  </h2>
+                  <p>{s.note}</p>
+                  {match.pairs && s.score && (
+                    <b>
+                      {s.score[s.me % 2]} × {s.score[1 - (s.me % 2)]}
+                    </b>
+                  )}
+                  {won && (
+                    <div className="prize">
+                      <Star fill="currentColor" size={17} />+{g.points} pontos
+                    </div>
+                  )}
+                  <button className="primary" disabled={busy} onClick={() => submit(onRestart)}>
+                    <RefreshCw size={17} />
+                    {invite ? 'Criar nova sala' : 'Jogar novamente'}
+                  </button>
+                  <button className="more" onClick={() => setReview(true)}>
+                    Conferir partida
+                  </button>
+                </div>
+              </div>
+            )}
+            {review && (
+              <div className="after">
+                <b>{s.winner === -1 ? 'Empate' : won ? 'Vitória' : 'Derrota'}</b>
+                <button className="primary" onClick={() => submit(onRestart)}>
+                  {invite ? 'Criar nova sala' : 'Jogar novamente'}
+                </button>
+              </div>
+            )}
+          </>
+        )}
+      </div>
+    </Modal>
+  )
+}
