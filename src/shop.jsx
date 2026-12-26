@@ -12,6 +12,7 @@ import {
   Plus,
   ShieldCheck,
   Star,
+  Wallet,
 } from 'lucide-react'
 import { api, Avatar } from './ui'
 import { packs, methods, frames } from './shop-data.mjs'
@@ -24,7 +25,7 @@ const status = {
   cancelled: 'Cancelado',
   expired: 'Expirado',
 }
-const icons = { pix: Diamond, card: CreditCard, boleto: Barcode }
+const icons = { pix: Diamond, card: CreditCard, boleto: Barcode, paypal: Wallet }
 export function Coin() {
   return (
     <span className="chipstar" aria-hidden>
@@ -181,7 +182,7 @@ export function Shop({ ctx }) {
                 <h3>Forma de pagamento</h3>
                 <div className="methods">
                   {Object.keys(methods).map((k) => {
-                    const Icon = icons[k]
+                    const Icon = icons[k] || CreditCard
                     return (
                       <button key={k} aria-pressed={method === k} onClick={() => pay(k)}>
                         <Icon size={17} />
@@ -350,6 +351,8 @@ export function Shop({ ctx }) {
                 <Diamond size={36} />
               ) : order.method === 'card' ? (
                 <CreditCard size={36} />
+              ) : order.method === 'paypal' ? (
+                <Wallet size={36} />
               ) : (
                 <Barcode size={36} />
               )}
@@ -358,7 +361,9 @@ export function Shop({ ctx }) {
                   ? 'Pix simulado'
                   : order.method === 'card'
                     ? 'Cartão fictício •••• 4242'
-                    : 'Boleto sem valor bancário'}
+                    : order.method === 'paypal'
+                      ? 'PayPal simulado'
+                      : 'Boleto sem valor bancário'}
               </b>
               <small>
                 Pedido {order.id.slice(0, 8).toUpperCase()} • {fmt(order.chips)} fichas

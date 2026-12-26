@@ -1972,3 +1972,55 @@ body:has(dialog[open]) {
     max-width: 125px;
   }
 }
+
+/* Ajuste responsivo do cabeçalho para notebooks (1280px–1366px) e grade de pagamentos */
+header .wrap {
+  width: min(96%, 1340px);
+}
+.topbar {
+  gap: 10px;
+}
+.topbar .logo {
+  font-size: clamp(26px, 2.2vw, 34px);
+}
+.topbar .logo img {
+  width: clamp(34px, 2.8vw, 42px);
+}
+.topbar nav {
+  margin-left: clamp(12px, 1.8vw, 36px);
+  gap: clamp(10px, 1.3vw, 22px);
+}
+.topbar nav a {
+  font-size: 14px;
+  gap: 6px;
+  white-space: nowrap;
+}
+.topbar .find {
+  width: clamp(130px, 12.5vw, 210px);
+  height: 40px;
+  padding: 0 10px 0 12px;
+}
+.topbar .actions {
+  margin-left: 8px;
+  gap: 8px;
+  flex-shrink: 0;
+}
+@media (max-width: 1400px) {
+  .topbar .find kbd {
+    display: none;
+  }
+}
+@media (max-width: 1180px) {
+  .topbar .find {
+    width: 120px;
+  }
+  .topbar nav {
+    gap: 10px;
+    margin-left: 10px;
+  }
+}
+.shop .methods {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
