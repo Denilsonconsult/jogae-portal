@@ -1,52 +1,85 @@
 import { useEffect, useState, useRef } from 'react'
 import {
-  ArrowLeft,
+  Check,
   Coins,
+  Crown,
+  DoorOpen,
+  Eye,
+  Flame,
   Gift,
   Lock,
-  MessageSquare,
+  Play,
   Plus,
-  RefreshCw,
   Send,
-  UsersRound,
-  Crown,
+  Settings,
+  SlidersHorizontal,
   Sparkles,
+  Swords,
+  Target,
+  Timer,
+  UsersRound,
+  X,
+  Zap,
 } from 'lucide-react'
-import { api, Avatar } from './ui'
+import { Avatar, api } from './ui'
 import { games, byId } from './data.mjs'
-import { variants } from './meld-rules.mjs'
+import './lobbies.css'
 
-const ROOM_GAMES = games.filter((g) => g.room)
-const STAKES = [500, 2500, 5000, 10000, 50000, 100000]
-const EMOJIS = ['👍', '😄', '👏', '🔥', '🃏', '🎉']
+const MULTI_GAMES = games.filter((g) => g.room)
+const EMOJIS = ['👏', '🔥', '😄', '🃏', '🏆', '😎', '❤️', '👍']
+const BURACO_VARIANTS = [
+  ['aberto', 'Aberto'],
+  ['fechado', 'Fechado'],
+  ['stbl', 'Fechado STBL'],
+]
 
 export function Lobbies({ ctx }) {
-  const [hall, setHall] = useState(null)
-  const [data, setData] = useState({ halls: [], tables: [], chat: [] })
-  const [gameFilter, setGameFilter] = useState('')
-  const [creating, setCreating] = useState(false)
-  const [newGame, setNewGame] = useState('buraco')
-  const [newVariant, setNewVariant] = useState('aberto')
-  const [newPairs, setNewPairs] = useState(false)
-  const [newStake, setNewStake] = useState(5000)
-  const [msg, setMsg] = useState('')
-  const [countdown, setCountdown] = useState(6)
+  const [hall, setHall] = useState('abismo')
+  const [gameFilter, setGameFilter] = useState('buraco')
+  const [data, setData] = useState({ halls: [], tables: [], playersList: [], chat: [] })
+  const [roomModal, setRoomModal] = useState(false)
+  const [optModal, setOptModal] = useState(null) // null or { tableNo }
+  const [sideTab, setSideTab] = useState('sala') // 'sala' | 'ajustes'
+  const [onlyOpen, setOnlyOpen] = useState(false)
+  const [soundOn, setSoundOn] = useState(true)
+  const [chatText, setChatText] = useState('')
+  const [sending, setSending] = useState(false)
+  const [busy, setBusy] = useState(false)
   const chatEnd = useRef(null)
 
-  async function load(selectedHall = hall, filterGame = gameFilter) {
+  // Opções de mesa (estilo LudiJogos)
+  const [turnSec, setTurnSec] = useState(25)
+  const [ranked, setRanked] = useState(true)
+  const [stake, setStake] = useState(1000)
+  const [privateTable, setPrivateTable] = useState(false)
+  const [allowSpectators, setAllowSpectators] = useState(true)
+  const [variant, setVariant] = useState('aberto')
+  const [express, setExpress] = useState(true)
+  const [targetPoints, setTargetPoints] = useState(2000)
+  const [pairs, setPairs] = useState(true)
+
+  const currentHallObj = data.halls.find((h) => h.id === hall) || {
+    id: hall,
+    name: 'Abismo',
+    minStake: 500,
+    maxStake: 5000,
+  }
+  const currentGameObj = byId[gameFilter] || MULTI_GAMES[0]
+
+  async function load(h = hall, g = gameFilter) {
     try {
-      const qs = new URLSearchParams()
-      if (selectedHall) qs.set('hall', selectedHall)
-      if (filterGame) qs.set('game', filterGame)
-      const q = qs.toString()
-      const res = await api('lobbies' + (q ? '?' + q : ''))
+      const q = new URLSearchParams()
+      if (h) q.set('hall', h)
+      if (g) q.set('game', g)
+      const res = await api('lobbies?' + q.toString())
       setData(res)
-      setCountdown(6)
     } catch {}
   }
 
   useEffect(() => {
-    let ws, timer, closed = false
+    let ws,
+      timer,
+      closed = false
     const connect = () => {
       if (closed) return
       const proto = location.protocol === 'https:' ? 'wss:' : 'ws:'
@@ -72,293 +105,527 @@ export function Lobbies({ ctx }) {
   useEffect(() => {
     load(hall, gameFilter)
     const poll = setInterval(() => load(hall, gameFilter), 6000)
-    const tick = setInterval(() => setCountdown((c) => (c > 1 ? c - 1 : 6)), 1000)
-    return () => {
-      clearInterval(poll)
-      clearInterval(tick)
-    }
+    return () => clearInterval(poll)
   }, [hall, gameFilter])
 
   useEffect(() => {
     chatEnd.current?.scrollIntoView({ behavior: 'smooth' })
   }, [data.chat.length])
 
-  async function createPublicTable(e) {
-    e.preventDefault()
-    const g = byId[newGame]
-    const pairs = Boolean(newPairs && g?.pairs)
-    const variant = newGame === 'buraco' ? newVariant : undefined
-    setCreating(false)
-    ctx.start(newGame, true, null, pairs, variant, hall || 'casuais', newStake)
+  function openTableOptions(tableNo) {
+    const min = currentHallObj.minStake || 500
+    const max = currentHallObj.maxStake || 5000
+    setStake((prev) => Math.max(min, Math.min(max, prev)))
+    setPairs(Boolean(currentGameObj?.pairs))
+    setOptModal({ tableNo })
+  }
+
+  async function createConfiguredTable(e) {
+    e?.preventDefault()
+    if (busy || !optModal) return
+    setBusy(true)
+    try {
+      const r = await api('match', {
+        id: gameFilter,
+        invite: true,
+        pairs: currentGameObj?.pairs ? pairs : false,
+        variant: gameFilter === 'buraco' ? variant : undefined,
+        hall,
+        tableNo: optModal.tableNo,
+        stake,
+        turnSec,
+        ranked,
+        privateTable,
+        allowSpectators,
+        express,
+        targetPoints,
+      })
+      setOptModal(null)
+      ctx.setRoom(r)
+    } catch (err) {
+      ctx.setError?.(err.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function joinTable(code) {
+    if (busy) return
+    setBusy(true)
+    try {
+      const r = await api(`match/${code}/join`, {})
+      ctx.setRoom(r)
+    } catch (err) {
+      ctx.setError?.(err.message)
+    } finally {
+      setBusy(false)
+    }
   }
 
   async function sendChat(e) {
     e.preventDefault()
-    if (!msg.trim() || !hall) return
+    if (!chatText.trim() || sending) return
+    setSending(true)
     try {
-      const res = await api('lobby/chat', { hall, text: msg.trim() })
-      setMsg('')
+      const res = await api('lobby/chat', { hall, text: chatText.trim() })
       setData((d) => ({ ...d, chat: res.chat }))
-    } catch (err) {
-      ctx.notify(err.message)
-    }
+      setChatText('')
+    } catch {}
+    setSending(false)
   }
 
-  const activeHall = data.halls.find((h) => h.id === hall)
-  const onlinePeople = ctx.presence?.people || []
-
-  if (!hall) {
-    return (
-      <section className="lobbies-shell">
-        <div className="lobbies-main">
-          <div className="lobbies-head">
-            <div>
-              <div className="kicker">
-                <UsersRound size={16} /> Salas Multiplayer
-              </div>
-              <h2>Escolha uma Sala para Jogar</h2>
-            </div>
-            <button className="btn-private-hall" onClick={() => ctx.room()}>
-              <Lock size={16} /> Sala Privada (Código)
-            </button>
-          </div>
-
-          <div className="halls-stack">
-            {data.halls.map((h) => (
-              <div key={h.id} className={'hall-row ' + h.theme}>
-                <div className="hall-info">
-                  <div className="hall-name">
-                    {h.theme === 'vip' && <Crown size={20} />}
-                    <strong>{h.name}</strong>
-                  </div>
-                  <span>{h.desc}</span>
-                </div>
-                <div className="hall-meta">
-                  <span className="hall-cap">
-                    <UsersRound size={17} /> {h.online} / {h.capacity}
-                  </span>
-                  <button className="hall-enter" onClick={() => setHall(h.id)}>
-                    ENTRAR
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <aside className="lobbies-side">
-          <div className="side-box">
-            <div className="side-title">
-              <UsersRound size={16} /> Conectados ({onlinePeople.length})
-            </div>
-            <div className="side-list">
-              {onlinePeople.length === 0 ? (
-                <p className="side-empty">Convide amigos com o link da sala para jogar junto.</p>
-              ) : (
-                onlinePeople.slice(0, 12).map((p) => (
-                  <div className="side-person" key={p.id}>
-                    <Avatar id={p.avatar} frame={p.frame} />
-                    <div className="side-person-meta">
-                      <b>{p.name}</b>
-                      <small>{byId[p.game]?.name || 'No lobby'}</small>
-                    </div>
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
-        </aside>
-      </section>
-    )
+  // Monta grade estilo LudiJogos: sempre pelo menos 8 mesas numeradas (Mesa 1 .. Mesa 8+)
+  const tableByNo = new Map(data.tables.map((t) => [t.tableNo, t]))
+  const maxNo = Math.max(8, ...data.tables.map((t) => t.tableNo || 0))
+  const slots = []
+  for (let n = 1; n <= maxNo; n++) {
+    const t = tableByNo.get(n) || null
+    if (onlyOpen && t && t.filled >= t.seats) continue
+    slots.push({ tableNo: n, table: t })
   }
+
+  const meList = data.playersList.filter((p) => p.me)
+  const othersList = data.playersList.filter((p) => !p.me)
 
   return (
-    <section className="lobbies-shell">
-      <div className="lobbies-main">
-        <div className="lobbies-head">
-          <div className="hall-title-wrap">
-            <button className="btn-back-hall" onClick={() => setHall(null)}>
-              <ArrowLeft size={16} /> Voltar às Salas
-            </button>
-            <div>
-              <h2>{activeHall?.name || 'SALA'}</h2>
-              <small>Atualizando mesas em {countdown}s</small>
-            </div>
-          </div>
-          <div className="hall-controls">
-            <select value={gameFilter} onChange={(e) => setGameFilter(e.target.value)} aria-label="Filtrar jogo">
-              <option value="">Todos os jogos</option>
-              {ROOM_GAMES.map((g) => (
+    <section className="wrap ludi-lobby">
+      {/* Barra superior azul royal estilo LudiJogos */}
+      <div className="ludi-topbar">
+        <div className="ludi-top-left">
+          <button className="ludi-salas-btn" onClick={() => setRoomModal(true)}>
+            <DoorOpen size={17} /> Salas
+          </button>
+          <div className="ludi-game-badge">
+            <select
+              aria-label="Escolher jogo da sala"
+              value={gameFilter}
+              onChange={(e) => setGameFilter(e.target.value)}
+            >
+              {MULTI_GAMES.map((g) => (
                 <option key={g.id} value={g.id}>
                   {g.name}
                 </option>
               ))}
             </select>
-            <button className="icon" title="Atualizar agora" onClick={() => load(hall, gameFilter)}>
-              <RefreshCw size={16} />
-            </button>
+            <small>
+              Sala <b>{currentHallObj.name}</b> • {currentHallObj.minStake.toLocaleString('pt-BR')}–
+              {currentHallObj.maxStake.toLocaleString('pt-BR')} fichas
+            </small>
           </div>
         </div>
-
-        {creating && (
-          <form className="create-table-bar" onSubmit={createPublicTable}>
-            <div className="ct-title">
-              <Sparkles size={16} /> Configurar Nova Mesa Pública em {activeHall?.name}
-            </div>
-            <div className="ct-fields">
-              <label>
-                Jogo
-                <select value={newGame} onChange={(e) => setNewGame(e.target.value)}>
-                  {ROOM_GAMES.map((g) => (
-                    <option key={g.id} value={g.id}>
-                      {g.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              {newGame === 'buraco' && (
-                <label>
-                  Modalidade
-                  <select value={newVariant} onChange={(e) => setNewVariant(e.target.value)}>
-                    {Object.entries(variants).map(([k, v]) => (
-                      <option key={k} value={k}>
-                        {v}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              )}
-              {byId[newGame]?.pairs && (
-                <label>
-                  Formato
-                  <select value={newPairs ? '2' : '1'} onChange={(e) => setNewPairs(e.target.value === '2')}>
-                    <option value="1">1 × 1 (Individual)</option>
-                    <option value="2">2 × 2 (Duplas)</option>
-                  </select>
-                </label>
-              )}
-              <label>
-                Fichas da Mesa
-                <select value={newStake} onChange={(e) => setNewStake(Number(e.target.value))}>
-                  {STAKES.map((st) => (
-                    <option key={st} value={st}>
-                      {st.toLocaleString('pt-BR')} fichas
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
-            <div className="ct-actions">
-              <button type="button" onClick={() => setCreating(false)}>
-                Cancelar
-              </button>
-              <button type="submit" className="primary">
-                Abrir Mesa Agora
-              </button>
-            </div>
-          </form>
-        )}
-
-        <div className="tables-grid">
-          <button className="table-card create-card" onClick={() => setCreating(true)}>
-            <div className="create-plus">
-              <Plus size={30} />
-            </div>
-            <strong>CRIAR MESA</strong>
-            <span>Escolha o jogo, formato e fichas</span>
+        <div className="ludi-top-right">
+          <button className="ludi-chips-pill" onClick={() => ctx.open('loja')}>
+            <Coins size={16} /> {(ctx.user?.chips ?? 0).toLocaleString('pt-BR')} fichas <b>Comprar</b>
           </button>
+          <button className="ludi-create-btn" onClick={() => openTableOptions(maxNo + 1)}>
+            <Plus size={16} /> Criar mesa
+          </button>
+        </div>
+      </div>
 
-          {data.tables.map((t) => {
-            const full = t.filled >= t.seats || t.inProgress
-            const isVip = t.stake >= 50000
+      {/* Corpo principal: Grade 2 colunas de Mesas (esquerda) + Sidebar Jogadores/Chat (direita) */}
+      <div className="ludi-body">
+        <div className="ludi-tables-grid">
+          {slots.map(({ tableNo, table }) => {
+            const isPairs = table ? table.pairs : Boolean(currentGameObj?.pairs)
+            const leftSeats = table ? (isPairs ? [table.players[0], table.players[2]] : [table.players[0]]) : isPairs ? [null, null] : [null]
+            const rightSeats = table ? (isPairs ? [table.players[1], table.players[3]] : [table.players[1]]) : isPairs ? [null, null] : [null]
+            const isFull = table && table.filled >= table.seats
+
             return (
-              <div key={t.code} className={'table-card ' + (isVip ? 'vip-card' : full ? 'full-card' : 'open-card')}>
-                <div className="tc-head">
-                  <b>
-                    {byId[t.game]?.name || t.game}
-                    {t.variant ? ' ' + variants[t.variant] : ''}
-                  </b>
-                  <span>{t.pairs ? '2 × 2' : '1 × 1'}</span>
-                </div>
-                <div className="tc-seats">
-                  {t.players.map((p, idx) =>
-                    p ? (
-                      <div className="tc-seat" key={idx}>
-                        <Avatar id={p.avatar} frame={p.frame} />
-                        <small>{p.name}</small>
-                      </div>
+              <div key={tableNo} className={`ludi-table-card ${table ? 'active' : 'empty'}`}>
+                <div className="ludi-table-head">
+                  <span className="ludi-table-title">Mesa {tableNo}</span>
+                  <div className="ludi-table-icons">
+                    {table ? (
+                      <>
+                        {table.express && (
+                          <span title="Partida Express">
+                            <Zap size={13} />
+                          </span>
+                        )}
+                        <span title="Limite de pontos">
+                          <Target size={13} /> {table.targetPoints}
+                        </span>
+                        <span title="Aposta em fichas">
+                          <Coins size={13} /> {table.stake}
+                        </span>
+                        <span title="Tempo por turno">
+                          <Timer size={13} /> {table.turnSec}s
+                        </span>
+                        {table.ranked && (
+                          <span title="Competir por pontos e fichas">
+                            <Swords size={13} />
+                          </span>
+                        )}
+                        {table.privateTable && (
+                          <span title="Mesa privada">
+                            <Lock size={13} />
+                          </span>
+                        )}
+                      </>
                     ) : (
-                      <div className="tc-seat empty" key={idx}>
-                        <span className="seat-plus">+</span>
-                        <small>Livre</small>
-                      </div>
-                    ),
+                      <span className="ludi-free-tag">Livre • Clique para configurar</span>
+                    )}
+                  </div>
+                  {table ? (
+                    isFull && !table.mine ? (
+                      <button
+                        className="ludi-action-btn watch"
+                        disabled={busy || !table.allowSpectators}
+                        onClick={() => joinTable(table.code)}
+                      >
+                        <Eye size={13} /> Ver
+                      </button>
+                    ) : (
+                      <button
+                        className="ludi-action-btn play"
+                        disabled={busy}
+                        onClick={() => joinTable(table.code)}
+                      >
+                        {table.mine ? 'Voltar' : 'Jogar'}
+                      </button>
+                    )
+                  ) : (
+                    <button
+                      className="ludi-action-btn play"
+                      disabled={busy}
+                      onClick={() => openTableOptions(tableNo)}
+                    >
+                      Jogar
+                    </button>
                   )}
                 </div>
-                <div className="tc-foot">
-                  <span className="tc-stake">
-                    <Coins size={14} /> {t.stake.toLocaleString('pt-BR')}
-                  </span>
-                  {t.mine ? (
-                    <button className="tc-join" onClick={() => ctx.join(t.code)}>
-                      VOLTAR
-                    </button>
-                  ) : !full ? (
-                    <button className="tc-join" disabled={ctx.busy} onClick={() => ctx.join(t.code)}>
-                      JOGAR
-                    </button>
-                  ) : (
-                    <span className="tc-busy">EM JOGO</span>
-                  )}
+
+                <div className="ludi-table-seats">
+                  <div className="ludi-side">
+                    {leftSeats.map((p, idx) =>
+                      p ? (
+                        <div key={idx} className="ludi-seat taken">
+                          <Avatar id={p.avatar} />
+                          <span>{p.name}</span>
+                        </div>
+                      ) : (
+                        <button
+                          key={idx}
+                          className="ludi-seat open"
+                          title={table ? 'Sentar nesta mesa' : `Configurar Mesa ${tableNo}`}
+                          onClick={() => (table ? joinTable(table.code) : openTableOptions(tableNo))}
+                        >
+                          <span className="ludi-q">?</span>
+                          <small>Livre</small>
+                        </button>
+                      ),
+                    )}
+                  </div>
+
+                  <div className="ludi-vs">VS</div>
+
+                  <div className="ludi-side">
+                    {rightSeats.map((p, idx) =>
+                      p ? (
+                        <div key={idx} className="ludi-seat taken">
+                          <Avatar id={p.avatar} />
+                          <span>{p.name}</span>
+                        </div>
+                      ) : (
+                        <button
+                          key={idx}
+                          className="ludi-seat open"
+                          title={table ? 'Sentar nesta mesa' : `Configurar Mesa ${tableNo}`}
+                          onClick={() => (table ? joinTable(table.code) : openTableOptions(tableNo))}
+                        >
+                          <span className="ludi-q">?</span>
+                          <small>Livre</small>
+                        </button>
+                      ),
+                    )}
+                  </div>
                 </div>
               </div>
             )
           })}
         </div>
+
+        {/* Barra lateral direita: Abas Sala | Ajustes + Lista de Jogadores + Chat da Sala */}
+        <aside className="ludi-sidebar">
+          <div className="ludi-side-tabs">
+            <button className={sideTab === 'sala' ? 'on' : ''} onClick={() => setSideTab('sala')}>
+              <UsersRound size={15} /> Sala ({data.playersList.length})
+            </button>
+            <button className={sideTab === 'ajustes' ? 'on' : ''} onClick={() => setSideTab('ajustes')}>
+              <Settings size={15} /> Ajustes
+            </button>
+          </div>
+
+          {sideTab === 'sala' ? (
+            <>
+              <div className="ludi-players-box">
+                <div className="ludi-players-head">
+                  <span>Jogadores</span>
+                  <span>Nv.</span>
+                  <span>XP</span>
+                  <span>Mesa</span>
+                </div>
+                <div className="ludi-players-scroll">
+                  <div className="ludi-players-group">Você</div>
+                  {meList.map((p) => (
+                    <div key={p.id} className="ludi-player-row me">
+                      <span className="ludi-p-name">{p.name}</span>
+                      <span className="ludi-lv">{p.level}</span>
+                      <span>{p.xp.toLocaleString('pt-BR')}</span>
+                      <span>{p.tableNo || '--'}</span>
+                    </div>
+                  ))}
+                  <div className="ludi-players-group">Outros jogadores ({othersList.length})</div>
+                  {!othersList.length ? (
+                    <div className="ludi-player-empty">Convide amigos para jogar nesta sala!</div>
+                  ) : (
+                    othersList.map((p) => (
+                      <div key={p.id} className="ludi-player-row">
+                        <span className="ludi-p-name">{p.name}</span>
+                        <span className="ludi-lv">{p.level}</span>
+                        <span>{p.xp.toLocaleString('pt-BR')}</span>
+                        <span>{p.tableNo || '--'}</span>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+
+              <div className="ludi-chat-box">
+                <div className="ludi-chat-feed">
+                  <div className="ludi-chat-sys">
+                    Sala <b>{currentHallObj.name}</b> • {currentGameObj?.name}. Bem-vindo ao Jogaê!
+                  </div>
+                  {data.chat.map((m) =>
+                    m.system ? (
+                      <div key={m.id} className="ludi-chat-sys">
+                        {m.text}
+                      </div>
+                    ) : (
+                      <div key={m.id} className="ludi-chat-msg">
+                        <b>{m.name}:</b> {m.text}
+                      </div>
+                    ),
+                  )}
+                  <div ref={chatEnd} />
+                </div>
+                <div className="ludi-emoji-row">
+                  {EMOJIS.map((em) => (
+                    <button key={em} type="button" onClick={() => setChatText((t) => t + em)}>
+                      {em}
+                    </button>
+                  ))}
+                </div>
+                <form className="ludi-chat-form" onSubmit={sendChat}>
+                  <input
+                    placeholder="Falar na sala..."
+                    maxLength={200}
+                    value={chatText}
+                    onChange={(e) => setChatText(e.target.value)}
+                  />
+                  <button type="submit" disabled={sending || !chatText.trim()} aria-label="Enviar">
+                    <Send size={15} />
+                  </button>
+                </form>
+              </div>
+            </>
+          ) : (
+            <div className="ludi-ajustes-box">
+              <h4>Preferências da sala</h4>
+              <label className="ludi-check-row">
+                <input type="checkbox" checked={onlyOpen} onChange={(e) => setOnlyOpen(e.target.checked)} />
+                <span>Mostrar apenas mesas com vaga</span>
+              </label>
+              <label className="ludi-check-row">
+                <input type="checkbox" checked={soundOn} onChange={(e) => setSoundOn(e.target.checked)} />
+                <span>Avisos sonoros nas jogadas</span>
+              </label>
+              <button className="ludi-salas-btn full" onClick={() => setRoomModal(true)}>
+                Trocar de sala ({currentHallObj.name})
+              </button>
+              <button className="ludi-salas-btn full" onClick={() => ctx.open('bonus')}>
+                <Gift size={15} /> Abrir Bônus Diário
+              </button>
+            </div>
+          )}
+        </aside>
       </div>
 
-      {/* Live Hall Chat Sidebar */}
-      <aside className="lobbies-side">
-        <div className="side-box chat-box">
-          <div className="side-title">
-            <MessageSquare size={16} /> Chat da Sala ({activeHall?.name})
+      {/* Modal 1: Escolha uma sala (estilo LudiJogos) */}
+      {roomModal && (
+        <div className="ludi-modal-backdrop" onClick={() => setRoomModal(false)}>
+          <div className="ludi-modal rooms-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="ludi-modal-head">
+              <h3>Escolha uma sala</h3>
+              <button onClick={() => setRoomModal(false)} aria-label="Fechar">
+                <X size={18} />
+              </button>
+            </div>
+            <div className="ludi-rooms-table-head">
+              <span>Nome</span>
+              <span>Aposta</span>
+              <span>Jogadores</span>
+            </div>
+            <div className="ludi-rooms-list">
+              {data.halls.map((h) => {
+                const full = h.online >= h.capacity
+                return (
+                  <button
+                    key={h.id}
+                    className={`ludi-room-row ${h.id === hall ? 'current' : ''} ${h.theme === 'vip' ? 'vip' : ''}`}
+                    onClick={() => {
+                      setHall(h.id)
+                      setRoomModal(false)
+                    }}
+                  >
+                    <span className="ludi-room-name">
+                      <i className={`ludi-dot ${full ? 'full' : 'ok'}`} />
+                      {h.theme === 'vip' && <Crown size={14} />}
+                      <b>{h.name}</b>
+                    </span>
+                    <span className="ludi-room-stake">
+                      {h.minStake.toLocaleString('pt-BR')}–{h.maxStake.toLocaleString('pt-BR')}
+                    </span>
+                    <span className="ludi-room-count">
+                      <UsersRound size={13} /> {full ? 'cheia' : h.online}
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
           </div>
-          <div className="chat-messages">
-            {data.chat.length === 0 ? (
-              <p className="side-empty">Nenhuma mensagem ainda. Diga oi para a sala!</p>
-            ) : (
-              data.chat.map((m) => (
-                <div className="chat-line" key={m.id}>
-                  <Avatar id={m.avatar} />
-                  <div>
-                    <b>{m.name}</b>
-                    <p>{m.text}</p>
+        </div>
+      )}
+
+      {/* Modal 2: Opções de mesa X (estilo LudiJogos Buraco / Tranca) */}
+      {optModal && (
+        <div className="ludi-modal-backdrop" onClick={() => setOptModal(null)}>
+          <form className="ludi-modal options-modal" onClick={(e) => e.stopPropagation()} onSubmit={createConfiguredTable}>
+            <div className="ludi-modal-head">
+              <h3>
+                <SlidersHorizontal size={17} /> Opções de mesa {optModal.tableNo} ({currentGameObj?.name})
+              </h3>
+              <button type="button" onClick={() => setOptModal(null)} aria-label="Fechar">
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="ludi-opt-body">
+              <div className="ludi-opt-slider">
+                <label>
+                  <Timer size={15} /> Tempo por turno: <b>{turnSec} s</b>
+                </label>
+                <input
+                  type="range"
+                  min={15}
+                  max={60}
+                  step={5}
+                  value={turnSec}
+                  onChange={(e) => setTurnSec(Number(e.target.value))}
+                />
+              </div>
+
+              <label className="ludi-check-row">
+                <input type="checkbox" checked={ranked} onChange={(e) => setRanked(e.target.checked)} />
+                <Swords size={15} /> <span>Competir por pontos e fichas</span>
+              </label>
+
+              <div className="ludi-opt-slider">
+                <label>
+                  <Coins size={15} /> Aposta por partida: <b>{stake.toLocaleString('pt-BR')} fichas</b>
+                </label>
+                <input
+                  type="range"
+                  min={currentHallObj.minStake}
+                  max={currentHallObj.maxStake}
+                  step={currentHallObj.minStake >= 5000 ? 5000 : 500}
+                  value={stake}
+                  onChange={(e) => setStake(Number(e.target.value))}
+                />
+              </div>
+
+              <label className="ludi-check-row">
+                <input type="checkbox" checked={privateTable} onChange={(e) => setPrivateTable(e.target.checked)} />
+                <Lock size={15} /> <span>Mesa privada (somente amigos ou por convite)</span>
+              </label>
+
+              <label className="ludi-check-row">
+                <input
+                  type="checkbox"
+                  checked={allowSpectators}
+                  onChange={(e) => setAllowSpectators(e.target.checked)}
+                />
+                <Eye size={15} /> <span>Permitir público</span>
+              </label>
+
+              {gameFilter === 'buraco' && (
+                <div className="ludi-opt-group">
+                  <span className="ludi-opt-label">Modalidade de Buraco:</span>
+                  <div className="ludi-radio-grid">
+                    {BURACO_VARIANTS.map(([k, label]) => (
+                      <label key={k} className="ludi-radio-item">
+                        <input
+                          type="radio"
+                          name="buraco_variant"
+                          checked={variant === k}
+                          onChange={() => setVariant(k)}
+                        />
+                        <span>{label}</span>
+                      </label>
+                    ))}
                   </div>
                 </div>
-              ))
-            )}
-            <div ref={chatEnd} />
-          </div>
-          <div className="chat-emojis">
-            {EMOJIS.map((em) => (
-              <button key={em} type="button" onClick={() => setMsg((prev) => prev + em)}>
-                {em}
+              )}
+
+              <label className="ludi-check-row">
+                <input type="checkbox" checked={express} onChange={(e) => setExpress(e.target.checked)} />
+                <Zap size={15} /> <span>Express (Partidas rápidas)</span>
+              </label>
+
+              <div className="ludi-opt-slider">
+                <label>
+                  <Target size={15} /> Limite de pontos: <b>{targetPoints.toLocaleString('pt-BR')} pontos</b>
+                </label>
+                <input
+                  type="range"
+                  min={1000}
+                  max={3000}
+                  step={1000}
+                  value={targetPoints}
+                  onChange={(e) => setTargetPoints(Number(e.target.value))}
+                />
+              </div>
+
+              {currentGameObj?.pairs && (
+                <div className="ludi-opt-group">
+                  <span className="ludi-opt-label">Número de jogadores:</span>
+                  <div className="ludi-radio-grid">
+                    <label className="ludi-radio-item">
+                      <input type="radio" name="num_players" checked={!pairs} onChange={() => setPairs(false)} />
+                      <span>2 jogadores</span>
+                    </label>
+                    <label className="ludi-radio-item">
+                      <input type="radio" name="num_players" checked={pairs} onChange={() => setPairs(true)} />
+                      <span>2 duplas</span>
+                    </label>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="ludi-modal-foot">
+              <button type="submit" className="ludi-btn-accept" disabled={busy}>
+                {busy ? 'Abrindo mesa…' : 'Aceitar'}
               </button>
-            ))}
-          </div>
-          <form className="chat-form" onSubmit={sendChat}>
-            <input
-              value={msg}
-              onChange={(e) => setMsg(e.target.value)}
-              placeholder="Escreva aqui a mensagem..."
-              maxLength={200}
-            />
-            <button type="submit" aria-label="Enviar mensagem">
-              <Send size={15} />
-            </button>
+              <button type="button" className="ludi-btn-cancel" onClick={() => setOptModal(null)}>
+                Cancelar
+              </button>
+            </div>
           </form>
         </div>
-      </aside>
+      )}
     </section>
   )
 }
@@ -366,6 +633,7 @@ export function Lobbies({ ctx }) {
 export function DailyBonus({ ctx }) {
   const [info, setInfo] = useState(null)
   const [claiming, setClaiming] = useState(false)
+  const [doneMsg, setDoneMsg] = useState('')
 
   useEffect(() => {
     api('bonus')
@@ -374,50 +642,58 @@ export function DailyBonus({ ctx }) {
   }, [])
 
   async function claim() {
-    if (claiming || !info || info.claimedToday) return
+    if (claiming || info?.claimedToday) return
     setClaiming(true)
     try {
       const res = await api('bonus/claim', {})
-      setInfo(res)
-      await ctx.refresh()
-      ctx.notify(`Bônus do Dia ${res.day} resgatado: +${res.reward} fichas!`)
+      setInfo({ ...info, day: res.day, claimedToday: true })
+      setDoneMsg(`+${res.reward} fichas creditadas na sua conta!`)
+      await ctx.refresh?.()
     } catch (e) {
-      ctx.notify(e.message)
+      setDoneMsg(e.message)
     } finally {
       setClaiming(false)
     }
   }
 
+  const rewards = info?.rewards || [300, 500, 800, 1200, 2500]
+  const activeDay = info?.day || 1
+
   return (
-    <div className="modalpad bonus-modal">
-      <div className="kicker">
-        <Gift size={17} /> Recompensa Diária
+    <div className="bonus-modal">
+      <div className="bonus-hero">
+        <Sparkles size={26} />
+        <h2>Bônus Diário Progressivo</h2>
+        <p>Entre todos os dias para multiplicar suas fichas grátis</p>
       </div>
-      <h2>Bônus Diário Progressivo</h2>
-      <p className="bonus-sub">Entre todo dia para ganhar fichas grátis e subir no ranking.</p>
-      {info && (
-        <>
-          <div className="bonus-grid">
-            {info.rewards.map((amt, i) => {
-              const day = i + 1
-              const active = day === info.day && !info.claimedToday
-              const past = day < info.day || (day === info.day && info.claimedToday)
-              return (
-                <div key={day} className={'bonus-day ' + (active ? 'active' : past ? 'done' : '')}>
-                  <small>Dia {day}</small>
-                  <strong>+{amt}</strong>
-                  <span>{past ? '✓' : active ? '🎁' : '🔒'}</span>
-                </div>
-              )
-            })}
-          </div>
-          <button className="primary bonus-claim-btn" disabled={info.claimedToday || claiming} onClick={claim}>
-            {info.claimedToday
-              ? 'Bônus de hoje já resgatado ✓'
-              : `Resgatar +${info.nextReward} fichas (Dia ${info.day})`}
-          </button>
-        </>
-      )}
+      <div className="bonus-days">
+        {rewards.map((val, idx) => {
+          const day = idx + 1
+          const claimed = info?.claimedToday ? day <= activeDay : day < activeDay
+          const current = day === activeDay && !info?.claimedToday
+          return (
+            <div key={day} className={`bonus-day ${claimed ? 'claimed' : ''} ${current ? 'current' : ''}`}>
+              <span>Dia {day}</span>
+              <Coins size={20} />
+              <strong>+{val}</strong>
+              {claimed && (
+                <small>
+                  <Check size={12} /> Resgatado
+                </small>
+              )}
+            </div>
+          )
+        })}
+      </div>
+      {doneMsg && <p className="bonus-feedback">{doneMsg}</p>}
+      <button className="bonus-claim-btn" disabled={claiming || info?.claimedToday} onClick={claim}>
+        <Gift size={18} />
+        {info?.claimedToday
+          ? 'Bônus de hoje já resgatado — volte amanhã!'
+          : claiming
+            ? 'Creditando...'
+            : `Resgatar +${rewards[activeDay - 1]} fichas grátis`}
+      </button>
     </div>
   )
 }

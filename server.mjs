@@ -13,7 +13,7 @@ import { variants } from './src/meld-rules.mjs'
 import { setupAccess } from './api/access.mjs'
 import { safeHeaders, guard, digest } from './api/safety.mjs'
 import { setupStore } from './api/store.mjs'
-import { setupLobbies, HALLS } from './api/lobbies.mjs'
+import { setupLobbies, HALLS, pushHallLog } from './api/lobbies.mjs'
 import { setupRealtime } from './api/realtime.mjs'
 import { setupPgBridge } from './api/pg-bridge.mjs'
 import { mountAsaasWebhook, setupAsaasRoutes } from './api/asaas.mjs'
@@ -328,7 +328,20 @@ function find(req, member = true) {
 }
 app.post('/api/match', (req, res) => {
   limit('start:' + req.uid, 50)
-  const { id, invite = false, pairs = false, hall = null, stake = 500 } = req.body
+  const {
+    id,
+    invite = false,
+    pairs = false,
+    hall = null,
+    stake = 500,
+    tableNo = null,
+    turnSec = 25,
+    ranked = true,
+    privateTable = false,
+    allowSpectators = true,
+    express = true,
+    targetPoints = 2000,
+  } = req.body
   const validHall = typeof hall === 'string' && HALLS.some((h) => h.id === hall) ? hall : null
   const variant = req.body.variant === undefined && id === 'buraco' ? 'aberto' : req.body.variant
   check(
@@ -341,10 +354,18 @@ app.post('/api/match', (req, res) => {
   check(typeof pairs === 'boolean' && (!pairs || byId[id].pairs), 'Esta modalidade não oferece duplas.')
   let key = code()
   while (rooms.has(key)) key = code()
+  let assignedNo = Number.isInteger(Number(tableNo)) && Number(tableNo) > 0 ? Number(tableNo) : null
+  if (validHall && !assignedNo) {
+    const used = new Set()
+    for (const existing of rooms.values()) if (existing.hall === validHall && existing.tableNo) used.add(existing.tableNo)
+    assignedNo = 1
+    while (used.has(assignedNo)) assignedNo++
+  }
   const r = {
     game: id,
     uuid: token(),
     code: key,
+    tableNo: assignedNo,
     pairs,
     variant,
     players: pairs
@@ -356,11 +377,22 @@ app.post('/api/match', (req, res) => {
     invite,
     hall: validHall,
     stake: Number.isFinite(Number(stake)) && Number(stake) > 0 ? Math.min(1000000, Number(stake)) : 500,
+    turnSec: Math.max(15, Math.min(60, Number(turnSec) || 25)),
+    ranked: Boolean(ranked),
+    privateTable: Boolean(privateTable),
+    allowSpectators: Boolean(allowSpectators),
+    express: Boolean(express),
+    targetPoints: [1000, 2000, 3000].includes(Number(targetPoints)) ? Number(targetPoints) : 2000,
     state: invite ? null : start(id, false, pairs, variant),
   }
   check(rooms.size < 3000, 'Muitas partidas ativas. Tente novamente em instantes.', 503)
-  if (invite) access.init(r, req.body.only)
+  if (invite) access.init(r, privateTable ? req.body.only || 'friends' : req.body.only)
   rooms.set(key, r)
+  if (validHall) {
+    const me = identity(req.uid)
+    if (me?.name) pushHallLog(validHall, `${me.name} sentou na Mesa ${assignedNo}.`, realtime.broadcast)
+    realtime.broadcast('tables:update', { hall: validHall })
+  }
   send(r, req, res)
 })
 app.post('/api/match/:code/join', (req, res) => {
