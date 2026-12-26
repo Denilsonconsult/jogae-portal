@@ -128,17 +128,18 @@ export function Lobby({ match, manage, leave, copy, copied, busy, ctx, block }) 
       {match.pairs && <Teams match={match} block={block} busy={busy} />}
       <div className="roomcode">{match.code}</div>
       <div className="row">
-        <button className="primary" onClick={copy} disabled={match.locked}>
-          {copied ? <Check size={16} /> : <Copy size={16} />}
-          {copied ? 'Copiado' : 'Copiar código'}
+        <button type="button" className="primary" onClick={copy} disabled={match.locked}>
+          <span>{copied ? <Check size={16} /> : <Copy size={16} />}</span>
+          <span>{copied ? 'Copiado!' : 'Copiar código'}</span>
         </button>
         <button
+          type="button"
           className="secondary"
           disabled={busy}
           onClick={() => manage(match.locked ? 'unlock' : 'lock')}
         >
-          {match.locked ? <LockOpen size={16} /> : <Lock size={16} />}
-          {match.locked ? 'Destrancar' : 'Trancar'}
+          <span>{match.locked ? <LockOpen size={16} /> : <Lock size={16} />}</span>
+          <span>{match.locked ? 'Destrancar' : 'Trancar'}</span>
         </button>
       </div>
       {match.pairs && <FillBots disabled={busy} manage={manage} />}

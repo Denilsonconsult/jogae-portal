@@ -648,7 +648,7 @@ export function Lobbies({ ctx }) {
               <div className="ludi-opt-slider">
                 <div className="ludi-opt-rowhead">
                   <label>
-                    <Timer size={15} /> Tempo por turno: <b>{turnSec} s</b>
+                    <Timer size={15} /> Tempo por turno: <b translate="no">{turnSec} seg</b>
                   </label>
                   <div className="ludi-stepper">
                     <button
@@ -676,7 +676,7 @@ export function Lobbies({ ctx }) {
                   onInput={(e) => setTurnSec(Number(e.target.value))}
                   onChange={(e) => setTurnSec(Number(e.target.value))}
                 />
-                <div className="ludi-presets">
+                <div className="ludi-presets" translate="no">
                   {TURN_PRESETS.map((sec) => (
                     <button
                       key={sec}
@@ -684,7 +684,7 @@ export function Lobbies({ ctx }) {
                       className={turnSec === sec ? 'on' : ''}
                       onClick={() => setTurnSec(sec)}
                     >
-                      {sec}s
+                      <span>{sec} seg</span>
                     </button>
                   ))}
                 </div>

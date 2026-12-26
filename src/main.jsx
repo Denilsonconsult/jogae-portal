@@ -1,5 +1,5 @@
 import { OnlineList, Invitations, usePresence } from './social'
-import { useState, useRef, useEffect } from 'react'
+import { Component, useState, useRef, useEffect } from 'react'
 import { createRoot } from 'react-dom/client'
 import { CircleHelp, X, ArrowUp } from 'lucide-react'
 import { api, Logo, Rules, Modal } from './ui'
@@ -325,4 +325,34 @@ function App() {
     </>
   )
 }
-createRoot(document.getElementById('root')).render(<App />)
+class SafeBoundary extends Component {
+  state = { hasError: false }
+  static getDerivedStateFromError() {
+    return { hasError: true }
+  }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div style={{ padding: 32, textAlign: 'center', fontFamily: 'sans-serif' }}>
+          <h2>Ops! Algo saiu do esperado na tela.</h2>
+          <p style={{ color: '#475569', margin: '10px 0 18px' }}>
+            Desative a tradução automática do navegador se estiver ligada e clique abaixo para voltar.
+          </p>
+          <button
+            onClick={() => location.reload()}
+            style={{ padding: '10px 20px', borderRadius: 10, background: '#1d4ed8', color: '#fff', fontWeight: 800 }}
+          >
+            Recarregar Jogaê
+          </button>
+        </div>
+      )
+    }
+    return this.props.children
+  }
+}
+
+createRoot(document.getElementById('root')).render(
+  <SafeBoundary>
+    <App />
+  </SafeBoundary>,
+)
