@@ -270,25 +270,31 @@ function App() {
             <p>Seu clube gratuito de cartas, tabuleiro e bingo online em português. Reúna amigos nas salas ao vivo — fichas 100% virtuais, sem apostas em dinheiro real.</p>
           </div>
           <div className="footer-col">
-            <strong>Seu perfil</strong>
-            <button onClick={() => open('online')}>Jogadores online</button>
-            <button onClick={() => open('perfil')}>Personalizar avatar</button>
-            <button onClick={() => open('historico')}>Histórico</button>
-            <button onClick={() => open('bonus')}>Bônus diário</button>
+            <h4>Seu perfil</h4>
+            <ul className="footer-list">
+              <li><button type="button" onClick={() => open('online')}>Jogadores online</button></li>
+              <li><button type="button" onClick={() => open('perfil')}>Personalizar avatar</button></li>
+              <li><button type="button" onClick={() => open('historico')}>Histórico</button></li>
+              <li><button type="button" onClick={() => open('bonus')}>Bônus diário</button></li>
+            </ul>
           </div>
           <div className="footer-col">
-            <strong>Jogos</strong>
-            <button onClick={() => go('jogos', 'Cartas')}>Jogos de cartas</button>
-            <button onClick={() => go('jogos', 'Tabuleiro')}>Jogos de tabuleiro</button>
-            <button onClick={() => go('jogos', 'Bingo')}>Jogos de bingo</button>
-            <button onClick={() => go('jogos', 'Cassino')}>Jogos de cassino</button>
+            <h4>Jogos</h4>
+            <ul className="footer-list">
+              <li><button type="button" onClick={() => go('jogos', 'Cartas')}>Jogos de cartas</button></li>
+              <li><button type="button" onClick={() => go('jogos', 'Tabuleiro')}>Jogos de tabuleiro</button></li>
+              <li><button type="button" onClick={() => go('jogos', 'Bingo')}>Jogos de bingo</button></li>
+              <li><button type="button" onClick={() => go('jogos', 'Cassino')}>Jogos de cassino</button></li>
+            </ul>
           </div>
           <div className="footer-col">
-            <strong>Ajuda &amp; Comunidade</strong>
-            <button onClick={() => go('salas')}>Salas multiplayer</button>
-            <button onClick={() => open('loja')}>Loja de fichas</button>
-            <button onClick={() => open('ajuda')}>Normas e privacidade</button>
-            <button onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>Voltar ao topo ↑</button>
+            <h4>Ajuda &amp; Comunidade</h4>
+            <ul className="footer-list">
+              <li><button type="button" onClick={() => go('salas')}>Salas multiplayer</button></li>
+              <li><button type="button" onClick={() => open('loja')}>Loja de fichas</button></li>
+              <li><button type="button" onClick={() => open('ajuda')}>Normas e privacidade</button></li>
+              <li><button type="button" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>Voltar ao topo ↑</button></li>
+            </ul>
           </div>
         </div>
       </footer>
