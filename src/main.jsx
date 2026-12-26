@@ -27,6 +27,7 @@ const initialUser = { favorites: [], points: 0, wins: 0, name: 'Visitante', avat
 function App() {
   const [page, setPage] = useState(route)
   const [rankId, setRankId] = useState('')
+  const [lobbyGame, setLobbyGame] = useState('buraco')
   const [filter, setFilter] = useState('Todos')
   const [query, setQuery] = useState('')
   const [modal, setModal] = useState(null)
@@ -131,6 +132,19 @@ function App() {
     user,
     filter,
     rankId,
+    lobbyGame,
+    setLobbyGame,
+    openLobby: (gameId) => {
+      if (gameId) setLobbyGame(gameId)
+      go('salas')
+    },
+    setRoom: (m) => {
+      close()
+      setRejoin('')
+      setMatch(m)
+      sessionStorage.setItem('room', m.code)
+    },
+    setError: (msg) => notify(msg),
     busy,
     notify,
     go,

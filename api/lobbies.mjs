@@ -1,15 +1,26 @@
 import { randomUUID } from 'node:crypto'
 
 export const HALLS = [
-  { id: 'abelha', name: 'Abelha', minStake: 500, maxStake: 5000, desc: 'Mesas abertas para todos os níveis', capacity: 200, theme: 'casual' },
-  { id: 'abismo', name: 'Abismo', minStake: 500, maxStake: 5000, desc: 'Clássica de Buraco e Tranca', capacity: 200, theme: 'casual' },
-  { id: 'retranca', name: 'Retranca', minStake: 500, maxStake: 5000, desc: 'Ideal para Tranca e partidas rápidas', capacity: 200, theme: 'casual' },
-  { id: 'amuleto', name: 'Amuleto', minStake: 500, maxStake: 5000, desc: 'Descontração, chat ativo e amigos', capacity: 200, theme: 'social' },
-  { id: 'avos', name: 'Avós', minStake: 5000, maxStake: 100000, desc: 'Apostas intermediárias e altas', capacity: 200, theme: 'veteran' },
-  { id: 'afrodite', name: 'Afrodite', minStake: 5000, maxStake: 100000, desc: 'Partidas competitivas e estratégicas', capacity: 200, theme: 'veteran' },
-  { id: 'canastra', name: 'Canastra Real', minStake: 5000, maxStake: 100000, desc: 'Especialistas em Canastra e STBL', capacity: 200, theme: 'veteran' },
-  { id: 'campeao', name: 'Campeão', minStake: 5000, maxStake: 100000, desc: 'Elite do ranking semanal', capacity: 200, theme: 'vip' },
-  { id: 'vip', name: 'VIP Clube', minStake: 5000, maxStake: 100000, desc: 'Mesas VIP de alto nível', capacity: 200, theme: 'vip' },
+  // Faixa 1: 500 a 5.000 fichas
+  { id: 'abelha', name: 'Abelha', minStake: 500, maxStake: 5000, desc: 'Mesas abertas para todos os níveis', capacity: 200, theme: 'casual', tier: '500 – 5.000' },
+  { id: 'abismo', name: 'Abismo', minStake: 500, maxStake: 5000, desc: 'Clássica de Buraco e Tranca', capacity: 200, theme: 'casual', tier: '500 – 5.000' },
+  { id: 'retranca', name: 'Retranca', minStake: 500, maxStake: 5000, desc: 'Ideal para Tranca e partidas rápidas', capacity: 200, theme: 'casual', tier: '500 – 5.000' },
+  { id: 'amuleto', name: 'Amuleto', minStake: 500, maxStake: 5000, desc: 'Descontração, chat ativo e amigos', capacity: 200, theme: 'social', tier: '500 – 5.000' },
+
+  // Faixa 2: 5.000 a 100.000 fichas
+  { id: 'avos', name: 'Avós', minStake: 5000, maxStake: 100000, desc: 'Apostas intermediárias', capacity: 200, theme: 'veteran', tier: '5.000 – 100.000' },
+  { id: 'afrodite', name: 'Afrodite', minStake: 5000, maxStake: 100000, desc: 'Partidas competitivas e estratégicas', capacity: 200, theme: 'veteran', tier: '5.000 – 100.000' },
+  { id: 'canastra', name: 'Canastra Real', minStake: 5000, maxStake: 100000, desc: 'Especialistas em Canastra e STBL', capacity: 200, theme: 'veteran', tier: '5.000 – 100.000' },
+
+  // Faixa 3: 10.000 a 1.000.000 (1 milhão)
+  { id: 'ouro', name: 'Sala Ouro', minStake: 10000, maxStake: 1000000, desc: 'Apostas altas até 1 milhão de fichas', capacity: 200, theme: 'high', tier: '10.000 – 1.000.000' },
+  { id: 'diamante', name: 'Sala Diamante', minStake: 10000, maxStake: 1000000, desc: 'Mesas de alto risco até 1 milhão', capacity: 200, theme: 'high', tier: '10.000 – 1.000.000' },
+  { id: 'campeao', name: 'Campeão', minStake: 10000, maxStake: 1000000, desc: 'Elite do ranking até 1 milhão', capacity: 200, theme: 'high', tier: '10.000 – 1.000.000' },
+
+  // Faixa 4: 1.000.000 a 10.000.000 (1 milhão a 10 milhões)
+  { id: 'milionarios', name: 'Milionários', minStake: 1000000, maxStake: 10000000, desc: 'Apostas milionárias de 1M a 10M fichas', capacity: 200, theme: 'vip', tier: '1.000.000 – 10.000.000' },
+  { id: 'vip', name: 'VIP Master', minStake: 1000000, maxStake: 10000000, desc: 'Clube VIP de 1 milhão a 10 milhões', capacity: 200, theme: 'vip', tier: '1.000.000 – 10.000.000' },
+  { id: 'lendas', name: 'Lendas', minStake: 1000000, maxStake: 10000000, desc: 'As maiores mesas do Jogaê (até 10M)', capacity: 200, theme: 'vip', tier: '1.000.000 – 10.000.000' },
 ]
 
 const BONUS_REWARDS = [300, 500, 800, 1200, 2500]

@@ -150,7 +150,7 @@ export function Favorite({ game, ctx }) {
 export function GameCard({ game, ctx }) {
   return (
     <article className="gamecard">
-      <button className="gamebutton" onClick={() => ctx.start(game.id)} aria-label={'Jogar ' + game.name}>
+      <button className="gamebutton" onClick={() => (game.category === 'Cartas' && game.room ? ctx.openLobby(game.id) : ctx.start(game.id))} aria-label={'Jogar ' + game.name}>
         <Art game={game} />
         {ctx.presence.counts[game.id] > 0 && (
           <span className="gamepresence">

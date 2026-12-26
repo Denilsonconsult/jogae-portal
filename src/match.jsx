@@ -2,7 +2,7 @@ import { Teams, ModePicker, VariantPicker } from './social'
 import { isMeldGame, variants } from './meld-rules.mjs'
 import { MeldTable, Joker, Bicho, DrawGame, VideoSlots, Parcheesi, Words } from './tables'
 import { useEffect, useState, useRef } from 'react'
-import { Ban, CircleHelp, ArrowLeft, Trophy, RefreshCw, DoorOpen, Star, Handshake } from 'lucide-react'
+import { Ban, CircleHelp, ArrowLeft, Trophy, RefreshCw, DoorOpen, Star, Handshake, Coins, Target, Timer } from 'lucide-react'
 import { Lobby, BlockPlayer } from './moderation'
 
 import { api, Avatar, Rules, Modal } from './ui'
@@ -47,6 +47,7 @@ export function Match({ initial, ctx, onRestart }) {
   const [copied, setCopied] = useState(false)
   const [finished, setFinished] = useState(false)
   const [review, setReview] = useState(false)
+  const [secsLeft, setSecsLeft] = useState(() => match.turnSec || 25)
 
   const top = useRef(),
     sending = useRef(false)
@@ -116,6 +117,16 @@ export function Match({ initial, ctx, onRestart }) {
       clearTimeout(t)
     }
   }, [s?.revision, expired, done, busy, overlay === 'block'])
+  useEffect(() => {
+    const limit = match.turnSec || 25
+    setSecsLeft(limit)
+    if (done || waiting || expired || overlay) return
+    const id = setInterval(() => {
+      setSecsLeft((v) => (v > 0 ? v - 1 : 0))
+    }, 1000)
+    return () => clearInterval(id)
+  }, [s?.revision, s?.turn, match.turnSec, match.code, done, waiting, expired, overlay])
+
   useEffect(() => {
     if (!done) return
     ctx.refresh()
@@ -256,6 +267,31 @@ export function Match({ initial, ctx, onRestart }) {
           </>
         )}
       </div>
+      {(match.hall || match.stake > 0 || match.tableNo) && !overlay && (
+        <div className="match-meta-bar">
+          {match.tableNo && <span className="mm-pill mesa">Mesa {match.tableNo}</span>}
+          {match.stake > 0 && (
+            <span className="mm-pill stake">
+              <Coins size={14} /> {match.stake.toLocaleString('pt-BR')} fichas
+            </span>
+          )}
+          {match.targetPoints > 0 && (
+            <span className="mm-pill pts">
+              <Target size={14} /> Meta {match.targetPoints.toLocaleString('pt-BR')} pts
+            </span>
+          )}
+          <span
+            className={`mm-pill timer ${!waiting && !done && secsLeft <= 5 ? 'danger' : !waiting && !done && secsLeft <= 10 ? 'warn' : ''}`}
+          >
+            <Timer size={14} />{' '}
+            {waiting || done
+              ? `${match.turnSec || 25} s/turno`
+              : secsLeft > 0
+                ? `${secsLeft} s`
+                : 'Tempo esgotado!'}
+          </span>
+        </div>
+      )}
       {error && (
         <div className="error" role="alert">
           {error}

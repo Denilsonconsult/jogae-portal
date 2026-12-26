@@ -315,6 +315,14 @@ function send(r, req, res) {
     game: r.game,
     code: r.code,
     invite: r.invite,
+    hall: r.hall || null,
+    tableNo: r.tableNo || null,
+    stake: r.stake || 0,
+    turnSec: r.turnSec || 25,
+    targetPoints: r.targetPoints || 2000,
+    express: Boolean(r.express),
+    ranked: r.ranked !== false,
+    updated: r.updated,
     players: names,
     state: s ? view(s, me) : null,
   })
@@ -342,7 +350,8 @@ app.post('/api/match', (req, res) => {
     express = true,
     targetPoints = 2000,
   } = req.body
-  const validHall = typeof hall === 'string' && HALLS.some((h) => h.id === hall) ? hall : null
+  const hallObj = typeof hall === 'string' ? HALLS.find((h) => h.id === hall) : null
+  const validHall = hallObj ? hallObj.id : null
   const variant = req.body.variant === undefined && id === 'buraco' ? 'aberto' : req.body.variant
   check(
     variant === undefined ||
@@ -376,13 +385,19 @@ app.post('/api/match', (req, res) => {
     updated: Date.now(),
     invite,
     hall: validHall,
-    stake: Number.isFinite(Number(stake)) && Number(stake) > 0 ? Math.min(1000000, Number(stake)) : 500,
-    turnSec: Math.max(15, Math.min(60, Number(turnSec) || 25)),
+    stake: (() => {
+      const n = Number(stake)
+      const minS = hallObj ? hallObj.minStake : 500
+      const maxS = hallObj ? hallObj.maxStake : 10000000
+      if (!Number.isFinite(n) || n <= 0) return minS
+      return Math.max(minS, Math.min(maxS, Math.round(n)))
+    })(),
+    turnSec: Math.max(10, Math.min(90, Math.round(Number(turnSec) || 25))),
     ranked: Boolean(ranked),
     privateTable: Boolean(privateTable),
     allowSpectators: Boolean(allowSpectators),
     express: Boolean(express),
-    targetPoints: [1000, 2000, 3000].includes(Number(targetPoints)) ? Number(targetPoints) : 2000,
+    targetPoints: [1000, 1500, 2000, 3000, 5000].includes(Number(targetPoints)) ? Number(targetPoints) : 2000,
     state: invite ? null : start(id, false, pairs, variant),
   }
   check(rooms.size < 3000, 'Muitas partidas ativas. Tente novamente em instantes.', 503)

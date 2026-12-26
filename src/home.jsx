@@ -287,7 +287,7 @@ export function Hero({ ctx }) {
         <h1>{g.name}</h1>
         <p>{subtitles[slide]}</p>
         <div className="herocta">
-          <button className="yellow" onClick={() => ctx.start(g.id)}>
+          <button className="yellow" onClick={() => (g.category === 'Cartas' && g.room ? ctx.openLobby(g.id) : ctx.start(g.id))}>
             <Play size={20} fill="currentColor" strokeWidth={2.2} />
             Jogar agora
           </button>
