@@ -16,6 +16,7 @@ import { setupStore } from './api/store.mjs'
 import { setupLobbies, HALLS } from './api/lobbies.mjs'
 import { setupRealtime } from './api/realtime.mjs'
 import { setupPgBridge } from './api/pg-bridge.mjs'
+import { mountAsaasWebhook, setupAsaasRoutes } from './api/asaas.mjs'
 const app = express()
 const httpServer = createServer(app)
 const realtime = setupRealtime({ server: httpServer })
@@ -110,9 +111,11 @@ app.get('/health', (_req, res) => {
     activeRooms: rooms.size,
     ...realtime.status(),
     ...pgBridge.status(),
+    asaas: process.env.ASAAS_API_KEY ? (process.env.ASAAS_ENV || 'sandbox') : 'disabled',
     node: process.version,
   })
 })
+mountAsaasWebhook({ app, db, get, run, broadcast: realtime.broadcast, syncPg: () => pgBridge?.syncNow?.().catch(() => {}) })
 app.use('/api', guard({ check, limit }), express.json({ limit: '4kb', inflate: false, strict: true }))
 app.use('/api', (req, res, next) => {
   res.set('Cache-Control', 'no-store')
@@ -143,6 +146,7 @@ const access = setupAccess(deps)
 setupPresence(deps)
 setupLobbies({ ...deps, broadcast: realtime.broadcast })
 pgBridge = setupPgBridge({ all })
+setupAsaasRoutes({ ...deps, broadcast: realtime.broadcast, syncPg: () => pgBridge?.syncNow?.().catch(() => {}) })
 app.get('/api/me', (req, res) => res.json(profile(req.uid)))
 app.post('/api/profile', (req, res) => {
   const { name, avatar } = req.body
