@@ -14,6 +14,7 @@ import { setupAccess } from './api/access.mjs'
 import { safeHeaders, guard, digest } from './api/safety.mjs'
 import { setupStore } from './api/store.mjs'
 import { setupLobbies, HALLS, pushHallLog } from './api/lobbies.mjs'
+import { setupOffers } from './api/offers.mjs'
 import { setupRealtime } from './api/realtime.mjs'
 import { setupPgBridge } from './api/pg-bridge.mjs'
 import { mountAsaasWebhook, setupAsaasRoutes } from './api/asaas.mjs'
@@ -145,6 +146,7 @@ const store = setupStore(deps)
 const access = setupAccess(deps)
 setupPresence(deps)
 setupLobbies({ ...deps, broadcast: realtime.broadcast })
+setupOffers({ ...deps, broadcast: realtime.broadcast })
 pgBridge = setupPgBridge({ all })
 setupAsaasRoutes({ ...deps, broadcast: realtime.broadcast, syncPg: () => pgBridge?.syncNow?.().catch(() => {}) })
 app.get('/api/me', (req, res) => res.json(profile(req.uid)))

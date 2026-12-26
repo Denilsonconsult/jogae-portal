@@ -177,8 +177,19 @@ export function setupAsaasRoutes({ app, db, get, run, all, limit, check, broadca
       limit('asaas_checkout:' + req.uid, 12)
 
       const { pack, method, name, cpfCnpj, email } = req.body || {}
-      const p = packs.find((v) => v.id === pack)
-      check(p, 'Pacote de fichas inválido.')
+      let p = packs.find((v) => v.id === pack)
+      if (!p && typeof pack === 'string' && pack.startsWith('offer:')) {
+        const offerId = pack.slice(6)
+        const off = get(
+          'SELECT * FROM special_offers WHERE id=? AND active=1 AND (expires_at=0 OR expires_at>?)',
+          offerId,
+          Date.now(),
+        )
+        if (off) {
+          p = { id: 'offer:' + off.id, chips: off.chips, cents: off.cents, label: off.headline }
+        }
+      }
+      check(p, 'Pacote ou oferta de fichas inválida ou expirada.')
       check(typeof method === 'string' && Object.hasOwn(BILLING_MAP, method), 'Forma de pagamento inválida.')
 
       const cleanName = typeof name === 'string' ? name.trim() : ''

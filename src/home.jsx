@@ -33,6 +33,7 @@ import {
   Medal,
   DoorOpen,
   Gift,
+  Percent,
 } from 'lucide-react'
 import { Balance } from './shop'
 
@@ -160,6 +161,10 @@ export function Header({ ctx }) {
         </button>
         <div className="actions" ref={box}>
           <OnlineButton ctx={ctx} />
+          <button className="offers-nav-btn" onClick={() => open('ofertas')} title="Ofertas Especiais">
+            <Percent size={14} />
+            <span>Ofertas</span>
+          </button>
           <button className="bonus-nav-btn" onClick={() => open('bonus')} title="Bônus Diário">
             <Gift size={15} />
             <span>Bônus</span>

@@ -9,6 +9,7 @@ import { Shop } from './shop'
 import { Blocks } from './moderation'
 import { Match } from './match'
 import { Lobbies, DailyBonus } from './lobbies'
+import { OfferPopup, OffersAdmin } from './offers'
 import '@fontsource-variable/nunito'
 import '@fontsource-variable/plus-jakarta-sans'
 import './style.css'
@@ -21,13 +22,15 @@ import './lobbies.css'
 
 function route() {
   const hash = location.hash.slice(1)
-  return ['jogos', 'salas', 'ranking', 'torneios'].includes(hash) ? hash : 'inicio'
+  return ['jogos', 'salas', 'ranking', 'torneios', 'ofertas-admin'].includes(hash) ? hash : 'inicio'
 }
 const initialUser = { favorites: [], points: 0, wins: 0, name: 'Visitante', avatar: 0 }
 function App() {
   const [page, setPage] = useState(route)
   const [rankId, setRankId] = useState('')
   const [lobbyGame, setLobbyGame] = useState('buraco')
+  const [activeOffers, setActiveOffers] = useState([])
+  const [showOfferPopup, setShowOfferPopup] = useState(false)
   const [filter, setFilter] = useState('Todos')
   const [query, setQuery] = useState('')
   const [modal, setModal] = useState(null)
@@ -55,7 +58,24 @@ function App() {
       setOffline(true)
     }
   }
+  async function reloadOffers(autoOpen = false) {
+    try {
+      const res = await api('offers/active')
+      const list = res?.offers || []
+      setActiveOffers(list)
+      if (
+        autoOpen &&
+        list.some((o) => o.showPopup) &&
+        !sessionStorage.getItem('jogae_offer_seen') &&
+        location.hash !== '#ofertas-admin'
+      ) {
+        sessionStorage.setItem('jogae_offer_seen', '1')
+        setShowOfferPopup(true)
+      }
+    } catch {}
+  }
   useEffect(() => {
+    reloadOffers(true)
     refresh().then((u) => {
       const inviteCode = new URLSearchParams(location.search).get('sala')?.toUpperCase().trim()
       if (inviteCode && /^[A-Z2-9]{6}$/.test(inviteCode) && u) {
@@ -85,6 +105,11 @@ function App() {
     setModal(null)
   }
   function open(type, id) {
+    if (type === 'ofertas') {
+      reloadOffers(false)
+      setShowOfferPopup(true)
+      return
+    }
     setError('')
     setModal({ type, id })
   }
@@ -153,6 +178,7 @@ function App() {
     open,
     close,
     refresh,
+    reloadOffers: () => reloadOffers(false),
     room: (id, join = false, pairs = false, only = null, variant) => {
       setError('')
       setModal({ type: 'sala', id, join, pairs, only, variant })
@@ -259,6 +285,8 @@ function App() {
           <Lobbies ctx={ctx} />
         ) : page === 'torneios' ? (
           <Tournaments ctx={ctx} />
+        ) : page === 'ofertas-admin' ? (
+          <OffersAdmin ctx={ctx} />
         ) : (
           <Ranking ctx={ctx} />
         )}
@@ -322,6 +350,9 @@ function App() {
             enter(api('match', { id: match.game, invite: match.invite, only: match.only, pairs, variant }))
           }
         />
+      )}
+      {showOfferPopup && (
+        <OfferPopup offers={activeOffers} onClose={() => setShowOfferPopup(false)} ctx={ctx} />
       )}
       {notice && (
         <div className="toast" role="status">
