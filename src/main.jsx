@@ -253,7 +253,7 @@ function App() {
         <div className="wrap footer-grid">
           <div className="footer-brand">
             <Logo go={go} />
-            <p>Portal recreativo em português. As fichas são virtuais, sem apostas nem prêmios em dinheiro real.</p>
+            <p>Seu clube gratuito de cartas, tabuleiro e bingo online em português. Reúna amigos nas salas ao vivo — fichas 100% virtuais, sem apostas em dinheiro real.</p>
           </div>
           <div className="footer-col">
             <strong>Seu perfil</strong>

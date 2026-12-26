@@ -1,12 +1,12 @@
 :root {
   font-family: 'Plus Jakarta Sans Variable', sans-serif;
-  color: #201d3d;
-  background: #f6f6fb;
-  --bg: #f6f6fb;
-  --ink: #201d3d;
-  --purple: #6937e8;
-  --violet: #5f2de1;
-  --lite: #f1ecff;
+  color: #0f172a;
+  background: #f8fafc;
+  --bg: #f8fafc;
+  --ink: #0f172a;
+  --purple: #1d4ed8;
+  --violet: #1e3a8a;
+  --lite: #eff6ff;
   --muted: #76768e;
   --line: #e8e7f2;
   --display: 'Nunito Variable', sans-serif;
@@ -70,7 +70,7 @@ button:focus-visible,
 a:focus-visible,
 input:focus-visible,
 select:focus-visible {
-  outline: 3px solid #946cff;
+  outline: 3px solid #60a5fa;
   outline-offset: 3px;
 }
 button:active:not(:disabled) {
@@ -107,7 +107,7 @@ small {
   flex-shrink: 0;
 }
 .icon:hover {
-  background: #f1effa;
+  background: #eff6ff;
   color: var(--purple);
 }
 .purple,
@@ -144,7 +144,7 @@ header {
 }
 .logo span {
   transform: skewX(-8deg);
-  background: linear-gradient(145deg, #7838ed 35%, #5828d8);
+  background: linear-gradient(145deg, #2563eb 30%, #1e3a8a);
   background-clip: text;
   -webkit-text-fill-color: transparent;
   padding: 1px 4px 4px 0;
@@ -187,7 +187,7 @@ nav a.current svg {
   gap: 10px;
   color: #8d8fa6;
   align-items: center;
-  background: #f6f6fb;
+  background: #f8fafc;
   border: 1px solid #e8e9f1;
   border-radius: 14px;
   height: 44px;
@@ -196,8 +196,8 @@ nav a.current svg {
   width: clamp(190px, 20.5vw, 285px);
 }
 .find:focus-within {
-  box-shadow: 0 0 0 3px #6929de15;
-  border-color: #9266ef;
+  box-shadow: 0 0 0 3px #1d4ed820;
+  border-color: #3b82f6;
 }
 .find input {
   background: none;
@@ -307,7 +307,7 @@ nav a.current svg {
   height: 19px;
 }
 .popover button:hover {
-  background: #f6f3ff;
+  background: #eff6ff;
   color: var(--purple);
 }
 .person {
@@ -2023,4 +2023,32 @@ header .wrap {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
+}
+
+/* Tema Clube Clássico — Azul Royal + Dourado */
+:root {
+  --gold: #d97706;
+  --gold-bright: #f59e0b;
+  --gold-soft: #fef3c7;
+}
+header {
+  border-bottom: 2px solid #e2e8f0;
+}
+.topbar nav a.current:after {
+  background: linear-gradient(90deg, #1d4ed8, #f59e0b);
+}
+.chipbtn {
+  border: 1px solid #fcd34d;
+  background: linear-gradient(180deg, #fffbeb, #fef3c7);
+  color: #92400e;
+}
+.chipbtn:hover {
+  border-color: #f59e0b;
+  box-shadow: 0 4px 12px rgba(245, 158, 11, 0.22);
+}
+.shophero {
+  background: linear-gradient(135deg, #1e3a8a 0%, #1d4ed8 60%, #b45309 100%);
+}
+.site-footer {
+  border-top: 3px solid #1d4ed8;
 }
