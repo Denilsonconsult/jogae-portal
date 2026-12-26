@@ -1,3 +1,4 @@
+import { createServer } from 'node:http'
 import { setupPresence } from './api/presence.mjs'
 import express from 'express'
 import { DatabaseSync } from 'node:sqlite'
@@ -13,7 +14,12 @@ import { setupAccess } from './api/access.mjs'
 import { safeHeaders, guard, digest } from './api/safety.mjs'
 import { setupStore } from './api/store.mjs'
 import { setupLobbies, HALLS } from './api/lobbies.mjs'
+import { setupRealtime } from './api/realtime.mjs'
+import { setupPgBridge } from './api/pg-bridge.mjs'
 const app = express()
+const httpServer = createServer(app)
+const realtime = setupRealtime({ server: httpServer })
+let pgBridge = { status: () => ({ postgres: 'starting', lastSyncAt: null }), close: async () => {} }
 app.disable('x-powered-by')
 app.set('trust proxy', 1)
 app.use(safeHeaders)
@@ -102,6 +108,8 @@ app.get('/health', (_req, res) => {
     status: 'ok',
     uptimeSec: Math.round(process.uptime()),
     activeRooms: rooms.size,
+    ...realtime.status(),
+    ...pgBridge.status(),
     node: process.version,
   })
 })
@@ -133,7 +141,8 @@ const deps = { app, db, get, run, all, rooms, identity, limit, check }
 const store = setupStore(deps)
 const access = setupAccess(deps)
 setupPresence(deps)
-setupLobbies(deps)
+setupLobbies({ ...deps, broadcast: realtime.broadcast })
+pgBridge = setupPgBridge({ all })
 app.get('/api/me', (req, res) => res.json(profile(req.uid)))
 app.post('/api/profile', (req, res) => {
   const { name, avatar } = req.body
@@ -439,6 +448,11 @@ if (process.argv.includes('--dev')) {
   app.use(express.static('dist'))
   app.get('/{*splat}', (_, res) => res.sendFile('index.html', { root: 'dist' }))
 }
-app.listen(Number(process.env.PORT || 3000), process.argv.includes('--dev') ? '127.0.0.1' : '0.0.0.0', () =>
-  console.log('Jogaê no ar na porta ' + (process.env.PORT || 3000)),
+httpServer.listen(Number(process.env.PORT || 3000), process.argv.includes('--dev') ? '127.0.0.1' : '0.0.0.0', () =>
+  console.log('Jogaê no ar na porta ' + (process.env.PORT || 3000) + ' (WebSocket + Redis/PG prontos)'),
 )
+process.on('SIGTERM', async () => {
+  realtime.close()
+  await pgBridge.close()
+  httpServer.close(() => process.exit(0))
+})

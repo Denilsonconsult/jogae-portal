@@ -46,6 +46,30 @@ export function Lobbies({ ctx }) {
   }
 
   useEffect(() => {
+    let ws, timer, closed = false
+    const connect = () => {
+      if (closed) return
+      const proto = location.protocol === 'https:' ? 'wss:' : 'ws:'
+      ws = new WebSocket(`${proto}//${location.host}/ws`)
+      ws.onmessage = (ev) => {
+        try {
+          const msg = JSON.parse(ev.data)
+          if (msg.type === 'chat:message' || msg.type === 'tables:update') load(hall, gameFilter)
+        } catch {}
+      }
+      ws.onclose = () => {
+        if (!closed) timer = setTimeout(connect, 3000)
+      }
+    }
+    connect()
+    return () => {
+      closed = true
+      clearTimeout(timer)
+      ws?.close()
+    }
+  }, [hall, gameFilter])
+
+  useEffect(() => {
     load(hall, gameFilter)
     const poll = setInterval(() => load(hall, gameFilter), 6000)
     const tick = setInterval(() => setCountdown((c) => (c > 1 ? c - 1 : 6)), 1000)

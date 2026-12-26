@@ -15,7 +15,7 @@ function todayBRT() {
   return d.toISOString().slice(0, 10)
 }
 
-export function setupLobbies({ app, db, get, run, rooms, identity, limit, check }) {
+export function setupLobbies({ app, db, get, run, rooms, identity, limit, check, broadcast }) {
   db.exec(`
     CREATE TABLE IF NOT EXISTS daily_bonus (
       player INTEGER PRIMARY KEY REFERENCES players(id),
@@ -94,6 +94,7 @@ export function setupLobbies({ app, db, get, run, rooms, identity, limit, check 
     }
     list.push(msg)
     if (list.length > 60) list.shift()
+    broadcast?.('chat:message', { hall, msg })
     res.json({ ok: true, chat: list })
   })
 
