@@ -1,5 +1,19 @@
+import { byId } from '../src/data.mjs'
 // Presença efêmera por aba com rastreamento de jogo, sala e mesa atual.
-export function setupPresence({ app, db, get, run, all, check, rooms, limit, HALLS = [], getAvatarConfig }) {
+export function setupPresence({
+  app,
+  db,
+  get,
+  run,
+  all,
+  check,
+  rooms,
+  limit,
+  HALLS = [],
+  social,
+  halls,
+  getAvatarConfig,
+}) {
   const hallNameById = new Map(HALLS.map((h) => [h.id, h.name]))
   db.exec(`CREATE TEMP TABLE activity(
     session TEXT NOT NULL,
@@ -38,7 +52,7 @@ export function setupPresence({ app, db, get, run, all, check, rooms, limit, HAL
     // Mapeia em qual mesa/sala ativa cada jogador está sentado
     const playerRoom = new Map()
     for (const r of rooms.values()) {
-      if (r.saved) continue
+      if (!halls.visible(r, req.uid)) continue
       for (const pid of r.players) {
         if (pid) playerRoom.set(pid, r)
       }
@@ -57,8 +71,11 @@ export function setupPresence({ app, db, get, run, all, check, rooms, limit, HAL
         hall: hallId,
         hallName: hallId ? hallNameById.get(hallId) || hallId : null,
         tableNo: r?.tableNo || null,
-        roomCode: r?.invite && !r.locked ? r.code : null,
-        canJoin: Boolean(r && r.invite && !r.locked && !r.state && r.players.includes(null) && !r.players.includes(req.uid)),
+        ref: r && !r.locked ? r.uuid : null,
+        canInvite: social.canInvite(req.uid, p.id),
+        canJoin: Boolean(
+          r && r.invite && !r.locked && !r.state && r.players.includes(null) && !r.players.includes(req.uid),
+        ),
       }
     })
 
@@ -73,7 +90,7 @@ export function setupPresence({ app, db, get, run, all, check, rooms, limit, HAL
         continue
       }
       const host = people.find((p) => p.id === room.players[0])
-      if (host)
+      if (host && social.canInvite(host.id, req.uid))
         invites.push({
           host: host.name,
           game: room.game,
@@ -98,12 +115,14 @@ export function setupPresence({ app, db, get, run, all, check, rooms, limit, HAL
     const activeGame =
       room?.players.includes(req.uid) && !room.saved
         ? room.game
-        : typeof game === 'string' && game.length <= 24
+        : typeof game === 'string' && Object.hasOwn(byId, game)
           ? game
           : null
     const activeHall =
-      room?.players.includes(req.uid) && !room.saved && room.hall
-        ? room.hall
+      room?.players.includes(req.uid) && !room.saved
+        ? room.settings?.private
+          ? null
+          : room.hall || null
         : typeof hall === 'string' && hallNameById.has(hall)
           ? hall
           : null

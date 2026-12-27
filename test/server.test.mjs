@@ -8,7 +8,16 @@ const port = process.env.API_TEST_PORT || 3189
 let server
 before(async () => {
   server = spawn(process.execPath, ['server.mjs'], {
-    env: { ...process.env, DB_PATH: ':memory:', STORE_MODE: 'demo', PORT: port },
+    env: {
+      ...process.env,
+      PG_MIRROR: '0',
+      REDIS_URL: '',
+      ADMIN_PIN: '',
+      PUBLIC_ORIGIN: '',
+      DB_PATH: ':memory:',
+      STORE_MODE: 'demo',
+      PORT: port,
+    },
   })
   const [msg] = await once(server.stdout, 'data')
   assert.match(msg.toString(), /Jogaê no ar/)
@@ -139,8 +148,8 @@ test('Loja • preço do servidor, aprovação única, titularidade, troca e ext
   await a('shop/orders', { ...param, method: 'invalido' }, 400)
   await a('shop/frame', { id: 'sun', redeem: true }, 409)
   const order = await a('shop/orders', param)
-  assert.equal(order.cents, 490)
-  assert.equal(order.chips, 500)
+  assert.equal(order.cents, 1399)
+  assert.equal(order.chips, 6718800)
   assert.equal((await a('shop/orders', param)).id, order.id)
   await a('shop/orders', { ...param, method: 'card' }, 409)
   const path = 'shop/orders/' + order.id + '/simulate'
@@ -148,7 +157,7 @@ test('Loja • preço do servidor, aprovação única, titularidade, troca e ext
   await b(path, confirm, 404)
   assert.equal((await a('me')).chips, 0)
   await Promise.all([a(path, confirm), a(path, confirm)])
-  assert.equal((await a('me')).chips, 500)
+  assert.equal((await a('me')).chips, 6718800)
   await a(path, { decision: 'declined' }, 409)
   for (const [method, decision] of [
     ['boleto', 'cancelled'],
@@ -163,14 +172,14 @@ test('Loja • preço do servidor, aprovação única, titularidade, troca e ext
   await a('shop/frame', { id: 'aqua', redeem: true })
   await a('shop/frame', { id: 'basic' })
   const w = await a('shop/frame', { id: 'aqua', redeem: true })
-  assert.equal(w.chips, 250)
+  assert.equal(w.chips, 6718550)
   assert.equal(w.frame, 'aqua')
   assert.equal(w.history.length, 2)
   assert.equal(w.orders.length, 3)
   assert.equal((await b('shop')).history.length, 0)
   const round = await a('match', { id: 'bicho' })
   await a('match/' + round.code, { revision: 0, action: '12' })
-  assert.equal((await a('me')).chips, 250)
+  assert.equal((await a('me')).chips, 6718550)
 })
 test('Segurança • sessão, cabeçalhos, origem e limite de corpo', async () => {
   const base = 'http://127.0.0.1:' + port + '/api/'
@@ -206,7 +215,7 @@ test('Conta • encerrar todas as sessões e manter saldo, favoritos e bloqueios
   await a('me')
   const profile = await a('account', { mode: 'login', ...info })
   assert.deepEqual(profile.favorites, ['joker'])
-  assert.equal(profile.chips, 1200)
+  assert.equal(profile.chips, 13132200)
   assert.equal((await a('blocked'))[0].id, target)
 })
 
@@ -313,4 +322,220 @@ test('Buraco • a modalidade é definida pelo anfitrião e confirmada para todo
   assert.equal(state.variant, 'stbl')
   assert.equal(state.stock, 63)
   assert(!state.actions.length)
+})
+
+import { beginRound, progress, afterAction } from '../api/halls.mjs'
+const table = { hall: 'aracaju', tableNo: 2, privateTable: false, turnSec: 20, allowSpectators: true }
+const list = async (p, game = 'tranca') => (await p('lobbies?hall=aracaju&game=' + game)).tables
+async function fund(p, pack = 'p1') {
+  const r = await p('shop/orders', { method: 'pix', pack, request: crypto.randomUUID() })
+  return (await p('shop/orders/' + r.id + '/simulate', { decision: 'approved' })).wallet
+}
+test('Salas • cartões públicos, autorização, espectadores e bloqueios', async () => {
+  const [a, b, c] = await Promise.all([player(), player(), player()])
+  const [A, B, C] = await Promise.all([a('me'), b('me'), c('me')])
+  const make = (settings) => a('match', { id: 'tranca', invite: true, ...settings })
+  const closed = await make({ ...table, privateTable: true, allowSpectators: false })
+  assert.deepEqual(await list(b), [])
+  await a('match/' + closed.code + '/leave', {})
+  const m = await make(table),
+    path = 'match/' + m.code
+  await a('match', { id: 'tranca', invite: true, ...table }, 409)
+  for (const settings of [
+    { ...table, privateTable: true },
+    { ...table, tableNo: 0 },
+    { ...table, turnSec: 1 },
+    { ...table, targetPoints: 25, express: false },
+    { ...table, stake: 99 },
+  ]) {
+    await a('match', { id: 'tranca', invite: true, ...settings }, 400)
+  }
+  const [r] = await list(b)
+  assert.equal(r.players[0].id, A.id)
+  assert(!r.code && !r.requests && !r.state && !r.players[0].login)
+  const api = 'tables/' + r.ref
+  await b(api + '/watch', undefined, 403)
+  await a('blocked', { mode: 'block', target: C.id })
+  assert.deepEqual(await list(c), [])
+  await c(api + '/join', {}, 404)
+  await c(path + '/join', {}, 403)
+  await a('blocked', { mode: 'unblock', target: C.id })
+  assert((await b(api + '/join', {})).pending)
+  await a(path + '/manage', { mode: 'approve', target: B.id })
+  await c('match-chat/' + m.code, undefined, 403)
+  await c('match-chat/' + m.code, { text: 'Fora' }, 403)
+  await b('match-chat/' + m.code, { text: 'Oi!' })
+  assert.equal((await a('match-chat/' + m.code)).messages[0].text, 'Oi!')
+  const watch = await c(api + '/watch')
+  assert(!watch.code)
+  assert(watch.state.hands.flat().every((card) => card === null))
+  assert.equal(typeof watch.state.stock, 'number')
+  assert.deepEqual(watch.state.actions, [])
+  assert(watch.state.reserve.every(Number.isInteger))
+  await c(path, { action: 'stock', revision: 0 }, 403)
+  await b('blocked', { mode: 'block', target: C.id })
+  await c(api + '/watch', undefined, 404)
+  await a(path + '/leave', {})
+  assert.deepEqual(await list(a), [])
+})
+test('Fichas de teste • reserva após confirmação, liquidação única e cancelamento', async () => {
+  const a = await player(),
+    b = await player(),
+    settings = { ...table, stake: 500 }
+  const payload = { id: 'buraco', invite: true, ...settings }
+  await a('match', payload, 409)
+  await Promise.all([fund(a), fund(b)])
+  const room = await a('match', payload)
+  const path = 'match/' + room.code
+  const [r] = await list(b, 'buraco')
+  const preview = await b('tables/' + r.ref + '/join', {})
+  assert(preview.offer && preview.settings.stake === 500)
+  assert.deepEqual((await a(path)).requests, [])
+  await a(path + '/manage', { mode: 'bots' }, 409)
+  assert((await b(path + '/join', { confirmStake: 500 })).pending)
+  assert.equal((await b('me')).held, 0)
+  await a(path + '/manage', { mode: 'approve', target: (await b('me')).id })
+  assert.equal((await a('me')).held, 500)
+  assert.equal((await b('me')).chips, 6718300)
+  await b('vip/join', { tierId: 'magnata' }, 402)
+  await a(path + '/leave', {})
+  await a(path + '/leave', {})
+  assert.equal((await a('me')).chips, 6718300)
+  assert.equal((await b('me')).chips, 6719300)
+  assert.equal((await b('shop')).history.length, 2)
+  await fund(a)
+  const second = 'match/' + (await a('match', payload)).code
+  await b(second + '/join', { confirmStake: 500 })
+  await a(second + '/manage', { mode: 'approve', target: (await b('me')).id })
+  await a(second + '/manage', { mode: 'block', target: (await b('me')).id })
+  assert.equal((await a('me')).chips, 13437100)
+  assert.equal((await b('me')).chips, 6719300)
+})
+test('Relógio e meta • vira turno, começa nova rodada e vence no total acumulado', () => {
+  for (const game of games.filter((g) => g.room)) {
+    const r = {
+      game: game.id,
+      settings: { seconds: 20, goal: ['tranca', 'buraco'].includes(game.id) ? 500 : 0 },
+      players: [1, 2],
+      pairs: false,
+    }
+    beginRound(r, 100)
+    progress(r, 20099)
+    assert.equal(r.state.revision, 0)
+    progress(r, 20100)
+    assert(r.state.revision > 0, game.id)
+    if (!r.series) continue
+    assert.equal(r.state.turn, 1)
+    assert.equal(r.until, 40100)
+    Object.assign(r.state, { winner: 0, score: [400, 100] })
+    afterAction(r, 1, 20200)
+    assert.equal(r.series.round, 2)
+    assert.equal(r.state.winner, undefined)
+    assert.equal(r.state.turn, 1)
+    Object.assign(r.state, { winner: 1, score: [100, 200] })
+    afterAction(r, 0, 20300)
+    assert.equal(r.state.winner, 0)
+    assert.deepEqual(r.series.totals, [500, 300])
+  }
+})
+test('Perfil e amigos • dados mínimos, privacidade de convites e remoção ao bloquear', async () => {
+  const a = await player(),
+    b = await player()
+  const owner = (await a('me')).id,
+    target = (await b('me')).id
+  const pref = { game: 'rummy', bio: 'Vamos jogar!', invitations: 'friends', visibility: 'friends' }
+  await b('profile', { name: 'Lua', avatar: 1, preferences: pref })
+  const card = () => a('players/' + target)
+  assert(!(await card()).show)
+  assert(!('bio' in (await card())))
+  const path = 'match/' + (await a('match', { invite: true, id: 'tranca' })).code
+  await a(path + '/manage', { mode: 'invite', target }, 403)
+  await a('friends', { mode: 'request', target })
+  await a('friends', { mode: 'accept', target }, 403)
+  await b('friends', { mode: 'accept', target: owner })
+  assert.equal((await card()).bio, pref.bio)
+  for (const key of ['preferences', 'login', 'chips', 'favorites', 'pw', 'salt'])
+    assert(!(key in (await card())))
+  await a(path + '/manage', { mode: 'invite', target })
+  await b('profile', { name: 'Lua', avatar: 1, preferences: { ...pref, invitations: 'none' } })
+  assert.deepEqual((await a(path)).invited, [])
+  await b('blocked', { mode: 'block', target: owner })
+  await a('players/' + target, undefined, 404)
+  assert.deepEqual(await a('friends'), [])
+  await a('friends', { mode: 'request', target }, 404)
+  await a(path + '/leave', {})
+})
+test('Segurança • alterar senha encerra outras sessões e preserva perfil', async () => {
+  const a = await player(),
+    b = await player()
+  const login = 'troca_teste',
+    current = crypto.randomUUID(),
+    password = crypto.randomUUID()
+  const id = (await a('account', { login, mode: 'register', password: current })).id
+  await b('account', { login, mode: 'login', password: current })
+  await a('password', { current: 'invalida', password }, 403)
+  await a('password', { current, password })
+  assert.equal((await a('me')).id, id)
+  await b('history', undefined, 401)
+  await b('me')
+  await b('account', { login, mode: 'login', password: current }, 401)
+  assert.equal((await b('account', { login, mode: 'login', password })).id, id)
+})
+
+import { AVATAR_CATALOG } from '../src/avatar-catalog.mjs'
+test('Armário • confirma o preço, equipa e não cobra de novo', async () => {
+  const p = await player()
+  const item = AVATAR_CATALOG.find((i) => i.price > 0)
+  const payload = { itemId: item.id, confirm: item.price }
+  await p('avatars/buy', payload, 402)
+  const initial = await fund(p)
+  await p('avatars/buy', { itemId: item.id }, 409)
+  await p('avatars/buy', { ...payload, confirm: 1 }, 409)
+  await p('avatars/equip', { config: { avatarId: item.id } }, 403)
+  const order = await p('avatars/buy', payload)
+  assert.equal(order.balance, initial.chips - item.price)
+  assert.equal((await p('me')).avatarConfig.avatarId, item.id)
+  await p('avatars/buy', payload, 409)
+  await p('profile', { name: 'Retrato', avatar: 1, useClassic: true })
+  assert.equal((await p('me')).avatarConfig, null)
+  assert((await p('avatars')).owned.includes(item.id))
+  assert.equal((await p('me')).chips, order.balance)
+})
+test('Clube • bônus, VIP e inscrição semanal têm um lançamento por confirmação', async () => {
+  const a = await player(),
+    b = await player()
+  await a('admin/offers', undefined, 403)
+  await a('bonus/claim', {})
+  await a('bonus/claim', {}, 409)
+  await fund(a)
+  const tier = { tierId: 'prata' }
+  await a('vip/join', tier)
+  await a('vip/join', tier, 409)
+  const wallet = await a('vip/daily-bonus', {})
+  await a('vip/daily-bonus', {}, 409)
+  const [t] = (await a('tournaments')).tournaments
+  assert.equal(t.players, 0)
+  const payload = { tournamentId: t.id, confirm: t.entryChips }
+  await a('tournaments/join', { tournamentId: t.id }, 409)
+  await a('tournaments/join', payload)
+  await a('tournaments/join', payload, 409)
+  assert.equal((await a('me')).chips, wallet.balance - t.entryChips)
+  const [entry] = (await b('tournaments')).tournaments
+  assert.equal(entry.players, 1)
+  assert(!entry.joined)
+})
+test('Sala • cancelar um pedido durante aprovação nunca registra abandono', async () => {
+  const a = await player(),
+    b = await player()
+  await Promise.all([fund(a), fund(b)])
+  const r = await a('match', { id: 'tranca', invite: true, ...table, stake: 500 })
+  const path = 'match/' + r.code
+  assert.equal((await b(path + '/join', { confirmStake: 500 })).hall, table.hall)
+  await a(path + '/manage', { mode: 'approve', target: (await b('me')).id })
+  await b(path + '/leave', { waiting: true }, 409)
+  assert.equal((await b(path)).state.winner, undefined)
+  assert.equal((await b('me')).held, 500)
+  await b(path + '/leave', { waiting: false })
+  assert.equal((await a(path)).state.winner, 0)
+  assert.equal((await b('me')).held, 0)
 })

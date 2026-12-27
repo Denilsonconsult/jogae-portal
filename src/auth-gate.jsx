@@ -55,8 +55,11 @@ export function AuthGate({ ctx, onDone }) {
   return (
     <div className="authgate-backdrop" role="dialog" aria-modal="true" aria-label="Acesso ao Jogaê">
       <div className="authgate-card">
+        <button className="auth-dismiss" aria-label="Fechar" onClick={onDone}>
+          ×
+        </button>
         <div className="authgate-hero">
-          <span className="authgate-badge">Acesso Obrigatório</span>
+          <span className="authgate-badge">Sua conta</span>
           <h2>Bem-vindo ao Clube Jogaê</h2>
           <p>Escolha como deseja jogar: crie sua conta oficial ou entre como visitante.</p>
         </div>
@@ -142,7 +145,11 @@ export function AuthGate({ ctx, onDone }) {
               />
             </div>
 
-            {err && <p className="authgate-err" role="alert">{err}</p>}
+            {err && (
+              <p className="authgate-err" role="alert">
+                {err}
+              </p>
+            )}
 
             <button type="submit" className="authgate-submit" disabled={busy}>
               {busy
@@ -167,10 +174,15 @@ export function AuthGate({ ctx, onDone }) {
               />
             </div>
             <p className="authgate-hint">
-              Como visitante você pode jogar em todas as 50 salas imediatamente e criar sua conta oficial quando quiser.
+              Como visitante você pode jogar em todas as 50 salas imediatamente e criar sua conta oficial
+              quando quiser.
             </p>
 
-            {err && <p className="authgate-err" role="alert">{err}</p>}
+            {err && (
+              <p className="authgate-err" role="alert">
+                {err}
+              </p>
+            )}
 
             <button type="submit" className="authgate-submit guest" disabled={busy}>
               {busy ? 'Entrando...' : 'Entrar e jogar como Visitante'}

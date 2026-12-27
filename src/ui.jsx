@@ -53,19 +53,16 @@ export function Modal({ children, onClose, wide = false, label = 'Jogaê', extra
   )
 }
 export function Avatar({ id = 0, config = null, className = '', frame = 'basic' }) {
-  if (config && typeof config === 'object') {
-    return (
-      <i aria-hidden className={'avatar custom-av frame-' + (frame || 'basic') + ' ' + className}>
-        <CustomAvatarSvg config={config} />
-      </i>
-    )
-  }
+  const custom = config && typeof config === 'object' && !Array.isArray(config)
+  const portrait = Number.isInteger(id) && id >= 0 && id < 6 ? id : 0
   return (
     <i
       aria-hidden
-      className={'avatar frame-' + (frame || 'basic') + ' ' + className}
-      style={{ backgroundPosition: (id % 3) * 50 + '% ' + Math.floor(id / 3) * 100 + '%' }}
-    />
+      className={'avatar frame-' + (frame || 'basic') + (custom ? ' custom-av ' : ' ') + className}
+      style={{ backgroundPosition: (portrait % 3) * 50 + '% ' + Math.floor(portrait / 3) * 100 + '%' }}
+    >
+      {custom && <CustomAvatarSvg config={config} />}
+    </i>
   )
 }
 export function Logo({ go }) {
@@ -158,7 +155,7 @@ export function Favorite({ game, ctx }) {
 export function GameCard({ game, ctx }) {
   return (
     <article className="gamecard">
-      <button className="gamebutton" onClick={() => (game.category === 'Cartas' && game.room ? ctx.openLobby(game.id) : ctx.start(game.id))} aria-label={'Jogar ' + game.name}>
+      <button className="gamebutton" onClick={() => ctx.start(game.id)} aria-label={'Jogar ' + game.name}>
         <Art game={game} />
         {ctx.presence.counts[game.id] > 0 && (
           <span className="gamepresence">
@@ -185,6 +182,16 @@ export function GameCard({ game, ctx }) {
           </span>
         </div>
       </button>
+      {game.room && (
+        <button
+          className="hall-shortcut"
+          aria-label={'Salas de ' + game.name}
+          onClick={() => ctx.openLobby(game.id)}
+        >
+          <UsersRound size={14} />
+          Salas
+        </button>
+      )}
       <Favorite game={game} ctx={ctx} />
     </article>
   )

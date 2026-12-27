@@ -1,7 +1,8 @@
 import { randomUUID, timingSafeEqual } from 'node:crypto'
 
 function getAdminPin() {
-  return (process.env.ADMIN_PIN || '').trim()
+  const secret = process.env.ADMIN_PIN?.trim() || ''
+  return secret.length >= 16 ? secret : ''
 }
 
 function pinMatches(incoming) {
@@ -81,11 +82,12 @@ function serializeOffer(r) {
   }
 }
 
-export function setupOffers({ app, db, get, run, all, limit, check, broadcast }) {
+export function setupOffers({ app, db, get, run, all, limit, check, broadcast, store }) {
   initOffersSchema(db, get, run)
 
   // Public: active non-expired offers
   app.get('/api/offers/active', (_req, res) => {
+    if (!store.enabled) return res.json({ offers: [] })
     const now = Date.now()
     const rows = all(
       `SELECT * FROM special_offers
@@ -98,12 +100,9 @@ export function setupOffers({ app, db, get, run, all, limit, check, broadcast })
 
   // Admin PIN check helper
   function requireAdmin(req) {
-    limit('admin_offers:' + req.ip, 40)
-    check(
-      Boolean(getAdminPin()),
-      'Painel de ofertas desativado: configure a variável de ambiente ADMIN_PIN no servidor.',
-      503,
-    )
+    check(getAdminPin(), 'O painel de ofertas está desativado.', 403)
+    limit('admin_offers:' + req.ip, 45)
+    if (!pinMatches(req.get('x-admin-pin'))) limit('pin-failed:' + req.ip, 6, 300000)
     const pin = req.get('x-admin-pin') || ''
     check(pinMatches(pin), 'PIN de administrador incorreto.', 401)
   }
@@ -133,12 +132,14 @@ export function setupOffers({ app, db, get, run, all, limit, check, broadcast })
 
     const cleanHead = typeof headline === 'string' ? headline.trim().slice(0, 60) : ''
     const cleanSub = typeof subtitle === 'string' ? subtitle.trim().slice(0, 120) : ''
-    const cleanBadge = typeof badge === 'string' && badge.trim() ? badge.trim().slice(0, 32) : 'OFERTA ESPECIAL'
+    const cleanBadge =
+      typeof badge === 'string' && badge.trim() ? badge.trim().slice(0, 32) : 'OFERTA ESPECIAL'
     const numChips = Math.round(Number(chips) || 0)
     const numBonus = Math.max(0, Math.round(Number(bonusPct) || 0))
     const numCents = Math.round((Number(priceBRL) || 0) * 100)
     const numHours = Math.max(0, Number(hoursValid) || 0)
 
+    check(numHours <= 8760 && numBonus <= 10000, 'Confira o prazo e o bônus.')
     check(cleanHead.length >= 2, 'Informe o título em destaque (ex: ATÉ 2615%!).')
     check(numChips >= 100 && numChips <= 2000000000, 'Quantidade de fichas inválida.')
     check(numCents >= 500 && numCents <= 1000000, 'Preço deve ficar entre R$ 5,00 e R$ 10.000,00.')
@@ -168,12 +169,14 @@ export function setupOffers({ app, db, get, run, all, limit, check, broadcast })
     res.json({ ok: true, offer: serializeOffer(row) })
   })
 
-  app.patch('/api/admin/offers/:id', (req, res) => {
+  app.post('/api/admin/offers/:id/update', (req, res) => {
     requireAdmin(req)
     const existing = get('SELECT * FROM special_offers WHERE id=?', req.params.id)
     check(existing, 'Oferta não encontrada.', 404)
 
     const b = req.body || {}
+    if (b.extendHours !== undefined)
+      check(Number.isFinite(b.extendHours) && b.extendHours > 0 && b.extendHours <= 8760, 'Prazo inválido.')
     const active = b.active !== undefined ? (b.active ? 1 : 0) : existing.active
     const showPopup = b.showPopup !== undefined ? (b.showPopup ? 1 : 0) : existing.show_popup
     const expiresAt =
@@ -193,7 +196,7 @@ export function setupOffers({ app, db, get, run, all, limit, check, broadcast })
     res.json({ ok: true, offer: serializeOffer(row) })
   })
 
-  app.delete('/api/admin/offers/:id', (req, res) => {
+  app.post('/api/admin/offers/:id/delete', (req, res) => {
     requireAdmin(req)
     run('DELETE FROM special_offers WHERE id=?', req.params.id)
     broadcast?.('offers:updated', { id: req.params.id })

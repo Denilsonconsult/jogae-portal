@@ -105,23 +105,21 @@ export function Header({ ctx }) {
   }
   const nav = (
     <nav>
-      {navigation.map(([k, label, Icon]) =>
-        false ? null : (
-          <a
-            href={'#' + k}
-            className={(query ? 'jogos' : page) === k ? 'current' : ''}
-            key={k}
-            onClick={(e) => {
-              e.preventDefault()
-              dismiss()
-              go(k)
-            }}
-          >
-            <Icon size={20} strokeWidth={2.25} />
-            {label}
-          </a>
-        ),
-      )}
+      {navigation.map(([k, label, Icon]) => (
+        <a
+          href={'#' + k}
+          className={(query ? 'jogos' : page) === k ? 'current' : ''}
+          key={k}
+          onClick={(e) => {
+            e.preventDefault()
+            dismiss()
+            go(k)
+          }}
+        >
+          <Icon size={20} strokeWidth={2.25} />
+          {label}
+        </a>
+      ))}
     </nav>
   )
   return (
@@ -166,27 +164,11 @@ export function Header({ ctx }) {
         </button>
         <div className="actions" ref={box}>
           <OnlineButton ctx={ctx} />
-          <button className="offers-nav-btn" onClick={() => open('ofertas')} title="Ofertas Especiais">
-            <Percent size={14} />
-            <span>Ofertas</span>
-          </button>
-          <button className="vip-nav-btn" onClick={() => open('vip')} title="Clube VIP Jogaê">
-            <Crown size={14} />
-            <span>Clube VIP</span>
-          </button>
-          <button className="missions-nav-btn" onClick={() => open('missoes')} title="Missões e Conquistas">
-            <Target size={14} />
-            <span>Missões</span>
-          </button>
-          <button className="bonus-nav-btn" onClick={() => open('bonus')} title="Bônus Diário">
-            <Gift size={15} />
-            <span>Bônus</span>
-          </button>
           <span className="jg-header-lv" title={`Nível ${user.level || 1} • ${user.xp || 0}/${user.nextXp || 100} XP`}>
             <LevelBadge level={user.level || 1} xp={user.xp || 0} nextXp={user.nextXp || 100} compact />
             <span>Nv.{user.level || 1}</span>
           </span>
-          {user.demo !== false && <Balance ctx={ctx} />}
+          {user.demo && <Balance ctx={ctx} />}
           <button
             aria-label="Notificações"
             onClick={() => toggle('bell')}
@@ -204,6 +186,7 @@ export function Header({ ctx }) {
             <span className="online">
               <Avatar id={user.avatar} config={user.avatarConfig} frame={user.frame} />
             </span>
+            <strong className="player-name">{user.name}</strong>
             <ChevronDown size={17} strokeWidth={2.6} />
           </button>
           {menu === 'profile' && (
@@ -221,6 +204,30 @@ export function Header({ ctx }) {
                 <UserRoundPen />
                 Meu perfil
               </button>
+              <button onClick={() => open('perfil', 'friends')}>
+                <UsersRound />
+                Meus amigos
+              </button>
+              {user.demo && (
+                <>
+                  <button onClick={() => open('missoes')}>
+                    <Target />
+                    Missões e conquistas
+                  </button>
+                  <button onClick={() => open('vip')}>
+                    <Crown />
+                    Clube VIP
+                  </button>
+                  <button onClick={() => open('bonus')}>
+                    <Gift />
+                    Bônus diário
+                  </button>
+                  <button onClick={() => open('ofertas')}>
+                    <Percent />
+                    Ofertas
+                  </button>
+                </>
+              )}
               <button onClick={() => open('avatares')}>
                 <Sparkles />
                 Loja de Avatares
@@ -255,6 +262,12 @@ export function Header({ ctx }) {
                 <button className="accent" onClick={() => open('conta')}>
                   <LogIn />
                   Entrar ou criar conta
+                </button>
+              )}
+              {!user.login && (
+                <button onClick={ctx.accessMenu}>
+                  <UserRoundPen />
+                  Escolher como entrar
                 </button>
               )}
               <button onClick={ctx.logout}>
@@ -312,7 +325,7 @@ export function Hero({ ctx }) {
         <h1>{g.name}</h1>
         <p>{subtitles[slide]}</p>
         <div className="herocta">
-          <button className="yellow" onClick={() => (g.category === 'Cartas' && g.room ? ctx.openLobby(g.id) : ctx.start(g.id))}>
+          <button className="yellow" onClick={() => ctx.start(g.id)}>
             <Play size={20} fill="currentColor" strokeWidth={2.2} />
             Jogar agora
           </button>
@@ -358,6 +371,9 @@ export function Catalog({ ctx }) {
     window.addEventListener('resize', resize)
     return () => window.removeEventListener('resize', resize)
   }, [])
+  const topGames = ['tranca', 'buraco', 'domino', 'rummy', 'parcheesi', 'truco']
+    .slice(0, count)
+    .map((id) => byId[id])
   const home = page === 'inicio' && !query
   const all = filter === 'Todos'
   const list = games
@@ -407,13 +423,13 @@ export function Catalog({ ctx }) {
       {home && all ? (
         <>
           <Section title="Jogos em alta" icon={<Fire />} action={() => ctx.go('jogos')}>
-            <Grid items={games.slice(0, count)} ctx={ctx} />
+            <Grid items={topGames} ctx={ctx} />
           </Section>
           <Section title="Novidades" icon={<Sparkles className="purple" size={27} />}>
-            <Grid items={games.slice(13)} ctx={ctx} />
+            <Grid items={games.slice(13).filter((g) => !topGames.includes(g))} ctx={ctx} />
           </Section>
           <Section title="Mais jogos" icon={<Gamepad2 className="purple" size={30} strokeWidth={2.4} />}>
-            <Grid items={games.slice(count, 13)} ctx={ctx} />
+            <Grid items={games.slice(0, 13).filter((g) => !topGames.includes(g))} ctx={ctx} />
           </Section>
         </>
       ) : (
@@ -499,6 +515,7 @@ const QUICK_RANK_GAMES = [
 export function Tournaments({ ctx }) {
   const [list, setList] = useState(null)
   const [joining, setJoining] = useState('')
+  const [confirm, setConfirm] = useState('')
   const [err, setErr] = useState('')
 
   useEffect(() => {
@@ -513,9 +530,14 @@ export function Tournaments({ ctx }) {
 
   async function joinTournament(t) {
     setErr('')
+    if (t.entryChips && confirm !== t.id) {
+      setConfirm(t.id)
+      return
+    }
+    setConfirm('')
     setJoining(t.id)
     try {
-      const res = await api('tournaments/join', { tournamentId: t.id })
+      const res = await api('tournaments/join', { tournamentId: t.id, confirm: t.entryChips })
       setList(res.tournaments || [])
       await ctx.refresh()
       ctx.notify(`Inscrição confirmada em "${t.title}"!`)
@@ -529,13 +551,15 @@ export function Tournaments({ ctx }) {
   return (
     <>
       <div className="pagetitle">
-        <h1>Torneios Premiados Jogaê</h1>
-        <p>Inscreva-se nos campeonatos da semana, acumule vitórias e dispute prêmios milionários em fichas.</p>
+        <h1>Torneios do Jogaê</h1>
+        <p>
+          Simule a inscrição e treine nos jogos da semana. Os prêmios são ilustrativos e não são distribuídos.
+        </p>
         <Countdown />
       </div>
       {err && <div className="csuite-err">{err}</div>}
       {!list ? (
-        <div className="csuite-loading">Carregando torneios ao vivo...</div>
+        <div className="csuite-loading">Carregando torneios...</div>
       ) : (
         <div className="tourn-prize-grid">
           {list.map((t) => {
@@ -550,12 +574,14 @@ export function Tournaments({ ctx }) {
                 <div className="tourn-card-body">
                   <div className="tourn-stats">
                     <div className="tourn-stat prize">
-                      <small>Premiação garantida</small>
+                      <small>Prêmio ilustrativo</small>
                       <strong>{t.prizePool.toLocaleString('pt-BR')} fichas</strong>
                     </div>
                     <div className="tourn-stat">
-                      <small>Inscrição</small>
-                      <strong>{t.entryChips === 0 ? 'Grátis' : t.entryChips.toLocaleString('pt-BR') + ' fichas'}</strong>
+                      <small>Inscrição de teste</small>
+                      <strong>
+                        {t.entryChips === 0 ? 'Grátis' : t.entryChips.toLocaleString('pt-BR') + ' fichas'}
+                      </strong>
                     </div>
                   </div>
                   <div>
@@ -566,6 +592,14 @@ export function Tournaments({ ctx }) {
                       <div style={{ width: pct + '%' }} />
                     </div>
                   </div>
+                  {confirm === t.id && (
+                    <p role="status">
+                      Usar {t.entryChips.toLocaleString('pt-BR')} fichas de teste para se inscrever?{' '}
+                      <button className="more" onClick={() => setConfirm('')}>
+                        Cancelar
+                      </button>
+                    </p>
+                  )}
                   <div className="tourn-actions">
                     {t.joined ? (
                       <button type="button" className="tourn-btn-joined" disabled>
@@ -575,18 +609,28 @@ export function Tournaments({ ctx }) {
                       <button
                         type="button"
                         className="tourn-btn-join"
-                        disabled={joining === t.id}
+                        disabled={
+                          !!joining || t.players >= t.maxPlayers || !!(t.entryChips && !ctx.user.demo)
+                        }
                         onClick={() => joinTournament(t)}
                       >
-                        {joining === t.id ? 'Inscrevendo...' : 'Inscrever-se'}
+                        {joining === t.id
+                          ? 'Inscrevendo...'
+                          : t.players >= t.maxPlayers
+                            ? 'Lotado'
+                            : t.entryChips && !ctx.user.demo
+                              ? 'Indisponível'
+                              : confirm === t.id
+                                ? 'Confirmar inscrição'
+                                : 'Inscrever-se'}
                       </button>
                     )}
                     <button type="button" className="tourn-btn-play" onClick={() => ctx.start(t.game)}>
-                      Jogar agora
+                      Treinar
                     </button>
                   </div>
                   <button className="more" onClick={() => ctx.ranking(t.game)}>
-                    Ver ranking de {byId[t.game]?.name || t.game} <ArrowRight size={16} />
+                    Ranking do jogo <ArrowRight size={16} />
                   </button>
                 </div>
               </article>
@@ -703,8 +747,7 @@ export function Ranking({ ctx }) {
                 <span>
                   <Avatar id={p.avatar} config={p.avatarConfig} frame={p.frame} />
                   {p.name}
-                  {p.id === ctx.user.id ? ' (você)' : ''}{' '}
-                  <VipBadge tier={p.vipTier} />
+                  {p.id === ctx.user.id ? ' (você)' : ''} <VipBadge tier={p.vipTier} />
                 </span>
                 <span>{p.matches}</span>
                 <span>

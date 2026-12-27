@@ -142,7 +142,8 @@ export function Lobby({ match, manage, leave, copy, copied, busy, ctx, block }) 
           <span>{match.locked ? 'Destrancar' : 'Trancar'}</span>
         </button>
       </div>
-      {match.pairs && <FillBots disabled={busy} manage={manage} />}
+      {(match.pairs || (match.settings && ['tranca', 'buraco', 'rummy'].includes(match.game))) &&
+        !match.settings?.stake && <FillBots disabled={busy} manage={manage} />}
       {match.locked ? (
         <p>Ninguém pode pedir para entrar até você destrancar a sala.</p>
       ) : (

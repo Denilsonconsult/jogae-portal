@@ -3,7 +3,7 @@ import pg from 'pg'
 const { Pool } = pg
 
 export function setupPgBridge({ all }) {
-  const url = process.env.DATABASE_URL
+  const url = process.env.PG_MIRROR === '1' && process.env.DATABASE_URL
   if (!url) {
     return {
       status: () => ({ postgres: 'disabled', lastSyncAt: null }),
@@ -12,14 +12,20 @@ export function setupPgBridge({ all }) {
     }
   }
 
-  const isInternal = url.includes('.railway.internal') || url.includes('localhost') || url.includes('127.0.0.1')
+  const dbURL = new URL(url)
+  const isInternal =
+    dbURL.hostname.endsWith('.railway.internal') ||
+    ['localhost', '127.0.0.1', '[::1]'].includes(dbURL.hostname)
+  for (const key of ['ssl', 'sslmode', 'sslcert', 'sslkey', 'sslrootcert']) dbURL.searchParams.delete(key)
   const pool = new Pool({
-    connectionString: url,
+    connectionString: dbURL.toString(),
+    connectionTimeoutMillis: 4000,
     max: 10,
     idleTimeoutMillis: 30000,
-    ssl: isInternal ? false : { rejectUnauthorized: false },
+    ssl: isInternal ? false : { rejectUnauthorized: true },
   })
 
+  pool.on('error', () => console.warn('Falha de conexão no espelho opcional.'))
   let pgStatus = 'connecting'
   let lastSyncAt = null
   let syncing = false
@@ -69,16 +75,18 @@ export function setupPgBridge({ all }) {
     if (syncing || pgStatus !== 'connected') return
     syncing = true
     try {
-      const players = all('SELECT id, name, avatar, login FROM players')
+      const players = all('SELECT id, name, avatar FROM players')
       for (const p of players) {
         await pool.query(
           `INSERT INTO pg_players (id, name, avatar, login, updated_at)
            VALUES ($1, $2, $3, $4, NOW())
            ON CONFLICT (id) DO UPDATE SET name=EXCLUDED.name, avatar=EXCLUDED.avatar, login=EXCLUDED.login, updated_at=NOW()`,
-          [p.id, p.name, p.avatar, p.login],
+          [p.id, p.name, p.avatar, null],
         )
       }
-      const scores = all('SELECT match, player, game, outcome, points, stamp FROM scores ORDER BY stamp DESC LIMIT 500')
+      const scores = all(
+        'SELECT match, player, game, outcome, points, stamp FROM scores ORDER BY stamp DESC LIMIT 500',
+      )
       for (const s of scores) {
         await pool.query(
           `INSERT INTO pg_scores (match_id, player, game, outcome, points, stamp)
@@ -87,7 +95,9 @@ export function setupPgBridge({ all }) {
           [s.match, s.player, s.game, s.outcome, s.points, s.stamp],
         )
       }
-      const ledger = all('SELECT id, player, amount, label, stamp FROM demo_ledger ORDER BY stamp DESC LIMIT 500')
+      const ledger = all(
+        'SELECT id, player, amount, label, stamp FROM demo_ledger ORDER BY stamp DESC LIMIT 500',
+      )
       for (const l of ledger) {
         await pool.query(
           `INSERT INTO pg_ledger (id, player, amount, label, stamp)

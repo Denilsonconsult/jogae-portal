@@ -602,49 +602,6 @@
   }
 }
 
-/* === ZERO BARRA DE ROLAGEM HORIZONTAL (FORÇADO NO ÚLTIMO CSS) === */
-html,
-body {
-  overflow-x: hidden !important;
-  max-width: 100vw !important;
-  width: 100% !important;
-}
-#root,
-header,
-main,
-footer,
-.wrap {
-  max-width: 100% !important;
-  box-sizing: border-box;
-}
-.topbar {
-  overflow: visible;
-  gap: 8px !important;
-}
-.topbar nav {
-  margin-left: clamp(8px, 1.2vw, 20px) !important;
-  gap: clamp(8px, 1.1vw, 18px) !important;
-}
-.topbar .find:not(.mobileSearch) {
-  width: auto !important;
-  flex: 1 1 110px !important;
-  min-width: 90px !important;
-  max-width: 185px !important;
-}
-.topbar .actions {
-  margin-left: 4px !important;
-  gap: 6px !important;
-}
-@media (max-width: 1220px) {
-  .topbar .find:not(.mobileSearch) {
-    display: none !important;
-  }
-  .topbar .mobilefind {
-    display: inline-flex !important;
-    margin-left: auto !important;
-  }
-}
-
 /* === PAINEL AMIGOS CONECTADOS (ESTILO LUDIJOGOS) === */
 .home-top-grid {
   display: grid;

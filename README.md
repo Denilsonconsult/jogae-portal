@@ -1,10 +1,12 @@
-# Jogaê 3.1
+# Jogaê 4.0
 
 Portal em português com 23 jogos, 13 modalidades com salas privadas, 7 com duplas, lista de jogadores online, ranking, torneios semanais e uma loja de fichas de teste. O projeto tem marca, código, ilustrações e banco de dados próprios. Os perfis são exclusivos do Jogaê.
 
+Veja as [mudanças desta versão](ANALISE.md) e as [instruções do Railway](DEPLOY_RAILWAY.md).
+
 ## Executar
 
-Use Node.js 24 LTS com npm. Descompacte o projeto e execute os comandos na pasta `jogae`.
+Use Node.js 24 LTS com npm. Descompacte o projeto e execute os comandos na pasta que contém `package.json`.
 
 ```sh
 npm ci
@@ -18,7 +20,7 @@ Abra [o portal local](http://localhost:3000). O mesmo processo serve o site e a 
 | --- | --- | --- |
 | `PORT` | `3000` | Porta HTTP do processo |
 | `DB_PATH` | `data/jogae.sqlite` | Arquivo SQLite. Use `:memory:` em testes descartáveis |
-| `STORE_MODE` | `demo` em desenvolvimento, desabilitado com `NODE_ENV=production` | `demo` ativa a simulação. `off` desativa a loja, os créditos e as molduras de teste |
+| `STORE_MODE` | `demo` em desenvolvimento, desabilitado com `NODE_ENV=production` se omitido. O Docker define `demo` explicitamente | `demo` ativa a simulação. `off` desativa a loja, os créditos e as molduras de teste |
 | `PUBLIC_ORIGIN` | Não configurado | Origem externa exata, por exemplo `https://jogos.example`, quando um proxy altera o cabeçalho Host |
 
 ## Quem está online
@@ -27,13 +29,19 @@ Toque no contador verde no topo ou escolha **Jogadores online** no menu do avata
 
 ## Salas, duplas e privacidade
 
-1. No computador, escolha **Criar sala**. No celular, abra **Salas** na barra inferior.
+1. Abra **Salas** no menu ou na capa de um jogo. Escolha a sala e uma mesa livre. Para convidar pelo número do perfil, use **Criar sala privada**.
 2. Selecione a modalidade. Em Tranca, Buraco, Rummy, Truco Paulista, Dominó, Ludo e Parcheesi, escolha **Individual** (1 × 1) ou **Duplas** (2 × 2). Para restringir a entrada, indique o número que aparece em **Meu perfil** de cada convidado. Em duplas, informe até três números separados por vírgula.
 3. Use **Convidar** para chamar um perfil online. O convite aparece no Jogaê e a pessoa toca em **Pedir entrada**. Você também pode compartilhar o código de seis caracteres. O convidado abre o mesmo site em outra sessão e escolhe **Entrar com código**. Para testar sozinho, use navegadores ou perfis independentes.
 4. Confira o apelido e o número do perfil. Convites e pedidos expiram em três minutos. Só o anfitrião escolhe quem entra e em qual dupla. Ao preencher o último lugar, a partida começa. Para começar com menos de quatro pessoas, toque em **Completar com robôs**. Se preferir jogar direto com robôs, escolha **Duplas** antes do primeiro lance no jogo aberto pelo catálogo.
 5. **Recusar** impede a entrada nessa sala. **Trancar** cancela pedidos e convites e impede novas solicitações até a sala ser destrancada. **Bloquear** impede partidas entre os dois perfis em todas as salas, inclusive se mudarem o apelido. Bloquear durante uma partida encerra a mesa sem pontuar. Para gerenciar a lista ou bloquear pelo número, abra o menu do avatar e escolha **Jogadores bloqueados**.
 
 O bloqueio identifica o perfil. Uma nova conta ou um navegador sem o cookie anterior pode criar um perfil diferente. Para impedir a entrada de desconhecidos mesmo se o código circular, use a restrição por número e confira a solicitação antes de aceitar.
+
+### Mesas no salão
+
+Há 50 salas em quatro faixas de fichas, com a opção de jogar grátis. Acesse [Tranca em Aracaju](http://localhost:3000/#salas/tranca/aracaju) no servidor local. Abra uma mesa, escolha o formato e defina de 15 a 60 segundos por turno. O servidor acompanha o prazo e, na próxima atualização após o vencimento, executa uma ação automática. Em Tranca e Buraco, desative o modo expresso para disputar várias rodadas com meta de pontos.
+
+Uma mesa pública aparece no salão. A entrada ainda depende de aprovação. Tranca, Buraco e Rummy permitem habilitar espectadores em mesas públicas. Eles veem o jogo na mesa e o tamanho das mãos. O chat da mesa é exclusivo dos participantes. O chat do salão é compartilhado entre visitantes da mesma sala. Os dois chats ficam em memória.
 
 ## Tranca, Buraco e Rummy
 
@@ -47,11 +55,19 @@ O bloqueio identifica o perfil. Uma nova conta ou um navegador sem o cookie ante
 
 ## Fichas de teste
 
-Abra o saldo no topo da tela e escolha um pacote, depois Pix, cartão ou boleto. Revise o total e o saldo previsto. A próxima etapa permite simular aprovação, recusa ou cancelamento. Um pedido pendente pode ser retomado no **Extrato** por até 30 minutos.
+No topo, toque no saldo. Escolha um dos seis pacotes e simule Pix, cartão, boleto ou PayPal. Depois de revisar, simule a aprovação, recusa ou cancelamento. O **Extrato** reúne até 30 pedidos e 100 lançamentos e permite retomar um pedido pendente por até 30 minutos. Os preços e as quantidades padrão estão em `src/shop-data.mjs`. O servidor confere cada oferta e impede a duplicação do crédito.
 
-Os pacotes e preços são exemplos configuráveis em `src/shop-data.mjs`. A loja não coleta CPF, cartão ou chave Pix. Nenhuma cobrança, título bancário, transferência ou saque é gerado. O servidor calcula os valores pelo catálogo e aplica o crédito uma única vez por pedido aprovado. As fichas podem ser trocadas por molduras de avatar. As partidas são gratuitas e nunca alteram esse saldo.
+A loja funciona em modo de demonstração. Nenhuma cobrança, transferência ou saque é gerado. O sistema não solicita CPF, cartão ou chave Pix. O Asaas está desconectado. O banco de teste usa tabelas com prefixo `demo_`. Mantenha-o separado de qualquer operação financeira futura.
 
-A simulação usa tabelas próprias com prefixo `demo_`. O extrato exibe os últimos 30 pedidos e os últimos 50 lançamentos. Não há integração financeira em produção. Para aceitar dinheiro, será preciso selecionar um provedor, cadastrar a conta do vendedor, integrar um checkout seguro, verificar as confirmações no servidor e separar os pedidos reais dos dados simulados.
+Tranca, Buraco e Rummy oferecem mesas opcionais com fichas de teste entre pessoas. Cada participante aceita o valor de entrada. A reserva passa a valer quando todos os lugares forem preenchidos. O saldo disponível desconta as reservas antes das compras. Em uma vitória, cada vencedor ganha o valor combinado e cada perdedor perde o mesmo valor. Sair de uma partida em andamento conta como abandono. Empates e cancelamentos por bloqueio liberam as reservas. Uma reinicialização encerra as partidas e libera as reservas temporárias.
+
+## Perfil e clube
+
+O portal abre com um perfil de visitante. No menu do avatar, crie uma conta para recuperar o perfil em outro navegador. Use **Meu perfil** para editar o apelido, consultar o histórico e escolher quem pode ver suas informações ou enviar convites. As preferências do perfil não ocultam o apelido do ranking nem da mesa.
+
+O armário reúne 80 avatares. Selecione o retrato, escolha o fundo e confira o preço antes de confirmar. A troca por fichas inclui o retrato no armário. Há também molduras, bônus diário, missões e planos VIP de 30 dias sem renovação automática.
+
+Em **Torneios**, a inscrição simulada usa a quantidade de fichas indicada. A lista conta inscrições da semana, de segunda a domingo, pelo horário de Brasília. **Treinar** abre uma partida do jogo. A classificação é a do jogo na semana. Os prêmios são ilustrativos. A versão atual não organiza chaves eliminatórias nem distribui prêmios.
 
 ## Catálogo e regras
 
@@ -82,12 +98,15 @@ Use o coração para favoritar jogos e a tecla `/` para buscar. O ranking reúne
 npm test
 npm run test:ui
 npm run test:duplas
+npm run test:clube
 npm audit --omit=dev
 ```
 
 Os testes usam servidores e bancos descartáveis. A suíte de interface usa o Chromium em `/usr/bin/chromium`, o caminho indicado em `CHROME` ou o navegador instalado com `npx playwright install chromium`. Para verificar várias larguras com um servidor em execução, use `node test/screens.mjs`. A variável `BASE_URL` define o endereço para as capturas em `tests-output/`.
 
 ## Hospedagem
+
+Consulte o [guia do Railway](DEPLOY_RAILWAY.md) para configurar o volume, fazer uma cópia de segurança e verificar a instalação.
 
 Use um serviço com Node.js, HTTPS, um único processo e disco persistente para o banco. Sirva o site e a API na mesma origem. Se houver proxy reverso, configure-o para substituir os cabeçalhos de encaminhamento e aplicar limites por IP na borda. Todos os jogadores precisam acessar a mesma instância. Um código de sala não concede acesso à hospedagem privada.
 

@@ -1,5 +1,18 @@
 import { useEffect, useState } from 'react'
-import { UsersRound, DoorOpen, Check, Search, UserPlus, Bot, ChevronRight, RefreshCw } from 'lucide-react'
+import {
+  Target,
+  Gift,
+  Percent,
+  Crown,
+  UsersRound,
+  DoorOpen,
+  Check,
+  Search,
+  UserPlus,
+  Bot,
+  ChevronRight,
+  RefreshCw,
+} from 'lucide-react'
 import { api, Avatar } from './ui'
 import { byId } from './data.mjs'
 import { colors, pawnStyle } from './race.mjs'
@@ -129,7 +142,13 @@ export function OnlineList({ ctx }) {
       </div>
       {list.map((p) => (
         <div key={p.id} className="friend-line">
-          <Avatar id={p.avatar} config={p.avatarConfig} />
+          <button
+            className="profile-link"
+            aria-label={'Ver perfil de ' + p.name}
+            onClick={() => (p.id === ctx.user.id ? ctx.open('perfil') : ctx.open('player', p.id))}
+          >
+            <Avatar id={p.avatar} frame={p.frame} config={p.avatarConfig} />
+          </button>
           <span>
             <strong>
               {p.id === ctx.user.id ? 'Você' : p.name} <small>#{p.id}</small>
@@ -244,10 +263,12 @@ export function InviteOnline({ ctx, match, busy, manage }) {
   const allowed = [match.only].flat().filter(Boolean)
   const people = ctx.presence.people.filter(
     (p) =>
+      p.canInvite !== false &&
       !match.players.some((v) => v?.id === p.id) &&
       (!allowed.length || allowed.includes(p.id)) &&
       !match.requests.some((v) => v.id === p.id) &&
-      !match.invited.includes(p.id),
+      !match.invited.includes(p.id) &&
+      !match.refused?.includes(p.id),
   )
   const current = people.find((p) => p.id === Number(target)) || people[0]
   return (
@@ -295,8 +316,8 @@ export function ConnectedFriends({ ctx }) {
   const list = others.length ? others : people
 
   function goPlayWith(friend) {
-    if (friend.canJoin && friend.roomCode) {
-      ctx.join(friend.roomCode)
+    if (friend.canJoin && friend.ref) {
+      ctx.publicJoin(friend.ref)
       return
     }
     const gId = friend.game && byId[friend.game]?.room ? friend.game : 'buraco'
@@ -309,11 +330,7 @@ export function ConnectedFriends({ ctx }) {
       <div className="friends-head">
         <h3>
           <span className="friends-dot" />
-          {others.length === 1
-            ? '1 amigo conectado'
-            : others.length > 1
-              ? `${others.length} amigos conectados`
-              : `${people.length || 1} online agora`}
+          {people.length} online agora
         </h3>
         <button type="button" className="friends-all-btn" onClick={() => ctx.open('online')}>
           Ver todos
@@ -322,7 +339,7 @@ export function ConnectedFriends({ ctx }) {
       <div className="friends-list">
         {list.slice(0, 6).map((p) => {
           const isMe = p.id === ctx.user?.id
-          const gameName = p.game && byId[p.game] ? byId[p.game].name : 'Salas de Cartas'
+          const gameName = p.game && byId[p.game] ? byId[p.game].name : ''
           const where = p.hallName
             ? `Sala ${p.hallName}${p.tableNo ? ' • Mesa ' + p.tableNo : ''}`
             : p.game
@@ -330,14 +347,20 @@ export function ConnectedFriends({ ctx }) {
               : 'Disponível no saguão'
           return (
             <div key={p.id} className="friend-row">
-              <Avatar id={p.avatar} config={p.avatarConfig} />
+              <button
+                className="profile-link"
+                aria-label={'Perfil de ' + p.name}
+                onClick={() => (isMe ? ctx.open('perfil') : ctx.open('player', p.id))}
+              >
+                <Avatar id={p.avatar} config={p.avatarConfig} />
+              </button>
               <div className="friend-meta">
                 <b>
                   <i className="f-online" />
                   {p.name}
                   {isMe ? ' (você)' : ''}
                 </b>
-                <span className="f-game">{gameName}</span>
+                {gameName && <span className="f-game">{gameName}</span>}
                 <small className="f-room">{where}</small>
               </div>
               {!isMe ? (
@@ -362,6 +385,21 @@ export function ConnectedFriends({ ctx }) {
           )
         })}
       </div>
+      {ctx.user.demo && (
+        <div className="club-tools">
+          {[
+            ['bonus', Gift, 'Bônus diário'],
+            ['missoes', Target, 'Missões'],
+            ['ofertas', Percent, 'Ofertas'],
+            ['vip', Crown, 'Clube VIP'],
+          ].map(([id, Icon, title]) => (
+            <button className={'tool-' + id} key={id} onClick={() => ctx.open(id)}>
+              <Icon size={17} />
+              {title}
+            </button>
+          ))}
+        </div>
+      )}
     </aside>
   )
 }

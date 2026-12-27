@@ -1,9 +1,18 @@
 import { ModePicker, VariantPicker } from './social'
 import { useState, useEffect } from 'react'
-import { UsersRound, Check, Plus, ArrowRight, DoorOpen, History, LogIn, CircleHelp, Sparkles } from 'lucide-react'
-import { AVATAR_CATALOG, DEFAULT_AVATAR_CONFIG } from './avatar-catalog.mjs'
+import {
+  UsersRound,
+  Check,
+  Plus,
+  ArrowRight,
+  DoorOpen,
+  History,
+  LogIn,
+  CircleHelp,
+  Sparkles,
+} from 'lucide-react'
+
 import { api, Avatar, Empty } from './ui'
-import { LevelBadge } from './game-panel'
 import { byId, games } from './data.mjs'
 
 export function Room({ ctx, modal }) {
@@ -134,167 +143,6 @@ export function Room({ ctx, modal }) {
             Criar sala
           </button>
         </form>
-      )}
-    </div>
-  )
-}
-export function Profile({ ctx }) {
-  const { user } = ctx
-  const [name, setName] = useState(user.name)
-  const [avatar, setAvatar] = useState(user.avatar)
-  const [useStore, setUseStore] = useState(Boolean(user.avatarConfig))
-  const [storeConfig, setStoreConfig] = useState(() =>
-    user.avatarConfig ? { ...DEFAULT_AVATAR_CONFIG, ...user.avatarConfig } : { ...DEFAULT_AVATAR_CONFIG },
-  )
-  const [ownedAvatars, setOwnedAvatars] = useState(() =>
-    AVATAR_CATALOG.filter((i) => i.price === 0),
-  )
-  const [saving, setSaving] = useState(false)
-
-  useEffect(() => {
-    let alive = true
-    api('avatars')
-      .then((res) => {
-        if (!alive) return
-        if (res.config) setStoreConfig({ ...DEFAULT_AVATAR_CONFIG, ...res.config })
-        const ownedSet = new Set(res.owned || [])
-        const list = AVATAR_CATALOG.filter((i) => i.price === 0 || ownedSet.has(i.id))
-        setOwnedAvatars(list)
-      })
-      .catch(() => {})
-    return () => {
-      alive = false
-    }
-  }, [])
-
-  async function onSubmit(e) {
-    e.preventDefault()
-    setSaving(true)
-    try {
-      if (useStore) {
-        await api('avatars/equip', { config: storeConfig })
-        await ctx.save('profile', { name, avatar })
-      } else {
-        await ctx.save('profile', { name, avatar, useClassic: true })
-      }
-    } finally {
-      setSaving(false)
-    }
-  }
-
-  return (
-    <div className="modalpad">
-      <h2>Meu perfil</h2>
-      <div className="profile-av-hero">
-        <div className="profile-av-preview">
-          <Avatar id={avatar} config={useStore ? storeConfig : null} frame={user.frame} className="big" />
-        </div>
-        <div className="profile-av-hero-info">
-          <div className="my-number">
-            Perfil #{user.id}
-            <small>Use este número para receber convites exclusivos.</small>
-          </div>
-          <button
-            type="button"
-            className="profile-av-store-btn"
-            onClick={() => ctx.open('avatares')}
-          >
-            <Sparkles size={16} />
-            <span>Ver todos os {AVATAR_CATALOG.length} Avatares 3D na Loja</span>
-          </button>
-        </div>
-      </div>
-      <div className="jg-profile-level-card">
-        <LevelBadge level={user.level || 1} xp={user.xp || 0} nextXp={user.nextXp || 100} showBar />
-        <small>Jogue qualquer um dos 23 jogos ou minijogos para ganhar XP e fichas de bônus!</small>
-      </div>
-      <div className="personstats">
-        {[
-          ['Partidas', user.matches],
-          ['Vitórias', user.wins],
-          ['Pontos', user.points],
-        ].map(([label, n]) => (
-          <div key={label}>
-            <b>{n}</b>
-            <small>{label}</small>
-          </div>
-        ))}
-      </div>
-      <form onSubmit={onSubmit}>
-        <label>
-          Apelido
-          <input
-            required
-            minLength={2}
-            maxLength={22}
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-          />
-        </label>
-        <label>Seus avatares 3D disponíveis ({ownedAvatars.length})</label>
-        <div className="avatars profile-av-3d-grid">
-          {ownedAvatars.map((item) => {
-            const cfg = { ...storeConfig, avatarId: item.id }
-            const chosen = useStore && storeConfig.avatarId === item.id
-            return (
-              <button
-                type="button"
-                key={item.id}
-                className={chosen ? 'chosen' : ''}
-                onClick={() => {
-                  setUseStore(true)
-                  setStoreConfig(cfg)
-                }}
-                title={item.name}
-                aria-label={item.name}
-                aria-pressed={chosen}
-              >
-                <Avatar config={cfg} frame={user.frame} />
-              </button>
-            )
-          })}
-        </div>
-        <label className="profile-av-sublabel">Ou escolha um avatar clássico</label>
-        <div className="avatars">
-          {[0, 1, 2, 3, 4, 5].map((i) => (
-            <button
-              type="button"
-              key={i}
-              className={!useStore && avatar === i ? 'chosen' : ''}
-              onClick={() => {
-                setUseStore(false)
-                setAvatar(i)
-              }}
-              aria-label={'Avatar ' + (i + 1)}
-              aria-pressed={!useStore && avatar === i}
-            >
-              <Avatar id={i} frame={user.frame} />
-            </button>
-          ))}
-        </div>
-        <p>Seu apelido e avatar ficam visíveis nas salas e no ranking.</p>
-        <button className="primary" disabled={ctx.busy || saving}>
-          <Check size={17} />
-          {saving ? 'Salvando...' : 'Salvar perfil'}
-        </button>
-      </form>
-      {!user.login ? (
-        <button className="more center" onClick={() => ctx.open('conta', 'register')}>
-          Salvar progresso em uma conta <ArrowRight size={16} />
-        </button>
-      ) : (
-        <div className="endaccount">
-          <small>Usuário da conta • {user.login}</small>
-          <button
-            className="more"
-            onClick={() => {
-              ctx.close()
-              ctx.logout(true)
-            }}
-          >
-            Sair de todos os aparelhos
-          </button>
-        </div>
       )}
     </div>
   )
@@ -435,8 +283,9 @@ export function Help() {
       </p>
       <h3>Como funcionam as fichas?</h3>
       <p>
-        A loja é uma simulação. Pedidos e trocas de molduras ficam no extrato. Não recebemos pagamentos, CPF,
-        dados de cartão ou chaves Pix. Os jogos são gratuitos e os pontos do ranking não têm valor financeiro.
+        A loja é uma simulação. As últimas 100 movimentações ficam no extrato. Tranca, Buraco e Rummy permitem
+        fichas de teste opcionais. Toda mesa pode ser gratuita. Não recebemos pagamentos, CPF, dados de cartão
+        ou chaves Pix. Os jogos são gratuitos e os pontos do ranking não têm valor financeiro.
       </p>
     </div>
   )

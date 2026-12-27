@@ -1,5 +1,5 @@
 // Entradas e assentos são decididos pelo servidor. Parceiros ocupam os lugares 0 e 2, 1 e 3.
-export function setupAccess({ app, db, get, all, run, check, limit, rooms, identity }) {
+export function setupAccess({ app, db, get, all, run, check, limit, rooms, identity, drop, social }) {
   db.exec(`CREATE TABLE IF NOT EXISTS blocked(
    owner INTEGER NOT NULL REFERENCES players(id), target INTEGER NOT NULL REFERENCES players(id),
    stamp INTEGER NOT NULL, PRIMARY KEY(owner,target), CHECK(owner<>target));`)
@@ -15,6 +15,7 @@ export function setupAccess({ app, db, get, all, run, check, limit, rooms, ident
       Number.isSafeInteger(target) && target > 0 && owner !== target && identity(target),
       'Perfil inválido.',
     )
+    social.cleanup(owner, target)
     run('INSERT OR IGNORE INTO blocked VALUES (?,?,?)', owner, target, Date.now())
     for (const r of rooms.values()) {
       if (!r.invite) continue
@@ -26,7 +27,7 @@ export function setupAccess({ app, db, get, all, run, check, limit, rooms, ident
       if (!r.state && r.players[0] === owner) {
         r.players[r.players.indexOf(other)] = null
         r.refused.add(other)
-      } else rooms.delete(r.code)
+      } else drop(r)
     }
   }
   app.get('/api/blocked', (req, res) => res.json(blockedList(req.uid)))
@@ -82,6 +83,9 @@ export function setupAccess({ app, db, get, all, run, check, limit, rooms, ident
     return {
       game: r.game,
       variant: r.variant,
+      settings: r.settings,
+      hall: r.hall,
+      tableNo: r.tableNo,
       code: r.code,
       invite: true,
       pairs: r.pairs,
@@ -106,6 +110,7 @@ export function setupAccess({ app, db, get, all, run, check, limit, rooms, ident
       locked: r.locked,
       only: r.only,
       invited: [...r.invites.keys()],
+      refused: [...r.refused],
       requests: [...r.requests.keys()].map(identity),
     }
   }
@@ -130,7 +135,10 @@ export function setupAccess({ app, db, get, all, run, check, limit, rooms, ident
         r.invites.clear()
       }
     } else if (mode === 'bots') {
-      check(r.pairs, 'Apenas em duplas.')
+      check(
+        r.pairs || (r.settings && ['tranca', 'buraco', 'rummy'].includes(r.game)),
+        'Não é possível completar esta mesa.',
+      )
       begin(r)
     } else if (mode === 'invite') {
       limit('invites:' + uid, 12)
@@ -143,6 +151,7 @@ export function setupAccess({ app, db, get, all, run, check, limit, rooms, ident
         'Confira o perfil a convidar.',
       )
       allowed(r, target)
+      check(social.canInvite(uid, target), 'Este perfil não recebe seus convites.', 403)
       check(!r.invites.has(target), 'Este convite ainda está ativo.')
       r.invites.set(target, Date.now())
     } else {
@@ -156,13 +165,20 @@ export function setupAccess({ app, db, get, all, run, check, limit, rooms, ident
           409,
         )
         r.players[index] = target
+        if (!r.players.includes(null)) {
+          try {
+            begin(r)
+          } catch (e) {
+            r.players[index] = null
+            throw e
+          }
+        }
         r.requests.delete(target)
         for (const id of [...r.requests.keys(), ...r.invites.keys()])
           if (blocked(target, id)) {
             r.requests.delete(id)
             r.invites.delete(id)
           }
-        if (!r.players.includes(null)) begin(r)
       } else {
         check(mode === 'deny')
         r.requests.delete(target)
@@ -171,5 +187,5 @@ export function setupAccess({ app, db, get, all, run, check, limit, rooms, ident
     }
     return false
   }
-  return { init, info, request, pending, manage }
+  return { init, info, request, pending, manage, blocked, prune, allowed }
 }

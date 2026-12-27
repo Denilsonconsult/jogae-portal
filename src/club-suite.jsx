@@ -93,8 +93,8 @@ export function VipClubModal({ ctx }) {
           <span className="csuite-kicker">
             <Crown size={14} /> Clube VIP Jogaê • Benefícios Exclusivos
           </span>
-          <h2>Clube VIP — Jogue em Outro Nível</h2>
-          <p>Ganhe bônus diário gigante em fichas, moldura exclusiva, selo VIP no chat e multiplicador no ranking.</p>
+          <h2>Clube VIP</h2>
+          <p>Use fichas de teste para ativar um plano por 30 dias. Sem renovação automática.</p>
         </div>
         <div className="csuite-wallet">
           <Coins size={16} />
@@ -147,7 +147,7 @@ export function VipClubModal({ ctx }) {
                 className={'vip-card' + (tier.popular ? ' popular' : '') + (isCurrent ? ' active' : '')}
                 style={{ '--vip-color': tier.color }}
               >
-                {tier.popular && <span className="vip-ribbon">Mais escolhido</span>}
+                {tier.popular && <span className="vip-ribbon">Destaque</span>}
                 <div className="vip-card-head">
                   <Crown size={22} style={{ color: tier.color }} />
                   <h3>{tier.name}</h3>
@@ -170,13 +170,12 @@ export function VipClubModal({ ctx }) {
                   <button type="button" className="vip-cta current" disabled>
                     <Check size={15} /> Plano Ativo
                   </button>
+                ) : active ? (
+                  <button type="button" className="vip-cta current" disabled>
+                    Plano indisponível até o fim do atual
+                  </button>
                 ) : canAfford ? (
-                  <button
-                    type="button"
-                    className="vip-cta"
-                    disabled={busy === tier.id}
-                    onClick={() => joinTier(tier)}
-                  >
+                  <button type="button" className="vip-cta" disabled={!!busy} onClick={() => joinTier(tier)}>
                     {busy === tier.id ? 'Ativando...' : `Ativar ${tier.name}`}
                   </button>
                 ) : (
@@ -278,7 +277,10 @@ export function MissionsModal({ ctx }) {
           {list.map((m) => {
             const pct = Math.min(100, Math.round((m.progress / m.target) * 100))
             return (
-              <div key={m.id} className={'mission-card' + (m.ready ? ' ready' : '') + (m.claimed ? ' done' : '')}>
+              <div
+                key={m.id}
+                className={'mission-card' + (m.ready ? ' ready' : '') + (m.claimed ? ' done' : '')}
+              >
                 <div className="mission-icon">
                   {m.medal ? <span>{m.medal}</span> : <Sparkles size={20} />}
                 </div>
@@ -404,7 +406,8 @@ export function TableEmojiChat({ matchId, ctx }) {
         if (res.message.emoji) spawnFloat(res.message.emoji, res.message.name)
       }
       setText('')
-    } catch {} finally {
+    } catch {
+    } finally {
       setSending(false)
     }
   }

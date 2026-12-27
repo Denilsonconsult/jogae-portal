@@ -7,36 +7,46 @@ import { promisify } from 'node:util'
 import { mkdirSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { byId, monday } from './src/data.mjs'
-import { start, auto, play, view } from './engine/index.mjs'
+import { start, play, view } from './engine/index.mjs'
 import { variants } from './src/meld-rules.mjs'
 
 import { setupAccess } from './api/access.mjs'
 import { safeHeaders, guard, digest } from './api/safety.mjs'
 import { setupStore } from './api/store.mjs'
-import { setupLobbies, HALLS, pushHallLog } from './api/lobbies.mjs'
+import { setupLobbies, HALLS } from './api/lobbies.mjs'
 import { setupOffers } from './api/offers.mjs'
 import { setupAvatars } from './api/avatars.mjs'
 import { setupClubSuite } from './api/club-suite.mjs'
 import { setupProgression } from './api/progression.mjs'
 import { setupRealtime } from './api/realtime.mjs'
 import { setupPgBridge } from './api/pg-bridge.mjs'
-import { mountAsaasWebhook, setupAsaasRoutes } from './api/asaas.mjs'
+import { community } from './api/community.mjs'
+import { setupHalls, beginRound, progress, afterAction } from './api/halls.mjs'
 const app = express()
 const httpServer = createServer(app)
-const realtime = setupRealtime({ server: httpServer })
+const realtime = setupRealtime({
+  server: httpServer,
+  valid: (key) => get('SELECT 1 FROM sessions WHERE key=? AND expires>?', key, Date.now()),
+})
 let pgBridge = { status: () => ({ postgres: 'starting', lastSyncAt: null }), close: async () => {} }
 app.disable('x-powered-by')
-app.set('trust proxy', 1)
+if (process.env.RAILWAY_ENVIRONMENT_ID || process.env.CODEX_PREVIEW_HOST || process.env.TRUST_PROXY === '1')
+  app.set('trust proxy', 1)
 app.use(safeHeaders)
 const token = () => randomBytes(24).toString('base64url')
 const derive = promisify(scrypt)
-const dbFile = process.env.DB_PATH || 'data/jogae.sqlite'
+const dbFile =
+  process.env.DB_PATH ||
+  (process.env.RAILWAY_VOLUME_MOUNT_PATH
+    ? process.env.RAILWAY_VOLUME_MOUNT_PATH + '/jogae.sqlite'
+    : 'data/jogae.sqlite')
+if (process.env.RAILWAY_ENVIRONMENT_ID && !process.env.RAILWAY_VOLUME_MOUNT_PATH)
+  console.warn('Configure um volume persistente para o banco do Jogaê antes de cadastrar contas.')
 if (dbFile !== ':memory:') mkdirSync(dirname(dbFile), { recursive: true })
 const db = new DatabaseSync(dbFile)
 db.exec(`
   PRAGMA foreign_keys = ON;
   PRAGMA journal_mode = WAL;
-  PRAGMA synchronous = NORMAL;
   PRAGMA busy_timeout = 3000;
   CREATE TABLE IF NOT EXISTS players (
     id INTEGER PRIMARY KEY, name TEXT, avatar INTEGER DEFAULT 0,
@@ -72,11 +82,14 @@ const stats = (id) =>
     "SELECT count(*) AS matches, coalesce(sum(outcome='win'),0) AS wins, coalesce(sum(points),0) AS points FROM scores WHERE player=?",
     id,
   )
-let avatars, clubSuite = { getConfig: () => null }, progression = { getProgression: () => ({ level: 1, xp: 0, nextXp: 100, progressPct: 0, gameLevels: {} }), addXp: () => ({}) }
+let avatars,
+  clubSuite = { getConfig: () => null },
+  progression = { getProgression: () => ({ level: 1, xp: 0, nextXp: 100, progressPct: 0, gameLevels: {} }), addXp: () => ({}) }
 function profile(id) {
   const p = get('SELECT id,name,avatar,login,favorites FROM players WHERE id=?', id)
   return {
     ...p,
+    preferences: social.prefs(id),
     favorites: JSON.parse(p.favorites),
     avatarConfig: avatars.getConfig(id),
     vip: clubSuite?.getVip?.(id) || null,
@@ -87,7 +100,15 @@ function profile(id) {
 }
 function identity(id) {
   const row = get('SELECT id,name,avatar FROM players WHERE id=?', id)
-  return row && { ...row, frame: store.summary(id).frame, avatarConfig: avatars.getConfig(id), vipTier: clubSuite?.getVip?.(id)?.id || null, level: progression.getProgression(id).level }
+  return (
+    row && {
+      ...row,
+      frame: store.summary(id).frame,
+      avatarConfig: avatars.getConfig(id),
+      vipTier: clubSuite?.getVip?.(id)?.id || null,
+      level: progression.getProgression(id).level,
+    }
+  )
 }
 function session(res, id) {
   const key = token()
@@ -112,24 +133,16 @@ function limit(key, count, windowMs = 60000) {
   check(++requests.get(key).count <= count, 'Muitas tentativas. Aguarde um pouco e tente novamente.', 429)
 }
 setInterval(() => {
-  for (const [key, r] of rooms) if (Date.now() - r.updated > (r.saved ? 600000 : 3600000)) rooms.delete(key)
+  for (const [key, r] of rooms) if (Date.now() - r.updated > (r.saved ? 600000 : 3600000)) drop(r)
   for (const [key, r] of requests) if (r.until < Date.now()) requests.delete(key)
   run('DELETE FROM sessions WHERE expires<?', Date.now())
 }, 60000).unref()
 
 app.get('/health', (_req, res) => {
   res.set('Cache-Control', 'no-store')
-  res.json({
-    status: 'ok',
-    uptimeSec: Math.round(process.uptime()),
-    activeRooms: rooms.size,
-    ...realtime.status(),
-    ...pgBridge.status(),
-    asaas: process.env.ASAAS_API_KEY ? (process.env.ASAAS_ENV || 'sandbox') : 'disabled',
-    node: process.version,
-  })
+  const ready = !!get("SELECT 1 FROM sqlite_schema WHERE name='players'")
+  res.status(ready ? 200 : 503).json({ status: ready ? 'ok' : 'unavailable' })
 })
-mountAsaasWebhook({ app, db, get, run, broadcast: realtime.broadcast, syncPg: () => pgBridge?.syncNow?.().catch(() => {}) })
 app.use('/api', guard({ check, limit }), express.json({ limit: '4kb', inflate: false, strict: true }))
 app.use('/api', (req, res, next) => {
   res.set('Cache-Control', 'no-store')
@@ -154,20 +167,28 @@ app.use('/api', (req, res, next) => {
   }
   next()
 })
-const deps = { app, db, get, run, all, rooms, identity, limit, check }
+function drop(r) {
+  if (r.settings?.stake) store.release(r)
+  rooms.delete(r.code)
+}
+const deps = { drop, app, db, get, run, all, rooms, identity, limit, check }
 const store = setupStore(deps)
-avatars = setupAvatars(deps)
-clubSuite = setupClubSuite({ ...deps, broadcast: realtime.broadcast, getAvatarConfig: avatars.getConfig })
-progression = setupProgression({ ...deps, broadcast: realtime.broadcast })
-const access = setupAccess(deps)
-setupPresence({ ...deps, HALLS, getAvatarConfig: avatars.getConfig })
-setupLobbies({ ...deps, broadcast: realtime.broadcast })
-setupOffers({ ...deps, broadcast: realtime.broadcast })
+const social = community({ ...deps, stats })
+avatars = setupAvatars({ ...deps, store })
+clubSuite = setupClubSuite({ ...deps, store, getAvatarConfig: avatars.getConfig })
+progression = setupProgression({ ...deps, store, broadcast: realtime.broadcast })
+const access = setupAccess({ ...deps, social })
+social.routes(access)
+const halls = setupHalls({ ...deps, store, access })
+setupPresence({ ...deps, HALLS, social, halls, getAvatarConfig: avatars.getConfig })
+setupLobbies({ ...deps, store, access, halls, broadcast: realtime.broadcast })
+setupOffers({ ...deps, store, broadcast: realtime.broadcast })
 pgBridge = setupPgBridge({ all })
-setupAsaasRoutes({ ...deps, broadcast: realtime.broadcast, syncPg: () => pgBridge?.syncNow?.().catch(() => {}) })
+app.get('/api/payments/asaas/status', (_, res) => res.json({ enabled: false }))
+app.post('/webhooks/asaas', (_, res) => res.sendStatus(404))
 app.get('/api/me', (req, res) => res.json(profile(req.uid)))
 app.post('/api/profile', (req, res) => {
-  const { name, avatar, useClassic } = req.body
+  const { name, avatar } = req.body
   check(
     typeof name === 'string' &&
       name.trim().length >= 2 &&
@@ -176,8 +197,9 @@ app.post('/api/profile', (req, res) => {
     'Escolha um nome de 2 a 22 caracteres.',
   )
   check(Number.isInteger(avatar) && avatar >= 0 && avatar < 6)
+  social.edit(req.uid, req.body.preferences)
+  if (req.body.useClassic === true) run('DELETE FROM avatar_loadout WHERE player=?', req.uid)
   run('UPDATE players SET name=?,avatar=? WHERE id=?', name.trim(), avatar, req.uid)
-  if (useClassic === true) run('DELETE FROM avatar_loadout WHERE player=?', req.uid)
   res.json(profile(req.uid))
 })
 let derivations = 0
@@ -195,6 +217,45 @@ async function passwordKey(password, salt, version = 2) {
     derivations--
   }
 }
+app.post('/api/password', async (req, res) => {
+  limit('password:' + req.uid, 6, 300000)
+  limit('auth:' + req.ip, 90)
+  const { current, password } = req.body,
+    uid = req.uid
+  check(
+    typeof current === 'string' &&
+      current.length <= 128 &&
+      typeof password === 'string' &&
+      password.length >= 8 &&
+      password.length <= 128 &&
+      password !== current,
+    'Use uma nova senha de 8 a 128 caracteres.',
+  )
+  const account = get('SELECT pw,salt,pw_version FROM players WHERE id=? AND login IS NOT NULL', uid)
+  check(
+    account && timingSafeEqual(await passwordKey(current, account.salt, account.pw_version), account.pw),
+    'Confira a senha atual.',
+    403,
+  )
+  const salt = token(),
+    pw = await passwordKey(password, salt)
+  store.atomic(() => {
+    check(
+      get('SELECT 1 FROM sessions WHERE key=? AND player=? AND expires>?', req.key, uid, Date.now()),
+      'Sessão encerrada.',
+      401,
+    )
+    check(
+      run('UPDATE players SET pw=?,salt=?,pw_version=2 WHERE id=? AND salt=?', pw, salt, uid, account.salt)
+        .changes === 1,
+      'A conta foi atualizada.',
+      409,
+    )
+    run('DELETE FROM sessions WHERE player=?', uid)
+    session(res, uid)
+  })
+  res.json(profile(uid))
+})
 app.post('/api/account', async (req, res) => {
   limit('login:' + req.uid, 12)
   limit('auth:' + req.ip, 90)
@@ -235,14 +296,21 @@ app.post('/api/account', async (req, res) => {
     id = acc.id
     if (acc.pw_version === 1) {
       const newSalt = token()
-      run(
-        'UPDATE players SET salt=?,pw=?,pw_version=2 WHERE id=?',
-        newSalt,
-        await passwordKey(password, newSalt),
-        id,
+      check(
+        run(
+          'UPDATE players SET salt=?,pw=?,pw_version=2 WHERE id=? AND salt=?',
+          newSalt,
+          await passwordKey(password, newSalt),
+          id,
+          salt,
+        ).changes === 1,
+        'A conta foi atualizada.',
+        401,
       )
     }
   }
+  if (mode === 'login' && acc.pw_version !== 1)
+    check(get('SELECT 1 FROM players WHERE id=? AND salt=?', id, salt), 'A conta foi atualizada.', 401)
   check(run('DELETE FROM sessions WHERE key=?', req.key).changes === 1, 'Sessão encerrada.', 401)
   session(res, id)
   res.json(profile(id))
@@ -291,52 +359,43 @@ app.get('/api/ranking', (req, res) => {
     game,
     req.uid,
   )
-  res.json(rows.map((p) => ({
-    ...p,
-    frame: store.summary(p.id).frame,
-    avatarConfig: avatars.getConfig(p.id),
-    vipTier: clubSuite?.getVip?.(p.id)?.id || null,
-    level: progression.getProgression(p.id).level,
-    winRate: p.matches ? Math.round((p.wins / p.matches) * 100) : 0,
-  })))
+  res.json(
+    rows.map((p) => ({
+      ...p,
+      frame: store.summary(p.id).frame,
+      avatarConfig: avatars.getConfig(p.id),
+      vipTier: clubSuite?.getVip?.(p.id)?.id || null,
+      level: progression.getProgression(p.id).level,
+      winRate: p.matches ? Math.round((p.wins / p.matches) * 100) : 0,
+    })),
+  )
 })
 
+function award(r, id, won) {
+  const mult = Number(clubSuite.getVip(id)?.bonusMult?.replace('x', '').replace(',', '.')) || 1
+  return won && r.settings?.ranked !== false ? Math.round(byId[r.game].points * mult) : 0
+}
 function save(r) {
   const s = r.state
   if (!s || s.winner === undefined || r.saved) return
-  for (const [i, id] of r.players.entries()) {
-    if (!id) continue
-    const outcome = s.winner === -1 ? 'draw' : s.winner === i % 2 ? 'win' : 'loss'
-    const points = outcome === 'win' ? byId[s.id].points : 0
-    run('INSERT OR IGNORE INTO scores VALUES(?,?,?,?,?,?)', r.uuid, id, r.game, outcome, points, Date.now())
-    const xpGain = outcome === 'win' ? 60 : outcome === 'draw' ? 35 : 20
-    progression.addXp(id, r.game, xpGain)
-  }
+  store.atomic(() => {
+    store.settle(r)
+    if (r.settings?.ranked === false) return
+    for (const [i, id] of r.players.entries()) {
+      if (!id) continue
+      const outcome = s.winner === -1 ? 'draw' : s.winner === i % 2 ? 'win' : 'loss'
+      const points = award(r, id, outcome === 'win')
+      run('INSERT OR IGNORE INTO scores VALUES(?,?,?,?,?,?)', r.uuid, id, r.game, outcome, points, Date.now())
+      progression.addXp(id, r.game, outcome === 'win' ? 60 : outcome === 'draw' ? 35 : 20)
+    }
+  })
   r.saved = true
-}
-function resetTurnClock(r) {
-  const sec = Math.max(10, Math.min(120, Number(r.turnSec) || 25))
-  r.turnSec = sec
-  r.turnStartedAt = Date.now()
-  r.turnDeadline = r.turnStartedAt + sec * 1000
 }
 function send(r, req, res) {
   const me = r.players.indexOf(req.uid)
   check(me >= 0, 'Essa sala é privada.', 403)
+  progress(r)
   const s = r.state
-  if (s && s.winner === undefined && !r.turnDeadline) {
-    resetTurnClock(r)
-  }
-  if (
-    s &&
-    r.players[s.turn] === null &&
-    s.winner === undefined &&
-    Date.now() - r.updated >= (r.pairs ? 360 : 690)
-  ) {
-    auto(s)
-    r.updated = Date.now()
-    resetTurnClock(r)
-  }
   save(r)
   const names = r.players.map((id, i) =>
     id
@@ -348,22 +407,23 @@ function send(r, req, res) {
   res.json({
     pairs: r.pairs,
     variant: r.variant,
+    settings: r.settings,
+    series: r.series,
+    until: r.until,
+    now: Date.now(),
     seat: me,
+    id: r.invite ? r.code : undefined,
+    hall: r.hall,
+    tableNo: r.tableNo,
+    stake: r.settings?.stake || 0,
+    turnSec: r.settings?.seconds || 0,
+    targetPoints: r.settings?.goal || 0,
+    ranked: r.settings?.ranked !== false,
+    points: award(r, req.uid, s?.winner === me % 2),
     ...access.info(r, req.uid),
     game: r.game,
     code: r.code,
     invite: r.invite,
-    hall: r.hall || null,
-    tableNo: r.tableNo || null,
-    stake: r.stake || 0,
-    turnSec: r.turnSec || 25,
-    turnStartedAt: r.turnStartedAt || null,
-    turnDeadline: r.turnDeadline || null,
-    serverNow: Date.now(),
-    targetPoints: r.targetPoints || 2000,
-    express: Boolean(r.express),
-    ranked: r.ranked !== false,
-    updated: r.updated,
     players: names,
     state: s ? view(s, me) : null,
   })
@@ -377,22 +437,7 @@ function find(req, member = true) {
 }
 app.post('/api/match', (req, res) => {
   limit('start:' + req.uid, 50)
-  const {
-    id,
-    invite = false,
-    pairs = false,
-    hall = null,
-    stake = 500,
-    tableNo = null,
-    turnSec = 25,
-    ranked = true,
-    privateTable = false,
-    allowSpectators = true,
-    express = true,
-    targetPoints = 2000,
-  } = req.body
-  const hallObj = typeof hall === 'string' ? HALLS.find((h) => h.id === hall) : null
-  const validHall = hallObj ? hallObj.id : null
+  const { id, invite = false, pairs = false } = req.body
   const variant = req.body.variant === undefined && id === 'buraco' ? 'aberto' : req.body.variant
   check(
     variant === undefined ||
@@ -404,18 +449,14 @@ app.post('/api/match', (req, res) => {
   check(typeof pairs === 'boolean' && (!pairs || byId[id].pairs), 'Esta modalidade não oferece duplas.')
   let key = code()
   while (rooms.has(key)) key = code()
-  let assignedNo = Number.isInteger(Number(tableNo)) && Number(tableNo) > 0 ? Number(tableNo) : null
-  if (validHall && !assignedNo) {
-    const used = new Set()
-    for (const existing of rooms.values()) if (existing.hall === validHall && existing.tableNo) used.add(existing.tableNo)
-    assignedNo = 1
-    while (used.has(assignedNo)) assignedNo++
-  }
+  const config = halls.settings(req.body, id, invite, req.body.only, req.uid)
   const r = {
     game: id,
+    settings: config,
+    hall: config?.hall,
+    tableNo: config?.number,
     uuid: token(),
     code: key,
-    tableNo: assignedNo,
     pairs,
     variant,
     players: pairs
@@ -425,53 +466,55 @@ app.post('/api/match', (req, res) => {
         : [req.uid],
     updated: Date.now(),
     invite,
-    hall: validHall,
-    stake: (() => {
-      const n = Number(stake)
-      const minS = hallObj ? hallObj.minStake : 500
-      const maxS = hallObj ? hallObj.maxStake : 10000000
-      if (!Number.isFinite(n) || n <= 0) return minS
-      return Math.max(minS, Math.min(maxS, Math.round(n)))
-    })(),
-    turnSec: Math.max(10, Math.min(90, Math.round(Number(turnSec) || 25))),
-    ranked: Boolean(ranked),
-    privateTable: Boolean(privateTable),
-    allowSpectators: Boolean(allowSpectators),
-    express: Boolean(express),
-    targetPoints: [1000, 1500, 2000, 3000, 5000].includes(Number(targetPoints)) ? Number(targetPoints) : 2000,
     state: invite ? null : start(id, false, pairs, variant),
   }
   check(rooms.size < 3000, 'Muitas partidas ativas. Tente novamente em instantes.', 503)
   if (invite) access.init(r, req.body.only)
-  if (r.state) resetTurnClock(r)
   rooms.set(key, r)
-  if (validHall) {
-    const me = identity(req.uid)
-    if (me?.name) pushHallLog(validHall, `${me.name} sentou na Mesa ${assignedNo}.`, realtime.broadcast)
-    realtime.broadcast('tables:update', { hall: validHall })
-  }
+  if (r.hall && !config.private) realtime.broadcast('tables:update', { hall: r.hall })
   send(r, req, res)
 })
-app.post('/api/match/:code/join', (req, res) => {
+function join(req, res, publicTable = false) {
   limit('join:' + req.uid, 24)
   limit('join-ip:' + req.ip, 100)
-  const r = find(req, false)
+  const r = publicTable ? halls.lookup(req) : find(req, false)
   check(r.invite, 'Essa sala é individual.')
   if (!r.players.includes(req.uid)) {
+    access.allowed(r, req.uid)
+    if (r.settings?.stake) {
+      if (req.body.confirmStake !== r.settings.stake)
+        return res.json({
+          offer: true,
+          game: r.game,
+          code: r.code,
+          pairs: r.pairs,
+          variant: r.variant,
+          settings: r.settings,
+          host: identity(r.players[0]),
+        })
+      check(
+        store.summary(req.uid).chips >= r.settings.stake,
+        'Saldo de teste insuficiente para esta mesa.',
+        409,
+      )
+    }
     return res.json(access.request(r, req.uid))
   }
   send(r, req, res)
-})
+}
+app.post('/api/match/:code/join', (req, res) => join(req, res))
+app.post('/api/tables/:ref/join', (req, res) => join(req, res, true))
 app.post('/api/match/:code/manage', (req, res) => {
   limit('manage:' + req.uid, 60)
   const r = find(req)
   const closed = access.manage(r, req.uid, req.body, (room) => {
-    room.state = start(room.game, true, room.pairs, room.variant)
+    store.reserve(room)
+    beginRound(room)
     room.requests.clear()
     room.invites.clear()
     room.updated = Date.now()
-    resetTurnClock(room)
   })
+  if (r.hall && !r.settings.private) realtime.broadcast('tables:update', { hall: r.hall })
   if (closed) return res.json({ closed: true })
   send(r, req, res)
 })
@@ -485,17 +528,21 @@ app.get('/api/match/:code', (req, res) => {
 })
 app.post('/api/match/:code', (req, res) => {
   limit('actions:' + req.uid, 360)
-  const r = find(req),
-    s = r.state
+  const r = find(req)
+  progress(r)
+  save(r)
+  const s = r.state
+  check(!r.saved, 'A partida foi encerrada.', 409)
   check(s, 'Aguarde o outro jogador.')
   const { action, revision } = req.body
+  const prior = s.turn
   check(
     revision === s.revision && play(s, r.players.indexOf(req.uid), action),
     'Essa jogada não está mais disponível.',
     409,
   )
-  r.updated = Date.now()
-  resetTurnClock(r)
+  delete s.timedOut
+  afterAction(r, prior)
   send(r, req, res)
 })
 app.post('/api/match/:code/leave', (req, res) => {
@@ -505,9 +552,14 @@ app.post('/api/match/:code/leave', (req, res) => {
     return res.json({ ok: true })
   }
   check(r.players.includes(req.uid), 'Você não está nessa sala.', 403)
+  check(
+    !req.body.waiting || !r.state || r.saved,
+    'A partida acabou de começar. Confirme se deseja sair.',
+    409,
+  )
   if (!r.state && r.players[0] !== req.uid) {
     r.players[r.players.indexOf(req.uid)] = null
-  } else if (!r.state || !r.invite) rooms.delete(r.code)
+  } else if (!r.state || !r.invite) drop(r)
   else if (!r.saved) {
     const s = r.state
     s.note = 'O outro jogador saiu da sala.'
@@ -534,20 +586,22 @@ if (process.argv.includes('--dev')) {
   app.use(express.static('dist'))
   app.get('/{*splat}', (_, res) => res.sendFile('index.html', { root: 'dist' }))
 }
-httpServer.listen(Number(process.env.PORT || 3000), process.argv.includes('--dev') ? '127.0.0.1' : '0.0.0.0', () =>
-  console.log('Jogaê no ar na porta ' + (process.env.PORT || 3000) + ' (WebSocket + Redis/PG prontos)'),
+httpServer.listen(
+  Number(process.env.PORT || 3000),
+  process.argv.includes('--dev') ? '127.0.0.1' : '0.0.0.0',
+  () => console.log('Jogaê no ar na porta ' + (process.env.PORT || 3000)),
 )
-process.on('SIGTERM', async () => {
+let stopping = false
+async function shutdown() {
+  if (stopping) return
+  stopping = true
+  setTimeout(() => process.exit(1), 9500).unref()
   realtime.close()
-  await pgBridge.close()
-  httpServer.close(() => process.exit(0))
-})
-
-function shutdown() {
-  try {
-    db.exec('PRAGMA wal_checkpoint(TRUNCATE);')
-  } catch {}
-  process.exit(0)
+  httpServer.close(async () => {
+    await pgBridge.close()
+    db.close()
+    process.exit(0)
+  })
 }
 process.on('SIGTERM', shutdown)
 process.on('SIGINT', shutdown)

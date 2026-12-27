@@ -5,3 +5,8 @@ data/
 tests-output/
 .env*
 *.log
+*.sqlite
+*.sqlite-*
+*.db
+*.db-*
+backups/

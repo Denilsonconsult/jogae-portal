@@ -10,7 +10,16 @@ import { setTimeout as sleep } from 'node:timers/promises'
 const port = process.env.DUO_TEST_PORT || 3210
 const url = 'http://127.0.0.1:' + port
 const server = spawn(process.execPath, ['server.mjs'], {
-  env: { ...process.env, PORT: port, STORE_MODE: 'demo', DB_PATH: ':memory:' },
+  env: {
+    ...process.env,
+    PG_MIRROR: '0',
+    REDIS_URL: '',
+    ADMIN_PIN: '',
+    PUBLIC_ORIGIN: '',
+    PORT: port,
+    STORE_MODE: 'demo',
+    DB_PATH: ':memory:',
+  },
 })
 let browser
 const errors = []

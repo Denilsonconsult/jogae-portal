@@ -2,7 +2,19 @@ import { Teams, ModePicker, VariantPicker } from './social'
 import { isMeldGame, variants } from './meld-rules.mjs'
 import { MeldTable, Joker, Bicho, DrawGame, VideoSlots, Parcheesi, Words } from './tables'
 import { useEffect, useState, useRef } from 'react'
-import { Ban, CircleHelp, ArrowLeft, Trophy, RefreshCw, DoorOpen, Star, Handshake, Coins, Target, Timer } from 'lucide-react'
+import {
+  Ban,
+  CircleHelp,
+  ArrowLeft,
+  Trophy,
+  RefreshCw,
+  DoorOpen,
+  Star,
+  Handshake,
+  Coins,
+  Target,
+  Timer,
+} from 'lucide-react'
 import { Lobby, BlockPlayer } from './moderation'
 
 import { api, Avatar, Rules, Modal } from './ui'
@@ -146,21 +158,16 @@ export function Match({ initial, ctx, onRestart }) {
     }
   }, [s?.revision, expired, done, busy, overlay === 'block'])
   useEffect(() => {
-    const limit = match.turnSec || 25
-    if (done || waiting || expired) {
-      setSecsLeft(limit)
-      return
-    }
-    const skew = match.serverNow ? match.serverNow - Date.now() : 0
-    const deadline = match.turnDeadline || Date.now() + skew + limit * 1000
-    const compute = () => Math.max(0, Math.ceil((deadline - (Date.now() + skew)) / 1000))
-    setSecsLeft(compute())
-    const id = setInterval(() => {
-      setSecsLeft(compute())
-    }, 500)
+    if (done || waiting || !match.until) return
+    const offset = Date.now() - match.now
+    const update = () => setSecsLeft(Math.max(0, Math.ceil((match.until + offset - Date.now()) / 1000)))
+    update()
+    const id = setInterval(update, 400)
     return () => clearInterval(id)
-  }, [match.turnDeadline, match.serverNow, match.turnSec, match.code, done, waiting, expired])
-
+  }, [match.until, match.now, done, waiting])
+  useEffect(() => {
+    if (!waiting && match.stake) ctx.refresh()
+  }, [waiting])
   useEffect(() => {
     if (!done) return
     ctx.refresh()
@@ -189,7 +196,7 @@ export function Match({ initial, ctx, onRestart }) {
     try {
       await fn()
     } catch (e) {
-      failed(e)
+      setError(e.message)
     } finally {
       setBusy(false)
       sending.current = false
@@ -232,9 +239,14 @@ export function Match({ initial, ctx, onRestart }) {
     submit(async () => {
       if (!done && !expired)
         try {
-          await api(path + '/leave', {})
+          await api(path + '/leave', { waiting })
         } catch (e) {
-          if (e.status !== 404) throw e
+          if (e.status === 409 && waiting) {
+            setMatch(await api(path))
+            setOverlay('exit')
+            return
+          }
+          if (![403, 404].includes(e.status)) throw e
         }
       ctx.leave()
     })
@@ -317,7 +329,16 @@ export function Match({ initial, ctx, onRestart }) {
           {match.tableNo && <span className="mm-pill mesa">Mesa {match.tableNo}</span>}
           {match.stake > 0 && (
             <span className="mm-pill stake">
-              <Coins size={14} /> {match.stake.toLocaleString('pt-BR')} fichas
+              <Coins size={14} /> {match.stake.toLocaleString('pt-BR')} de teste
+            </span>
+          )}
+          {match.settings?.private && <span className="mm-pill mesa">Privada</span>}
+          {match.settings?.watch && <span className="mm-pill mesa">Com público</span>}
+          {match.ranked === false && <span className="mm-pill mesa">Treino</span>}
+          {match.series && (
+            <span className="mm-pill pts">
+              Rodada {match.series.round} · {match.series.totals[match.seat % 2]} ×{' '}
+              {match.series.totals[1 - (match.seat % 2)]}
             </span>
           )}
           {match.targetPoints > 0 && (
@@ -383,6 +404,9 @@ export function Match({ initial, ctx, onRestart }) {
                   : 'O outro jogador receberá a vitória.'
                 : 'Você vai perder o progresso desta partida.'}
           </p>
+          {!waiting && !!match.stake && (
+            <p>Você perderá {match.stake.toLocaleString('pt-BR')} fichas de teste.</p>
+          )}
           <div className="row">
             <button className="secondary" onClick={leave}>
               Sair
@@ -439,7 +463,11 @@ export function Match({ initial, ctx, onRestart }) {
               <div className="versus">
                 {[s.me, 1 - s.me].map((i) => (
                   <div key={i} className={'player ' + (s.turn === i && !done ? 'on' : '')}>
-                    <Avatar id={players[i].avatar} config={players[i].avatarConfig} frame={players[i].frame} />
+                    <Avatar
+                      id={players[i].avatar}
+                      config={players[i].avatarConfig}
+                      frame={players[i].frame}
+                    />
                     <span>
                       <b>{i === s.me ? 'Você' : players[i].name}</b>
                       <small>
@@ -506,14 +534,21 @@ export function Match({ initial, ctx, onRestart }) {
                       {s.score[s.me % 2]} × {s.score[1 - (s.me % 2)]}
                     </b>
                   )}
-                  {won && (
+                  {!!match.stake && (
+                    <b>
+                      {s.winner === -1
+                        ? 'Reserva devolvida'
+                        : (won ? '+' : '−') + match.stake.toLocaleString('pt-BR') + ' fichas de teste'}
+                    </b>
+                  )}
+                  {won && match.ranked !== false && (
                     <div className="prize">
-                      <Star fill="currentColor" size={17} />+{g.points} pontos
+                      <Star fill="currentColor" size={17} />+{match.points ?? g.points} pontos
                     </div>
                   )}
                   <button className="primary" disabled={busy} onClick={() => submit(onRestart)}>
                     <RefreshCw size={17} />
-                    {invite ? 'Criar nova sala' : 'Jogar novamente'}
+                    {match.hall ? 'Voltar às mesas' : invite ? 'Criar nova sala' : 'Jogar novamente'}
                   </button>
                   <button className="more" onClick={() => setReview(true)}>
                     Conferir partida
@@ -525,14 +560,16 @@ export function Match({ initial, ctx, onRestart }) {
               <div className="after">
                 <b>{s.winner === -1 ? 'Empate' : won ? 'Vitória' : 'Derrota'}</b>
                 <button className="primary" onClick={() => submit(onRestart)}>
-                  {invite ? 'Criar nova sala' : 'Jogar novamente'}
+                  {match.hall ? 'Voltar às mesas' : invite ? 'Criar nova sala' : 'Jogar novamente'}
                 </button>
               </div>
             )}
           </>
         )}
       </div>
-          {match?.code && !waiting && !expired && !overlay && <TableEmojiChat matchId={match.code} ctx={ctx} />}
+      {match?.id && !expired && !waiting && !done && !overlay && (
+        <TableEmojiChat matchId={match.id} ctx={ctx} />
+      )}
       {showRooms && (
         <GameRoomsModal
           currentRoomId={currentRoom.id}

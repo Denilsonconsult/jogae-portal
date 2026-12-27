@@ -1,4 +1,4 @@
-import { randomInt } from 'node:crypto'
+import { randomInt, randomUUID } from 'node:crypto'
 
 export const BICHO_ANIMALS = [
   { id: 1, name: 'Avestruz', emoji: '🐦', tens: ['01', '02', '03', '04'] },
@@ -103,7 +103,7 @@ function evaluatePokerHand(cards) {
   return { name: 'Sem combinação', mult: 0 }
 }
 
-export function setupProgression({ app, db, get, run, all, identity, limit, check, broadcast }) {
+export function setupProgression({ app, db, get, run, all, identity, limit, check, broadcast, store }) {
   db.exec(`
     CREATE TABLE IF NOT EXISTS player_xp (
       player INTEGER PRIMARY KEY REFERENCES players(id),
@@ -146,12 +146,13 @@ export function setupProgression({ app, db, get, run, all, identity, limit, chec
   }
 
   function getChips(uid) {
+    if (store?.summary) return Number(store.summary(uid)?.chips || 0)
     return Number(get('SELECT coalesce(sum(amount),0) AS s FROM demo_ledger WHERE player=?', uid)?.s || 0)
   }
 
   function creditChips(uid, amount, label) {
     if (!amount) return getChips(uid)
-    run('INSERT INTO demo_ledger(player,amount,label,stamp) VALUES(?,?,?,?)', uid, Math.trunc(amount), label, Date.now())
+    run('INSERT INTO demo_ledger(id,player,amount,label,stamp) VALUES(?,?,?,?,?)', randomUUID(), uid, Math.trunc(amount), label, Date.now())
     return getChips(uid)
   }
 

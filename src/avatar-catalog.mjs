@@ -43,34 +43,112 @@ export const AVATAR_CATALOG = [
   // 2. TIMES DA 1ª DIVISÃO & SELEÇÃO BRASILEIRA (26 avatares 3D exclusivos)
   // ==========================================================================
   // Seleção Brasileira em 5 cores
-  item('av_sel_amarela', 'times', 'Seleção Brasileira • Amarela', 'sport_brasil', 250000, { color: '#facc15', color2: '#16a34a' }),
-  item('av_sel_azul', 'times', 'Seleção Brasileira • Azul Royal', 'sel_azul', 250000, { color: '#1d4ed8', color2: '#facc15' }),
-  item('av_sel_branca', 'times', 'Seleção Brasileira • Branca Clássica', 'sel_branca', 250000, { color: '#f8fafc', color2: '#16a34a' }),
-  item('av_sel_verde', 'times', 'Seleção Brasileira • Verde Esmeralda', 'sel_verde', 280000, { color: '#15803d', color2: '#facc15' }),
-  item('av_sel_preta', 'times', 'Seleção Brasileira • Preta Especial', 'sel_preta', 320000, { color: '#111827', color2: '#facc15' }),
+  item('av_sel_amarela', 'times', 'Seleção Brasileira • Amarela', 'sport_brasil', 250000, {
+    color: '#facc15',
+    color2: '#16a34a',
+  }),
+  item('av_sel_azul', 'times', 'Seleção Brasileira • Azul Royal', 'sel_azul', 250000, {
+    color: '#1d4ed8',
+    color2: '#facc15',
+  }),
+  item('av_sel_branca', 'times', 'Seleção Brasileira • Branca Clássica', 'sel_branca', 250000, {
+    color: '#f8fafc',
+    color2: '#16a34a',
+  }),
+  item('av_sel_verde', 'times', 'Seleção Brasileira • Verde Esmeralda', 'sel_verde', 280000, {
+    color: '#15803d',
+    color2: '#facc15',
+  }),
+  item('av_sel_preta', 'times', 'Seleção Brasileira • Preta Especial', 'sel_preta', 320000, {
+    color: '#111827',
+    color2: '#facc15',
+  }),
 
   // Todos os 20 Times da 1ª Divisão do Brasileirão (Série A)
-  item('av_team_fla', 'times', 'Flamengo • Rubro-Negro RJ', 'team_fla', 180000, { color: '#dc2626', color2: '#111827' }),
-  item('av_team_pal', 'times', 'Palmeiras • Alviverde SP', 'team_pal', 180000, { color: '#15803d', color2: '#ffffff' }),
-  item('av_team_spfc', 'times', 'São Paulo • Tricolor Paulista', 'team_spfc', 180000, { color: '#ffffff', color2: '#dc2626' }),
-  item('av_team_cor', 'times', 'Corinthians • Alvinegro SP', 'team_cor', 180000, { color: '#ffffff', color2: '#111827' }),
-  item('av_team_bot', 'times', 'Botafogo • Estrela Solitária RJ', 'team_bot', 180000, { color: '#111827', color2: '#ffffff' }),
-  item('av_team_flu', 'times', 'Fluminense • Tricolor das Laranjeiras', 'team_flu', 180000, { color: '#881337', color2: '#15803d' }),
-  item('av_team_vas', 'times', 'Vasco da Gama • Cruzmaltino RJ', 'team_vas', 180000, { color: '#ffffff', color2: '#111827' }),
-  item('av_team_san', 'times', 'Santos • Alvinegro Praiano SP', 'team_san', 180000, { color: '#ffffff', color2: '#facc15' }),
-  item('av_team_cam', 'times', 'Atlético-MG • Galo Alvinegro MG', 'team_cam', 180000, { color: '#111827', color2: '#ffffff' }),
-  item('av_team_cru', 'times', 'Cruzeiro • Celeste Mineiro MG', 'team_cru', 180000, { color: '#1d4ed8', color2: '#ffffff' }),
-  item('av_team_gre', 'times', 'Grêmio • Tricolor Gaúcho RS', 'team_gre', 180000, { color: '#0284c7', color2: '#111827' }),
-  item('av_team_int', 'times', 'Internacional • Colorado RS', 'team_int', 180000, { color: '#dc2626', color2: '#ffffff' }),
-  item('av_team_bah', 'times', 'Bahia • Esquadrão Tricolor BA', 'team_bah', 180000, { color: '#1d4ed8', color2: '#dc2626' }),
-  item('av_team_for', 'times', 'Fortaleza • Leão Tricolor CE', 'team_for', 180000, { color: '#1d4ed8', color2: '#dc2626' }),
-  item('av_team_vit', 'times', 'Vitória • Leão Rubro-Negro BA', 'team_vit', 180000, { color: '#dc2626', color2: '#111827' }),
-  item('av_team_spo', 'times', 'Sport Recife • Leão da Ilha PE', 'team_spo', 180000, { color: '#dc2626', color2: '#facc15' }),
-  item('av_team_cap', 'times', 'Athletico-PR • Furacão PR', 'team_cap', 180000, { color: '#dc2626', color2: '#111827' }),
-  item('av_team_rbb', 'times', 'RB Bragantino • Massa Bruta SP', 'team_rbb', 180000, { color: '#ffffff', color2: '#dc2626' }),
-  item('av_team_cea', 'times', 'Ceará • Vozão Alvinegro CE', 'team_cea', 180000, { color: '#111827', color2: '#ffffff' }),
-  item('av_team_juv', 'times', 'Juventude • Papo Alviverde RS', 'team_juv', 180000, { color: '#16a34a', color2: '#ffffff' }),
-  item('av_team_rubro_vert', 'times', 'Manto Rubro-Negro Listrado Vertical', 'sport_club', 150000, { color: '#dc2626', color2: '#111827' }),
+  item('av_team_fla', 'times', 'Flamengo • Rubro-Negro RJ', 'team_fla', 180000, {
+    color: '#dc2626',
+    color2: '#111827',
+  }),
+  item('av_team_pal', 'times', 'Palmeiras • Alviverde SP', 'team_pal', 180000, {
+    color: '#15803d',
+    color2: '#ffffff',
+  }),
+  item('av_team_spfc', 'times', 'São Paulo • Tricolor Paulista', 'team_spfc', 180000, {
+    color: '#ffffff',
+    color2: '#dc2626',
+  }),
+  item('av_team_cor', 'times', 'Corinthians • Alvinegro SP', 'team_cor', 180000, {
+    color: '#ffffff',
+    color2: '#111827',
+  }),
+  item('av_team_bot', 'times', 'Botafogo • Estrela Solitária RJ', 'team_bot', 180000, {
+    color: '#111827',
+    color2: '#ffffff',
+  }),
+  item('av_team_flu', 'times', 'Fluminense • Tricolor das Laranjeiras', 'team_flu', 180000, {
+    color: '#881337',
+    color2: '#15803d',
+  }),
+  item('av_team_vas', 'times', 'Vasco da Gama • Cruzmaltino RJ', 'team_vas', 180000, {
+    color: '#ffffff',
+    color2: '#111827',
+  }),
+  item('av_team_san', 'times', 'Santos • Alvinegro Praiano SP', 'team_san', 180000, {
+    color: '#ffffff',
+    color2: '#facc15',
+  }),
+  item('av_team_cam', 'times', 'Atlético-MG • Galo Alvinegro MG', 'team_cam', 180000, {
+    color: '#111827',
+    color2: '#ffffff',
+  }),
+  item('av_team_cru', 'times', 'Cruzeiro • Celeste Mineiro MG', 'team_cru', 180000, {
+    color: '#1d4ed8',
+    color2: '#ffffff',
+  }),
+  item('av_team_gre', 'times', 'Grêmio • Tricolor Gaúcho RS', 'team_gre', 180000, {
+    color: '#0284c7',
+    color2: '#111827',
+  }),
+  item('av_team_int', 'times', 'Internacional • Colorado RS', 'team_int', 180000, {
+    color: '#dc2626',
+    color2: '#ffffff',
+  }),
+  item('av_team_bah', 'times', 'Bahia • Esquadrão Tricolor BA', 'team_bah', 180000, {
+    color: '#1d4ed8',
+    color2: '#dc2626',
+  }),
+  item('av_team_for', 'times', 'Fortaleza • Leão Tricolor CE', 'team_for', 180000, {
+    color: '#1d4ed8',
+    color2: '#dc2626',
+  }),
+  item('av_team_vit', 'times', 'Vitória • Leão Rubro-Negro BA', 'team_vit', 180000, {
+    color: '#dc2626',
+    color2: '#111827',
+  }),
+  item('av_team_spo', 'times', 'Sport Recife • Leão da Ilha PE', 'team_spo', 180000, {
+    color: '#dc2626',
+    color2: '#facc15',
+  }),
+  item('av_team_cap', 'times', 'Athletico-PR • Furacão PR', 'team_cap', 180000, {
+    color: '#dc2626',
+    color2: '#111827',
+  }),
+  item('av_team_rbb', 'times', 'RB Bragantino • Massa Bruta SP', 'team_rbb', 180000, {
+    color: '#ffffff',
+    color2: '#dc2626',
+  }),
+  item('av_team_cea', 'times', 'Ceará • Vozão Alvinegro CE', 'team_cea', 180000, {
+    color: '#111827',
+    color2: '#ffffff',
+  }),
+  item('av_team_juv', 'times', 'Juventude • Papo Alviverde RS', 'team_juv', 180000, {
+    color: '#16a34a',
+    color2: '#ffffff',
+  }),
+  item('av_team_rubro_vert', 'times', 'Manto Rubro-Negro Listrado Vertical', 'sport_club', 150000, {
+    color: '#dc2626',
+    color2: '#111827',
+  }),
 
   // ==========================================================================
   // 3. CABELOS, BARBAS & OLHOS (12 avatares 3D — cada corte/traço exclusivo)
@@ -138,4 +216,14 @@ export const AVATAR_BY_ID = new Map(AVATAR_CATALOG.map((i) => [i.id, i]))
 export const DEFAULT_AVATAR_CONFIG = {
   avatarId: 'av_m_tan',
   bg: 'bg_royal',
+}
+
+const backgrounds = new Set(BG_OPTIONS.map((bg) => bg.id))
+
+// Perfis antigos podem apontar para artes ou cores que já saíram do catálogo.
+export function normalizeAvatarConfig(raw) {
+  return {
+    avatarId: AVATAR_BY_ID.has(raw?.avatarId) ? raw.avatarId : DEFAULT_AVATAR_CONFIG.avatarId,
+    bg: backgrounds.has(raw?.bg) ? raw.bg : DEFAULT_AVATAR_CONFIG.bg,
+  }
 }

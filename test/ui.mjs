@@ -7,7 +7,16 @@ import { setTimeout as sleep } from 'node:timers/promises'
 const port = process.env.TEST_PORT || 3199
 const url = 'http://127.0.0.1:' + port
 const server = spawn(process.execPath, ['server.mjs'], {
-  env: { ...process.env, PORT: port, STORE_MODE: 'demo', DB_PATH: ':memory:' },
+  env: {
+    ...process.env,
+    PG_MIRROR: '0',
+    REDIS_URL: '',
+    ADMIN_PIN: '',
+    PUBLIC_ORIGIN: '',
+    PORT: port,
+    STORE_MODE: 'demo',
+    DB_PATH: ':memory:',
+  },
   stdio: 'inherit',
 })
 const errors = []
@@ -66,15 +75,15 @@ async function catalog() {
   await close(p)
   await p.getByText('Torneios', { exact: true }).click()
   await snap(p, 'tournaments')
-  await btn(p, 'Ver classificação').first().click()
-  await p.getByRole('heading', { name: 'Ranking', exact: true }).waitFor()
+  await btn(p, 'Ranking do jogo').first().click()
+  await p.getByRole('heading', { name: /Ranking por Jogo/ }).waitFor()
   await btn(p, 'Menu do perfil').click()
   await btn(p, 'Meu perfil').click()
   await p.getByLabel('Apelido').fill('Jogador teste')
   await btn(p, 'Avatar 2').click()
   await btn(p, 'Salvar perfil').click()
   await btn(p, 'Menu do perfil').click()
-  await p.getByText('Jogador teste', { exact: true }).waitFor()
+  await p.locator('.popover').getByText('Jogador teste', { exact: true }).waitFor()
   await btn(p, 'Entrar ou criar conta').click()
   await btn(p, 'Criar conta').click()
   await p.getByLabel('Usuário', { exact: true }).fill('test_player')
@@ -266,7 +275,8 @@ async function shop(width) {
 async function moderate() {
   const a = await open(390),
     b = await open(1280)
-  await btn(a, 'Salas').click()
+  await a.getByRole('link', { name: 'Salas', exact: true }).click()
+  await btn(a, 'Criar sala privada').click()
   await a.getByLabel('Escolha o jogo').selectOption('tranca')
   await a.locator('form .primary').click()
   const code = await a.locator('.roomcode').innerText()

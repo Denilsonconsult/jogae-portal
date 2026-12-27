@@ -28,7 +28,7 @@ function Paper({ card }) {
     </span>
   )
 }
-function TableSide({ s, team, me, chosen, move, taking }) {
+export function TableSide({ s, team, me, chosen, move, taking }) {
   const sets = s.melds[team]
   const our = team === me
   const recent = s.recent
@@ -36,7 +36,16 @@ function TableSide({ s, team, me, chosen, move, taking }) {
   const mode = taking ? 'take' : our ? 'hand' : 'other'
   const newGame = our && selected && combination(s, chosen, null, mode)
   const lay = () => move((taking ? 'take:' : 'set:') + chosen.join(':'))
-  const title = our ? (s.pairs ? 'Nossa dupla' : 'Seus jogos') : s.pairs ? 'Dupla rival' : 'Adversário'
+  const title =
+    me === -1
+      ? 'Equipe ' + (team + 1)
+      : our
+        ? s.pairs
+          ? 'Nossa dupla'
+          : 'Seus jogos'
+        : s.pairs
+          ? 'Dupla rival'
+          : 'Adversário'
   return (
     <section
       className={'table-half ' + (our ? 'ours' : 'theirs') + (newGame ? ' can-lay' : '')}

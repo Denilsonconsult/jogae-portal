@@ -4,6 +4,8 @@ import { packs, methods, frames } from '../src/shop-data.mjs'
 // Simulador isolado. Os créditos de teste não pertencem a uma carteira financeira.
 export function setupStore({ app, db, run, all, get, limit, check }) {
   db.exec(`
+ CREATE TEMP TABLE demo_hold(match TEXT, player INTEGER, amount INTEGER CHECK(amount>0), PRIMARY KEY(match, player));
+ CREATE INDEX demo_held_by ON demo_hold(player);
  CREATE TABLE IF NOT EXISTS demo_orders(
   id TEXT PRIMARY KEY, player INTEGER NOT NULL REFERENCES players(id),
   request TEXT NOT NULL, package TEXT NOT NULL, method TEXT NOT NULL,
@@ -24,11 +26,16 @@ export function setupStore({ app, db, run, all, get, limit, check }) {
  `)
   const enabled =
     process.env.STORE_MODE === 'demo' || (!process.env.STORE_MODE && process.env.NODE_ENV !== 'production')
+  function style(uid) {
+    const frame = (enabled && get('SELECT frame FROM demo_equipped WHERE player=?', uid)?.frame) || 'basic'
+    return { frame }
+  }
   function summary(uid) {
-    if (!enabled) return { chips: 0, frame: 'basic', demo: false }
-    const chips = get('SELECT coalesce(sum(amount),0) AS chips FROM demo_ledger WHERE player=?', uid).chips
-    const frame = get('SELECT frame FROM demo_equipped WHERE player=?', uid)?.frame || 'basic'
-    return { chips, frame, demo: true }
+    if (!enabled) return { chips: 0, ...style(uid), demo: false }
+    const held = get('SELECT coalesce(sum(amount),0) AS held FROM demo_hold WHERE player=?', uid).held
+    const chips =
+      get('SELECT coalesce(sum(amount),0) AS chips FROM demo_ledger WHERE player=?', uid).chips - held
+    return { chips, held, ...style(uid), demo: true }
   }
   function atomic(fn) {
     db.exec('BEGIN IMMEDIATE')
@@ -45,13 +52,14 @@ export function setupStore({ app, db, run, all, get, limit, check }) {
     get('SELECT id,method,chips,cents,status,stamp FROM demo_orders WHERE player=? AND id=?', uid, id)
   const state = (uid) => ({
     ...summary(uid),
+
     owned: ['basic', ...all('SELECT frame FROM demo_frames WHERE player=?', uid).map((row) => row.frame)],
     orders: all(
       'SELECT id,method,chips,cents,status,stamp FROM demo_orders WHERE player=? ORDER BY stamp DESC LIMIT 30',
       uid,
     ),
     history: all(
-      'SELECT amount,label,stamp FROM demo_ledger WHERE player=? ORDER BY stamp DESC LIMIT 50',
+      'SELECT amount,label,stamp FROM demo_ledger WHERE player=? ORDER BY stamp DESC LIMIT 100',
       uid,
     ),
   })
@@ -68,7 +76,14 @@ export function setupStore({ app, db, run, all, get, limit, check }) {
   app.get('/api/shop', (req, res) => res.json(state(req.uid)))
   app.post('/api/shop/orders', (req, res) => {
     const { pack, method, request } = req.body
-    const p = packs.find((v) => v.id === pack)
+    const p =
+      typeof pack === 'string' && pack.startsWith('offer:')
+        ? get(
+            'SELECT chips,cents FROM special_offers WHERE id=? AND active=1 AND (expires_at=0 OR expires_at>?)',
+            pack.slice(6),
+            Date.now(),
+          )
+        : packs.find((v) => v.id === pack)
     check(p && typeof method === 'string' && Object.hasOwn(methods, method))
     check(typeof request === 'string' && /^[\da-f-]{32,40}$/i.test(request))
     const existing = get('SELECT * FROM demo_orders WHERE player=? AND request=?', req.uid, request)
@@ -145,5 +160,41 @@ export function setupStore({ app, db, run, all, get, limit, check }) {
     })
     res.json(state(uid))
   })
-  return { summary }
+
+  function reserve(r) {
+    const amount = r.settings?.stake
+    if (!amount) return
+    check(enabled && r.players.every(Boolean), 'Mesas com fichas de teste exigem todos os jogadores.', 409)
+    atomic(() => {
+      for (const uid of r.players) {
+        check(
+          summary(uid).chips >= amount,
+          'Um participante ficou sem saldo de teste. Confira os lugares antes de começar.',
+          409,
+        )
+        run('INSERT INTO demo_hold VALUES(?,?,?)', r.uuid, uid, amount)
+      }
+    })
+  }
+  const release = (r) => run('DELETE FROM demo_hold WHERE match=?', r.uuid)
+  function settle(r) {
+    if (!r.settings?.stake) return
+    const winner = r.state.winner
+    if (winner !== -1) {
+      for (const [seat, uid] of r.players.entries()) {
+        const hold = get('SELECT amount FROM demo_hold WHERE match=? AND player=?', r.uuid, uid)
+        check(hold?.amount === r.settings.stake, 'Reserva inválida.', 409)
+        run(
+          'INSERT INTO demo_ledger VALUES(?,?,?,?,?)',
+          r.uuid + '-' + uid,
+          uid,
+          seat % 2 === winner ? hold.amount : -hold.amount,
+          'Mesa ' + r.settings.number + ' • partida de teste',
+          Date.now(),
+        )
+      }
+    }
+    release(r)
+  }
+  return { style, summary, enabled, reserve, release, settle, atomic }
 }

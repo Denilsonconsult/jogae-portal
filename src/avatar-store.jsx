@@ -1,393 +1,465 @@
-import { useEffect, useMemo, useState } from 'react'
-import {
-  Briefcase,
-  Check,
-  Coins,
-  Crown,
-  Palette,
-  RotateCcw,
-  Search,
-  Shirt,
-  ShoppingBag,
-  Trophy,
-  UserRound,
-} from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { ArrowDownUp, Check, Coins, Plus, RotateCcw, Search, ShoppingBag, X } from 'lucide-react'
 import { api } from './ui'
 import {
   AVATAR_CATALOG,
   AVATAR_BY_ID,
   DEFAULT_AVATAR_CONFIG,
   BG_OPTIONS,
+  normalizeAvatarConfig,
 } from './avatar-catalog.mjs'
 import './avatar-store.css'
 
-const BG_MAP = new Map(BG_OPTIONS.map((b) => [b.id, [b.c1, b.c2]]))
-const BASE_SKINS = AVATAR_CATALOG.filter((i) => i.category === 'pele')
+const backgrounds = new Map(BG_OPTIONS.map((bg) => [bg.id, bg]))
+const defaultImage = AVATAR_BY_ID.get(DEFAULT_AVATAR_CONFIG.avatarId).img
+const gradient = (bg) => `linear-gradient(135deg, ${bg.c1}, ${bg.c2})`
+const fmt = (num) => num.toLocaleString('pt-BR')
+const chips = (num) => fmt(num) + (num === 1 ? ' ficha' : ' fichas')
+const simplify = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+const categories = [
+  ['all', 'Todos'],
+  ['times', 'Futebol'],
+  ['pele', 'Perfis'],
+  ['cabelos', 'Cabelos e rosto'],
+  ['kits', 'Fantasias'],
+  ['profissoes', 'Profissões'],
+  ['estilos', 'Estilos'],
+]
+const filters = [
+  ['all', 'Catálogo'],
+  ['owned', 'Meu armário'],
+  ['free', 'Grátis'],
+]
+const highlights = [
+  'av_m_tan',
+  'av_kit_carnival',
+  'av_sel_amarela',
+  'av_prof_doctor',
+  'av_style_gamer',
+  'av_w_deep',
+  'av_team_fla',
+  'av_kit_pirate',
+]
+const catalog = [
+  ...highlights.map((id) => AVATAR_BY_ID.get(id)).filter(Boolean),
+  ...AVATAR_CATALOG.filter((item) => !highlights.includes(item.id)),
+]
 
-export function CustomAvatarSvg({ config, className = '', previewOnly = null }) {
-  const cfg = { ...DEFAULT_AVATAR_CONFIG, ...(config || {}) }
-  const targetId = previewOnly && previewOnly !== 'confirm' ? previewOnly : cfg.avatarId
-  const item = AVATAR_BY_ID.get(targetId) || AVATAR_BY_ID.get(DEFAULT_AVATAR_CONFIG.avatarId)
-  const [bg1, bg2] = BG_MAP.get(cfg.bg) || ['#1d4ed8', '#60a5fa']
+function Portrait({ item, lazy, onMissing }) {
+  const [source, setSource] = useState(item.img)
+  if (!source) return <span className="custom-avatar-3d-img use-classic" />
+  return (
+    <img
+      src={source}
+      alt=""
+      className="custom-avatar-3d-img"
+      loading={lazy ? 'lazy' : 'eager'}
+      decoding="async"
+      onError={() => {
+        onMissing?.(item.id)
+        setSource(source === defaultImage ? null : defaultImage)
+      }}
+    />
+  )
+}
 
+export function CustomAvatarSvg({ config, className = '', previewOnly, onMissing }) {
+  const cfg = normalizeAvatarConfig(config)
+  const item = AVATAR_BY_ID.get(previewOnly) || AVATAR_BY_ID.get(cfg.avatarId)
   return (
     <span
       className={'custom-avatar-3d ' + className}
-      style={{
-        background: `linear-gradient(135deg, ${bg1}, ${bg2})`,
-        '--av-ring1': bg1,
-        '--av-ring2': bg2,
-      }}
+      style={{ background: gradient(backgrounds.get(cfg.bg)) }}
       aria-hidden="true"
     >
-      <img
-        src={item.img}
-        alt={item.name}
-        className="custom-avatar-3d-img"
-        loading="lazy"
-        decoding="async"
-      />
+      <Portrait key={item.id} item={item} lazy={!!previewOnly} onMissing={onMissing} />
     </span>
   )
 }
 
-const TABS = [
-  { id: 'times', label: 'Times Série A & Seleção', Icon: Trophy },
-  { id: 'pele', label: 'Pele & Base', Icon: Palette },
-  { id: 'cabelos', label: 'Cabelos & Rosto', Icon: UserRound },
-  { id: 'kits', label: 'Datas & Fantasias', Icon: Crown },
-  { id: 'profissoes', label: 'Profissões', Icon: Briefcase },
-  { id: 'estilos', label: 'Vestuário & Estilo', Icon: Shirt },
-]
+function ConfirmAvatar({ item, config, balance, busy, error, onCancel, onBuy, onShop }) {
+  const dialog = useRef(null)
+  useEffect(() => {
+    const el = dialog.current
+    el.showModal()
+    return () => el.close()
+  }, [])
+  const remaining = balance - item.price
+  return (
+    <dialog
+      ref={dialog}
+      className="avstore-confirm-card"
+      aria-labelledby="avatar-confirm-title"
+      onCancel={(event) => {
+        event.preventDefault()
+        event.stopPropagation()
+        if (!busy) onCancel()
+      }}
+    >
+      <CustomAvatarSvg config={config} className="avstore-confirm-thumb" />
+      <h3 id="avatar-confirm-title">{item.name}</h3>
+      <p className="avstore-confirm-price">
+        <Coins size={17} />
+        {fmt(item.price)} fichas de teste
+      </p>
+      {remaining < 0 ? (
+        <p>
+          {remaining === -1 ? 'Falta' : 'Faltam'} <b>{chips(-remaining)}</b> para fazer a troca.
+        </p>
+      ) : (
+        <p>
+          Vamos equipar o avatar e a cor escolhida. Seu saldo ficará em <b>{chips(remaining)}</b>.
+        </p>
+      )}
+      {error && (
+        <p className="avstore-err" role="alert">
+          {error}
+        </p>
+      )}
+      <div className="avstore-confirm-actions">
+        <button className="secondary" onClick={onCancel} disabled={busy}>
+          Voltar
+        </button>
+        {remaining < 0 ? (
+          <button className="primary" onClick={onShop}>
+            Ver fichas
+          </button>
+        ) : (
+          <button className="primary" disabled={busy || !!error} onClick={onBuy}>
+            {busy ? 'Trocando…' : 'Confirmar troca'}
+          </button>
+        )}
+      </div>
+    </dialog>
+  )
+}
 
 export function AvatarStore({ ctx }) {
-  const [owned, setOwned] = useState(() => new Set(AVATAR_CATALOG.filter((i) => i.price === 0).map((i) => i.id)))
-  const [config, setConfig] = useState({ ...DEFAULT_AVATAR_CONFIG })
-  const [balance, setBalance] = useState(ctx.user.chips || 0)
-  const [tab, setTab] = useState('times')
-  const [filterMode, setFilterMode] = useState('all')
-  const [sortBy, setSortBy] = useState('default')
-  const [searchTerm, setSearchTerm] = useState('')
-  const [loading, setLoading] = useState(true)
-  const [saving, setSaving] = useState(false)
-  const [buying, setBuying] = useState(null)
-  const [confirmItem, setConfirmItem] = useState(null)
-  const [err, setErr] = useState('')
+  const [wallet, setWallet] = useState(null)
+  const [config, setConfig] = useState(() => normalizeAvatarConfig(ctx.user.avatarConfig))
+  const [tab, setTab] = useState('all')
+  const [filter, setFilter] = useState('all')
+  const [sort, setSort] = useState('default')
+  const [search, setSearch] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [confirm, setConfirm] = useState(false)
+  const [error, setError] = useState('')
+  const [reload, setReload] = useState(0)
+  const [missing, setMissing] = useState(new Set())
+  const grid = useRef(null)
+  const tabs = useRef(null)
+  const mounted = useRef(false)
 
   useEffect(() => {
-    let alive = true
-    api('avatars')
+    mounted.current = true
+    const controller = new AbortController()
+    api('avatars', undefined, controller.signal)
       .then((res) => {
-        if (!alive) return
-        setOwned(new Set(res.owned || []))
-        const cfg = { ...DEFAULT_AVATAR_CONFIG, ...(res.config || {}) }
-        if (!AVATAR_BY_ID.has(cfg.avatarId)) cfg.avatarId = DEFAULT_AVATAR_CONFIG.avatarId
-        setConfig(cfg)
-        setBalance(res.balance ?? ctx.user.chips ?? 0)
+        setWallet(res)
+        setConfig(normalizeAvatarConfig(res.config))
       })
-      .catch((e) => alive && setErr(e.message))
-      .finally(() => alive && setLoading(false))
+      .catch((e) => {
+        if (!controller.signal.aborted) setError(e.message)
+      })
     return () => {
-      alive = false
+      mounted.current = false
+      controller.abort()
     }
-  }, [])
+  }, [reload])
 
-  const items = useMemo(() => {
-    const q = searchTerm.trim().toLowerCase()
-    let list = AVATAR_CATALOG.filter((i) => {
-      if (!q && i.category !== tab) return false
-      if (q && !i.name.toLowerCase().includes(q)) return false
-      if (filterMode === 'owned' && !owned.has(i.id) && i.price > 0) return false
-      if (filterMode === 'free' && i.price > 0) return false
-      return true
-    })
-    if (sortBy === 'asc') list = [...list].sort((a, b) => a.price - b.price)
-    if (sortBy === 'desc') list = [...list].sort((a, b) => b.price - a.price)
-    return list
-  }, [tab, searchTerm, filterMode, sortBy, owned])
+  useEffect(() => {
+    grid.current?.scrollTo(0, 0)
+    if (tab === 'all') tabs.current?.scrollTo(0, 0)
+  }, [tab, filter, sort, search])
 
-  function selectItem(item) {
-    setErr('')
-    if (owned.has(item.id) || item.price === 0) {
-      setConfig((prev) => ({ ...prev, avatarId: item.id }))
-    } else {
-      setConfirmItem(item)
-    }
+  const owned = new Set(wallet?.owned || [])
+  const demo = wallet?.demo === true
+  const owns = (item) => !item.price || owned.has(item.id)
+  const activeItem = AVATAR_BY_ID.get(config.avatarId)
+  const redeem = !owns(activeItem)
+  const query = simplify(search.trim())
+  const availableItems = catalog.filter((item) => {
+    if ((!demo || filter === 'owned') && !owns(item)) return false
+    return filter !== 'free' || !item.price
+  })
+  const availableTabs = categories.filter(
+    ([id]) => id === 'all' || availableItems.some((item) => item.category === id),
+  )
+  const items = availableItems.filter((item) => {
+    if (tab !== 'all' && item.category !== tab) return false
+    return !query || simplify(item.name).includes(query)
+  })
+  if (sort === 'asc' || sort === 'desc') items.sort((a, b) => (sort === 'asc' ? 1 : -1) * (a.price - b.price))
+  if (sort === 'name') items.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
+  const failing = missing.has(activeItem.id)
+  const markMissing = (id) => setMissing((prev) => (prev.has(id) ? prev : new Set(prev).add(id)))
+  const openShop = () => ctx.open('loja')
+
+  function resetFilters(nextFilter = 'all') {
+    setFilter(nextFilter)
+    setTab('all')
+    setSearch('')
   }
-
-  async function buyItem(item) {
-    setErr('')
-    setBuying(item.id)
+  function tryOn(next) {
+    setError('')
+    setConfig(next)
+  }
+  async function save() {
+    if (!wallet || busy || failing || (redeem && (!demo || !confirm))) return
+    setBusy(true)
+    setError('')
     try {
-      const res = await api('avatars/buy', { itemId: item.id })
-      setOwned(new Set(res.owned || []))
-      setConfig({ ...DEFAULT_AVATAR_CONFIG, ...(res.config || {}) })
-      setBalance(res.balance ?? balance)
-      setConfirmItem(null)
+      if (redeem) {
+        await api('avatars/buy', { itemId: activeItem.id, bg: config.bg, confirm: activeItem.price })
+      } else {
+        await api('avatars/equip', { config })
+      }
       await ctx.refresh()
-      ctx.notify(`"${item.name}" comprado e equipado!`)
+      if (mounted.current) ctx.close()
+      ctx.notify(redeem ? 'Avatar adicionado ao armário e equipado.' : 'Avatar salvo.')
     } catch (e) {
-      setErr(e.message)
+      setError(e.message)
+      if ([402, 403, 409].includes(e.status)) {
+        setConfirm(false)
+        setReload((n) => n + 1)
+      }
     } finally {
-      setBuying(null)
+      setBusy(false)
     }
   }
-
-  async function saveAvatar() {
-    setErr('')
-    setSaving(true)
-    try {
-      await api('avatars/equip', { config })
-      await ctx.refresh()
-      ctx.notify('Avatar salvo com sucesso!')
-      ctx.close()
-    } catch (e) {
-      setErr(e.message)
-    } finally {
-      setSaving(false)
-    }
-  }
-
-  const activeItem = AVATAR_BY_ID.get(config.avatarId) || AVATAR_BY_ID.get(DEFAULT_AVATAR_CONFIG.avatarId)
 
   return (
     <div className="avstore">
       <div className="avstore-head">
-        <div>
-          <span className="avstore-kicker">
-            <ShoppingBag size={14} /> Loja de Avatares 3D • {AVATAR_CATALOG.length} personagens exclusivos (zero repetidos)
-          </span>
-          <h2>Escolha seu Avatar Humanizado 3D</h2>
-        </div>
-        <div className="avstore-wallet">
-          <Coins size={16} />
-          <strong>{Number(balance).toLocaleString('pt-BR')}</strong>
-          <span>fichas</span>
-          <button type="button" className="avstore-buychips" onClick={() => ctx.open('loja')}>
-            + Fichas
-          </button>
-        </div>
-      </div>
-
-      <div className="avstore-body">
-        {/* Coluna Esquerda: Preview 3D Exclusivo ao vivo */}
-        <div className="avstore-preview-col">
+        <h2>
+          <ShoppingBag size={24} /> Loja de avatares
+        </h2>
+        {demo && (
           <button
-            type="button"
-            className="avstore-reset"
-            onClick={() => setConfig({ ...DEFAULT_AVATAR_CONFIG })}
-            title="Voltar ao padrão"
+            className="avstore-wallet"
+            disabled={busy}
+            onClick={openShop}
+            aria-label={`Loja de fichas. Saldo de ${chips(wallet.balance)} de teste`}
           >
-            <RotateCcw size={14} /> Padrão
+            <Coins size={18} />
+            <strong>{fmt(wallet.balance)}</strong>
+            <span>{wallet.balance === 1 ? 'ficha' : 'fichas'} de teste</span>
+            <Plus size={17} />
           </button>
-
-          <div className="avstore-stage">
-            <CustomAvatarSvg config={config} className="avstore-stage-svg" />
-            <div className="avstore-stage-name">{ctx.user.name}</div>
-            <div style={{ fontSize: 12, opacity: 0.9, fontWeight: 700, textAlign: 'center' }}>{activeItem?.name}</div>
-          </div>
-
-          <div className="avstore-bgs">
-            <span>Troca rápida de pele (Grátis)</span>
-            <div className="avstore-bg-dots">
-              {BASE_SKINS.slice(0, 8).map((sk) => (
-                <button
-                  key={sk.id}
-                  type="button"
-                  title={sk.name}
-                  className={'avstore-skin-dot' + (config.avatarId === sk.id ? ' on' : '')}
-                  style={{ background: sk.color || '#d89b6e' }}
-                  onClick={() => setConfig((prev) => ({ ...prev, avatarId: sk.id }))}
-                />
-              ))}
-            </div>
-          </div>
-
-          <div className="avstore-bgs">
-            <span>Cor da moldura</span>
-            <div className="avstore-bg-dots">
-              {BG_OPTIONS.map((b) => (
-                <button
-                  key={b.id}
-                  type="button"
-                  title={b.label}
-                  className={'avstore-bg-dot' + (config.bg === b.id ? ' on' : '')}
-                  style={{ background: `linear-gradient(135deg, ${b.c1}, ${b.c2})` }}
-                  onClick={() => setConfig((prev) => ({ ...prev, bg: b.id }))}
-                />
-              ))}
-            </div>
-          </div>
-
-          <button type="button" className="avstore-save-btn" disabled={saving} onClick={saveAvatar}>
-            <Check size={18} />
-            <span>{saving ? 'Salvando...' : 'Salvar Avatar'}</span>
-          </button>
-        </div>
-
-        {/* Coluna Direita: 6 Abas + Busca + Grade 100% Única */}
-        <div className="avstore-catalog-col">
-          <div className="avstore-tabs">
-            {TABS.map(({ id, label, Icon }) => (
+        )}
+      </div>
+      {!wallet ? (
+        <div className="avstore-loading" role="status">
+          {error ? (
+            <>
+              {error}
               <button
-                key={id}
-                type="button"
-                className={'avstore-tab' + (tab === id && !searchTerm ? ' active' : '')}
+                className="secondary"
                 onClick={() => {
-                  setSearchTerm('')
-                  setTab(id)
+                  setError('')
+                  setReload((n) => n + 1)
                 }}
               >
-                <Icon size={14} />
-                <span>{label}</span>
+                Tentar de novo
               </button>
-            ))}
-          </div>
-
-          <div className="avstore-controls">
-            <div className="avstore-search">
-              <Search size={14} />
-              <input
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder="Buscar nos 80 avatares (ex.: Flamengo, Seleção, Moicano, Papai Noel, Médica)..."
-              />
-            </div>
-            <div className="avstore-filter-bar">
-              <button
-                type="button"
-                className={'avstore-pill' + (filterMode === 'all' ? ' on' : '')}
-                onClick={() => setFilterMode('all')}
-              >
-                Todos ({items.length})
-              </button>
-              <button
-                type="button"
-                className={'avstore-pill' + (filterMode === 'owned' ? ' on' : '')}
-                onClick={() => setFilterMode('owned')}
-              >
-                Armário
-              </button>
-              <button
-                type="button"
-                className={'avstore-pill' + (filterMode === 'free' ? ' on' : '')}
-                onClick={() => setFilterMode('free')}
-              >
-                Grátis
-              </button>
-              <select
-                className="avstore-sort"
-                value={sortBy}
-                onChange={(e) => setSortBy(e.target.value)}
-                aria-label="Ordenar avatares"
-              >
-                <option value="default">Ordenar: Padrão</option>
-                <option value="asc">Menor preço</option>
-                <option value="desc">Maior preço</option>
-              </select>
-            </div>
-          </div>
-
-          {err && <div className="avstore-err">{err}</div>}
-
-          {loading ? (
-            <div className="avstore-loading">Carregando 80 avatares 3D exclusivos...</div>
-          ) : items.length === 0 ? (
-            <div className="avstore-loading">Nenhum avatar encontrado com esse filtro.</div>
+            </>
           ) : (
-            <div className="avstore-grid">
-              {items.map((item) => {
-                const isOwned = owned.has(item.id) || item.price === 0
-                const isEquipped = config.avatarId === item.id
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    className={
-                      'avstore-item' +
-                      (isEquipped ? ' equipped' : '') +
-                      (!isOwned ? ' locked' : '')
-                    }
-                    onClick={() => selectItem(item)}
-                  >
-                    <div className="avstore-item-thumb">
-                      <CustomAvatarSvg config={config} previewOnly={item.id} />
-                      {isEquipped && (
-                        <span className="avstore-eq-badge">
-                          <Check size={12} />
-                        </span>
-                      )}
-                    </div>
-                    <div className="avstore-item-name">{item.name}</div>
-                    <div className={'avstore-item-price' + (isOwned ? ' free' : '')}>
-                      {item.price === 0 ? (
-                        <span>Grátis</span>
-                      ) : isOwned ? (
-                        <span>No seu armário</span>
-                      ) : (
-                        <>
-                          <Coins size={12} />
-                          <span>{item.price.toLocaleString('pt-BR')}</span>
-                        </>
-                      )}
-                    </div>
-                  </button>
-                )
-              })}
-            </div>
+            'Carregando avatares…'
           )}
         </div>
-      </div>
-
-      {/* Modal de confirmação de compra */}
-      {confirmItem && (
-        <div className="avstore-confirm-backdrop" onClick={() => setConfirmItem(null)}>
-          <div className="avstore-confirm-card" onClick={(e) => e.stopPropagation()}>
-            <div className="avstore-confirm-thumb">
-              <CustomAvatarSvg config={{ ...config, avatarId: confirmItem.id }} previewOnly={confirmItem.id} />
+      ) : (
+        <div className="avstore-body">
+          <div className="avstore-preview-col">
+            <div className="avstore-preview-title">
+              <b>Prévia</b>
+              <button
+                disabled={busy}
+                className="avstore-reset"
+                title="Voltar ao avatar padrão"
+                aria-label="Voltar ao avatar padrão"
+                onClick={() => tryOn(DEFAULT_AVATAR_CONFIG)}
+              >
+                <RotateCcw size={15} />
+                <span>Padrão</span>
+              </button>
             </div>
-            <h3>Comprar "{confirmItem.name}"?</h3>
-            <p className="avstore-confirm-price">
-              <Coins size={16} /> {confirmItem.price.toLocaleString('pt-BR')} fichas
-            </p>
-            {balance < confirmItem.price ? (
-              <>
-                <p className="avstore-confirm-warn">
-                  Saldo insuficiente ({balance.toLocaleString('pt-BR')} fichas). Adquira mais fichas na loja!
-                </p>
-                <div className="avstore-confirm-actions">
-                  <button type="button" className="avstore-btn-sec" onClick={() => setConfirmItem(null)}>
-                    Voltar
-                  </button>
+            <CustomAvatarSvg config={config} className="avstore-stage-svg" onMissing={markMissing} />
+            <div className="avstore-caption" aria-live="polite">
+              <strong>{ctx.user.name}</strong>
+              <span>{activeItem.name}</span>
+            </div>
+            <div className="avstore-bgs" role="group" aria-label="Cor da borda">
+              <span>Cor da borda</span>
+              <div className="avstore-bg-dots">
+                {BG_OPTIONS.map((bg) => (
                   <button
-                    type="button"
-                    className="avstore-btn-gold"
-                    onClick={() => {
-                      setConfirmItem(null)
-                      ctx.open('loja')
-                    }}
+                    key={bg.id}
+                    title={bg.label}
+                    aria-label={bg.label}
+                    aria-pressed={config.bg === bg.id}
+                    disabled={busy}
+                    style={{ background: gradient(bg) }}
+                    onClick={() => tryOn({ ...config, bg: bg.id })}
                   >
-                    Ir à Loja de Fichas
+                    {config.bg === bg.id && <Check size={14} strokeWidth={3.5} />}
                   </button>
-                </div>
-              </>
-            ) : (
-              <div className="avstore-confirm-actions">
-                <button type="button" className="avstore-btn-sec" onClick={() => setConfirmItem(null)}>
-                  Cancelar
-                </button>
+                ))}
+              </div>
+            </div>
+            <button
+              className="avstore-save-btn"
+              disabled={busy || failing || (redeem && !demo)}
+              onClick={() => {
+                if (redeem) {
+                  setError('')
+                  setConfirm(true)
+                } else save()
+              }}
+            >
+              {failing ? (
+                'Imagem indisponível'
+              ) : busy ? (
+                'Salvando…'
+              ) : redeem ? (
+                <>
+                  <Coins size={17} />
+                  Trocar {fmt(activeItem.price)} fichas
+                </>
+              ) : (
+                <>
+                  <Check size={17} />
+                  Salvar avatar
+                </>
+              )}
+            </button>
+            {!confirm && error && (
+              <p role="alert" className="avstore-err">
+                {error}
+              </p>
+            )}
+          </div>
+          <div className="avstore-catalog-col">
+            <div className="avstore-controls">
+              <div className="avstore-search">
+                <Search size={17} />
+                <input
+                  value={search}
+                  aria-label="Buscar avatares"
+                  placeholder="Buscar avatares"
+                  onChange={(event) => {
+                    setSearch(event.target.value)
+                    setTab('all')
+                  }}
+                />
+                {search && (
+                  <button aria-label="Limpar busca" onClick={() => setSearch('')}>
+                    <X size={15} />
+                  </button>
+                )}
+              </div>
+              <div className="avstore-sort">
+                <ArrowDownUp size={15} />
+                <select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Ordenar avatares">
+                  <option value="default">Destaques</option>
+                  <option value="asc">Menor preço</option>
+                  <option value="desc">Maior preço</option>
+                  <option value="name">Nome A–Z</option>
+                </select>
+              </div>
+            </div>
+            <div className="avstore-tabs" ref={tabs} role="group" aria-label="Categorias">
+              {availableTabs.map(([id, label]) => (
                 <button
-                  type="button"
-                  className="avstore-btn-buy"
-                  disabled={buying === confirmItem.id}
-                  onClick={() => buyItem(confirmItem)}
+                  key={id}
+                  aria-pressed={tab === id}
+                  onClick={(event) => {
+                    setTab(id)
+                    setSearch('')
+                    event.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+                  }}
                 >
-                  {buying === confirmItem.id ? 'Comprando...' : 'Confirmar compra'}
+                  {label}
                 </button>
+              ))}
+            </div>
+            <div className="avstore-filter-bar" role="group" aria-label="Filtrar avatares">
+              {filters.map(([id, label]) => (
+                <button key={id} aria-pressed={filter === id} onClick={() => resetFilters(id)}>
+                  {label}
+                </button>
+              ))}
+              <span role="status">
+                {items.length} {items.length === 1 ? 'avatar' : 'avatares'}
+              </span>
+            </div>
+            {items.length === 0 ? (
+              <div className="avstore-loading">
+                Nenhum avatar encontrado.
+                <button className="secondary" onClick={() => resetFilters()}>
+                  Limpar filtros
+                </button>
+              </div>
+            ) : (
+              <div className="avstore-grid" ref={grid}>
+                {items.map((item) => {
+                  const selected = config.avatarId === item.id
+                  const available = owns(item)
+                  const price = !item.price
+                    ? 'Grátis'
+                    : available
+                      ? 'No armário'
+                      : fmt(item.price) + ' fichas'
+                  return (
+                    <button
+                      className="avstore-item"
+                      key={item.id}
+                      disabled={busy || missing.has(item.id)}
+                      aria-pressed={selected}
+                      aria-label={item.name + ' · ' + price}
+                      title={item.name}
+                      onClick={() => tryOn({ ...config, avatarId: item.id })}
+                    >
+                      <CustomAvatarSvg config={config} previewOnly={item.id} onMissing={markMissing} />
+                      {selected && (
+                        <span className="avstore-eq-badge">
+                          <Check size={13} strokeWidth={3.5} />
+                        </span>
+                      )}
+                      <span className="avstore-item-name">{item.name}</span>
+                      <span className={'avstore-item-price' + (available ? ' free' : '')}>
+                        {missing.has(item.id) ? (
+                          'Indisponível'
+                        ) : available ? (
+                          price
+                        ) : (
+                          <>
+                            <Coins size={13} />
+                            {fmt(item.price)}
+                          </>
+                        )}
+                      </span>
+                    </button>
+                  )
+                })}
               </div>
             )}
           </div>
         </div>
+      )}
+      {confirm && (
+        <ConfirmAvatar
+          item={activeItem}
+          config={config}
+          balance={wallet.balance}
+          busy={busy}
+          error={failing ? 'Imagem indisponível. Escolha outro avatar.' : error}
+          onCancel={() => {
+            setConfirm(false)
+            setError('')
+          }}
+          onBuy={save}
+          onShop={openShop}
+        />
       )}
     </div>
   )

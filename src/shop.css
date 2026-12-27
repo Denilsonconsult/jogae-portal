@@ -1,0 +1,413 @@
+.modal.store {
+  width: min(630px, 95vw);
+  overscroll-behavior: contain;
+}
+
+.shop {
+  --shop-blue: #144ac8;
+  --shop-border: #d9e3f2;
+  --shop-padding: clamp(14px, 4vw, 24px);
+}
+.shop .shophero {
+  background: #152b74;
+  padding: 18px var(--shop-padding);
+}
+.shop .shopart {
+  background:
+    linear-gradient(95deg, #102261 9%, #16368de8 38%, transparent 72%),
+    url('/art/colecao.webp') right bottom / 125% auto;
+}
+.shop .shophero h2 {
+  font-size: 30px;
+  margin: 4px 0 11px;
+}
+.shop-balance {
+  display: flex;
+  gap: 16px;
+  width: fit-content;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  color: #e7efff;
+  font-size: 11.5px;
+  font-weight: 650;
+}
+.shop-balance div + div {
+  border-left: 1px solid #ffffff55;
+  padding-left: 16px;
+}
+.shop-balance b {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 3px;
+  font: 900 18px/1.1 var(--display);
+  color: white;
+  text-shadow: 0 1px 3px #102261;
+}
+.shop-balance b svg {
+  color: #fff5a3;
+}
+.shop .shopbody {
+  padding: 0 var(--shop-padding) 18px;
+}
+.shop .shopbody > .switch {
+  margin: 14px 0;
+  background: #eff3fa;
+}
+.shop .switch button.on {
+  color: var(--shop-blue);
+  box-shadow: 0 2px 5px #14316113;
+}
+.shop .shopbody h3 {
+  margin: 14px 0 9px;
+  letter-spacing: -0.02em;
+  color: #142553;
+}
+.shop .shopbody .methods {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.shop .methods button,
+.shop .packs button,
+.shop .frames button {
+  border: 1px solid var(--shop-border);
+  box-shadow: 0 2px 3px #111e4507;
+}
+.shop .methods button {
+  height: 42px;
+}
+.shop :is(.methods, .frames, .packs) button:hover:not(:disabled, [aria-pressed='true']) {
+  border-color: #8bb4f4;
+  background-color: #f8fbff;
+}
+.shop :is(.methods, .frames, .packs) button:is([aria-pressed='true'], .equipped) {
+  color: var(--shop-blue);
+  border-color: var(--shop-blue);
+  box-shadow: inset 0 0 0 1px var(--shop-blue);
+  background-color: #edf5ff;
+}
+.shop .pack-title {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.shop .pack-promo-tag {
+  color: #813607;
+  background: linear-gradient(105deg, #ffe980, #ffca42);
+  font: 1000 11.5px/1.5 var(--display);
+  margin: 0;
+}
+.shop .packs {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px 10px;
+  margin-top: 10px;
+}
+.shop .packs button {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0;
+  padding: 9px 5px 10px;
+  text-align: center;
+}
+.shop .packs button > .pack-check {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 18px;
+  color: white;
+  fill: var(--shop-blue);
+  background: var(--shop-blue);
+  border-radius: 50%;
+}
+.pack-art {
+  display: block;
+  width: 98px;
+  max-width: 100%;
+  background: radial-gradient(ellipse, #ffdd694f, transparent 69%);
+}
+.pack-art svg {
+  display: block;
+  width: 100%;
+  filter: drop-shadow(0 2px 1.5px #aa5f001f);
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .packs .pack-art {
+    transition: transform 0.18s ease-out;
+  }
+  .packs button:hover .pack-art {
+    transform: translateY(-2px);
+  }
+}
+.shop .pack-details {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+.shop .pack-old-chips {
+  font-size: 12px;
+  color: #65738f;
+  font-weight: 650;
+}
+.shop .pack-details b {
+  font: 1000 21px/1.08 var(--display);
+  letter-spacing: -0.035em;
+}
+.shop .packs button strong {
+  font-size: 13px;
+  color: #1b4286;
+  margin-top: 3px;
+}
+.shop .pack-best {
+  position: absolute;
+  left: 50%;
+  top: -10px;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  background: #103883;
+  color: white;
+  font-size: 10.5px;
+  padding: 3px 10px;
+  border-radius: 20px;
+}
+@media (min-width: 561px) {
+  .shop .pack-best + .pack-art svg {
+    transform: translateY(3px) scale(0.92);
+  }
+}
+.shop .shopbody .primary {
+  background: linear-gradient(110deg, #2463ec, #1240bc);
+  box-shadow: 0 4px 9px #1c45b52b;
+  margin-top: 16px;
+}
+.shop .shopbody .primary:hover:not(:disabled) {
+  background: #123996;
+}
+.shop .disclaimer {
+  font-size: 11.5px;
+  color: #566581;
+  margin-top: 12px;
+}
+.shop .disclaimer svg {
+  color: var(--shop-blue);
+}
+.shop .shop-closet {
+  width: 100%;
+  margin-top: 16px;
+  background: #edf5ff;
+  border-color: #cadeff;
+  color: var(--shop-blue);
+}
+.shop :is(.review, .frames) .avatar.custom-av {
+  overflow: visible;
+}
+.shop .frames .avatar {
+  width: clamp(46px, 13vw, 62px);
+}
+.shop .frames button small {
+  color: #415071;
+}
+.shop .mockmethod {
+  background: #eff6ff;
+}
+.shop .receipt span,
+.shop .highlight-offer {
+  overflow-wrap: anywhere;
+}
+.shop .receipt b:last-child {
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.shop .highlight-offer {
+  display: flex;
+  align-items: center;
+  margin-top: 20px;
+  padding: 18px;
+  background: #fffaec;
+  border: 1px solid #ffdc91;
+  border-radius: 16px;
+  gap: 14px;
+}
+.highlight-offer .pack-art {
+  flex: 0 0 27%;
+}
+.shop .highlight-offer h3 {
+  margin: 6px 0;
+  font-size: 22px;
+}
+.highlight-offer strong {
+  color: #82350d;
+  display: block;
+  margin-top: 8px;
+}
+.shop .ledger-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.shop .ledger-header button {
+  color: var(--shop-blue);
+  font-size: 13px;
+  font-weight: 760;
+  min-height: 40px;
+}
+.ledger-header button b {
+  border-radius: 16px;
+  background: #fff2cf;
+  padding: 2px 6px;
+  color: #94440c;
+}
+.ledger-list {
+  max-height: min(44dvh, 460px);
+  overflow: auto;
+  margin-top: 9px;
+  scrollbar-width: thin;
+}
+.ledger-list .receipt {
+  font-size: 13px;
+  padding: 13px 5px;
+  gap: 10px;
+  font-weight: 700;
+}
+.ledger-list .receipt > span:first-of-type {
+  flex: 1;
+}
+.ledger-list .receipt > svg {
+  border-radius: 50%;
+  box-sizing: content-box;
+  flex-shrink: 0;
+  padding: 7px;
+  stroke-width: 2.6;
+}
+.ledger-list .receipt small {
+  color: #62718b;
+  font-size: 11px;
+}
+.ledger-list .credit > svg {
+  background: #e2faf2;
+}
+.ledger-list .debit > svg {
+  background: #fff1f0;
+}
+.shop .ledger-list .credit :is(svg, strong),
+.shop .ledger-list .approved {
+  color: #087355;
+}
+.shop .ledger-list .debit :is(svg, strong) {
+  color: #b73a45;
+}
+.shop .ledger-list button:hover {
+  background: #eff6ff;
+}
+
+@media (max-height: 805px) and (min-width: 561px) {
+  .shop .shophero {
+    padding-block: 12px;
+  }
+  .shop .shophero h2 {
+    margin: 1px 0 6px;
+    font-size: 26px;
+  }
+  .shop .shopbody > .switch,
+  .shop .shopbody h3 {
+    margin-block: 9px;
+  }
+  .shop .packs .pack-art {
+    width: 82px;
+  }
+  .shop .packs button {
+    padding-block: 6px;
+  }
+}
+@media (max-width: 560px) {
+  .shop .shopart {
+    background:
+      linear-gradient(90deg, #132c70 7%, #152e7fda 45%, transparent 85%),
+      linear-gradient(0deg, #0a1c63ca 2%, transparent 55%),
+      url('/art/colecao.webp') right -65px bottom / max(150%, 620px) auto;
+  }
+  .shop .shophero h2 {
+    font-size: 26px;
+  }
+  .shop .shopbody .methods {
+    gap: 6px;
+  }
+  .shop .methods button {
+    padding-inline: 3px;
+    font-size: 12px;
+    gap: 5px;
+  }
+  .shop .packs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 13px 8px;
+  }
+  .shop .packs button {
+    flex-direction: row;
+    justify-content: space-evenly;
+    min-height: 92px;
+    padding: 10px 3px;
+  }
+  .shop .packs button > .pack-check {
+    top: 5px;
+    left: 5px;
+    right: auto;
+    width: 14px;
+    height: 14px;
+  }
+  .shop .packs .pack-art {
+    width: 42%;
+  }
+  .shop .pack-details b {
+    font-size: clamp(13px, 4.1vw, 19px);
+  }
+  .shop .pack-old-chips {
+    font-size: 11px;
+  }
+  .shop .packs button strong {
+    font-size: 12px;
+  }
+  .shop .pack-best {
+    font-size: 10px;
+  }
+  .shop .highlight-offer {
+    flex-direction: column;
+    text-align: center;
+  }
+  .shop .receipt {
+    font-size: 13px;
+  }
+}
+@media (max-width: 410px) {
+  .shop .methods button {
+    height: 54px;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .shop .shop-balance {
+    gap: 12px;
+    font-size: 11px;
+  }
+  .shop-balance div + div {
+    padding-left: 12px;
+  }
+  .shop-balance b {
+    font-size: clamp(12px, 4.75vw - 2px, 16px);
+  }
+  .shop .frames button {
+    padding-inline: 4px;
+    font-size: 12px;
+  }
+}
+@media (max-height: 780px) and (max-width: 560px) {
+  .shop .shophero {
+    padding-block: 13px;
+  }
+  .shop .shopbody > .switch,
+  .shop .shopbody h3 {
+    margin-block: 9px;
+  }
+  .shop .packs button {
+    min-height: 78px;
+    padding-block: 8px;
+  }
+}

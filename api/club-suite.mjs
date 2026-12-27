@@ -1,3 +1,4 @@
+import { monday } from '../src/data.mjs'
 import { randomUUID } from 'node:crypto'
 
 export const VIP_TIERS = [
@@ -11,7 +12,7 @@ export const VIP_TIERS = [
     color: '#94a3b8',
     perks: [
       'Bônus diário exclusivo de +50.000 fichas',
-      'Moldura Prata VIP no perfil, mesas e ranking',
+      'Moldura Oceano para seu perfil',
       'Selo VIP Prata no chat da mesa',
       '1,5x mais pontos no Ranking Semanal',
     ],
@@ -27,8 +28,8 @@ export const VIP_TIERS = [
     popular: true,
     perks: [
       'Bônus diário exclusivo de +200.000 fichas',
-      'Moldura Ouro Real brilhante no avatar',
-      'Entrada prioritária nos Torneios Premiados',
+      'Moldura Pôr do sol para seu perfil',
+      'Selo VIP Ouro no chat da mesa',
       '2x mais pontos no Ranking Semanal',
     ],
   },
@@ -42,8 +43,8 @@ export const VIP_TIERS = [
     color: '#38bdf8',
     perks: [
       'Bônus diário exclusivo de +600.000 fichas',
-      'Moldura Diamante Azul nas salas e mesas',
-      'Acesso liberado às mesas Milionárias VIP',
+      'Moldura Aurora para seu perfil',
+      'Selo VIP Diamante no chat da mesa',
       '3x mais pontos no Ranking Semanal',
     ],
   },
@@ -57,8 +58,8 @@ export const VIP_TIERS = [
     color: '#a855f7',
     perks: [
       'Bônus diário gigante de +2.000.000 fichas',
-      'Selo Coroa Magnata em todo o Jogaê',
-      'Desconto VIP em torneios e destaque no pódio',
+      'Selo Magnata no chat da mesa',
+      'Moldura Realeza para seu perfil',
       '5x mais pontos no Ranking Semanal',
     ],
   },
@@ -73,7 +74,6 @@ export const TOURNAMENTS_LIST = [
     entryChips: 50000,
     prizePool: 5000000,
     maxPlayers: 64,
-    basePlayers: 28,
     badge: 'Destaque',
   },
   {
@@ -84,7 +84,6 @@ export const TOURNAMENTS_LIST = [
     entryChips: 25000,
     prizePool: 2500000,
     maxPlayers: 32,
-    basePlayers: 19,
     badge: 'Rápido',
   },
   {
@@ -95,7 +94,6 @@ export const TOURNAMENTS_LIST = [
     entryChips: 100000,
     prizePool: 10000000,
     maxPlayers: 64,
-    basePlayers: 34,
     badge: 'Milionário',
   },
   {
@@ -106,7 +104,6 @@ export const TOURNAMENTS_LIST = [
     entryChips: 250000,
     prizePool: 25000000,
     maxPlayers: 48,
-    basePlayers: 22,
     badge: 'VIP 25M',
   },
   {
@@ -117,7 +114,6 @@ export const TOURNAMENTS_LIST = [
     entryChips: 10000,
     prizePool: 1000000,
     maxPlayers: 64,
-    basePlayers: 41,
     badge: 'Popular',
   },
   {
@@ -128,7 +124,6 @@ export const TOURNAMENTS_LIST = [
     entryChips: 0,
     prizePool: 1500000,
     maxPlayers: 120,
-    basePlayers: 67,
     badge: 'Grátis',
   },
 ]
@@ -136,19 +131,15 @@ export const TOURNAMENTS_LIST = [
 const VIP_BY_ID = new Map(VIP_TIERS.map((t) => [t.id, t]))
 const TOURN_BY_ID = new Map(TOURNAMENTS_LIST.map((t) => [t.id, t]))
 
-const TABLE_CHATS = new Map() // matchId -> Array<{ id, uid, name, avatar, avatarConfig, vipTier, text, emoji, ts }>
-
+const bRTOffset = 3 * 3600000
 function todayKey() {
-  const d = new Date()
-  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`
+  return new Date(Date.now() - bRTOffset).toISOString().slice(0, 10)
 }
-
 function startOfTodayMs() {
-  const d = new Date()
-  return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())
+  return Math.floor((Date.now() - bRTOffset) / 86400000) * 86400000 + bRTOffset
 }
 
-export function setupClubSuite({ app, db, get, all, run, limit, check, rooms, broadcast, getAvatarConfig }) {
+export function setupClubSuite({ app, db, get, all, run, limit, check, store, rooms, getAvatarConfig }) {
   db.exec(`
     CREATE TABLE IF NOT EXISTS vip_memberships (
       player INTEGER PRIMARY KEY REFERENCES players(id),
@@ -173,12 +164,13 @@ export function setupClubSuite({ app, db, get, all, run, limit, check, rooms, br
   `)
 
   function getBalance(uid) {
-    const r = get('SELECT coalesce(sum(amount),0) AS bal FROM demo_ledger WHERE player=?', uid)
-    return Math.max(0, r?.bal || 0)
+    return store.summary(uid).chips
   }
-
   function getVip(uid) {
-    const row = get('SELECT tier, started_at, expires_at, last_bonus_day FROM vip_memberships WHERE player=?', uid)
+    const row = get(
+      'SELECT tier, started_at, expires_at, last_bonus_day FROM vip_memberships WHERE player=?',
+      uid,
+    )
     if (!row || row.expires_at < Date.now()) return null
     const info = VIP_BY_ID.get(row.tier)
     if (!info) return null
@@ -202,11 +194,13 @@ export function setupClubSuite({ app, db, get, all, run, limit, check, rooms, br
   })
 
   app.post('/api/vip/join', (req, res) => {
+    check(store.enabled, 'Fichas de teste desativadas.', 403)
     limit('vip-join:' + req.uid, 20)
     const { tierId } = req.body || {}
     const tier = VIP_BY_ID.get(tierId)
     check(Boolean(tier), 'Plano VIP inválido.', 400)
 
+    check(!getVip(req.uid), 'Seu plano VIP ainda está ativo.', 409)
     const bal = getBalance(req.uid)
     check(bal >= tier.priceChips, 'Fichas insuficientes para ativar este plano VIP.', 402)
 
@@ -234,10 +228,13 @@ export function setupClubSuite({ app, db, get, all, run, limit, check, rooms, br
         expires,
         '',
       )
-      // Ativa também moldura VIP na tabela de compras da loja se existir
-      try {
-        run('UPDATE players SET frame=? WHERE id=?', tier.frame, req.uid)
-      } catch {}
+      const frame = { prata: 'aqua', ouro: 'sun', diamante: 'sky', magnata: 'king' }[tier.id]
+      run('INSERT OR IGNORE INTO demo_frames VALUES(?,?)', req.uid, frame)
+      run(
+        'INSERT INTO demo_equipped VALUES(?,?) ON CONFLICT(player) DO UPDATE SET frame=excluded.frame',
+        req.uid,
+        frame,
+      )
       db.exec('COMMIT')
     } catch (e) {
       db.exec('ROLLBACK')
@@ -252,6 +249,7 @@ export function setupClubSuite({ app, db, get, all, run, limit, check, rooms, br
   })
 
   app.post('/api/vip/daily-bonus', (req, res) => {
+    check(store.enabled, 'Fichas de teste desativadas.', 403)
     limit('vip-bonus:' + req.uid, 20)
     const vip = getVip(req.uid)
     check(Boolean(vip), 'Ative um plano do Clube VIP para resgatar o bônus diário.', 403)
@@ -287,14 +285,20 @@ export function setupClubSuite({ app, db, get, all, run, limit, check, rooms, br
   // 2. TORNEIOS PREMIADOS
   // ==========================================================================
   function listTournamentsFor(uid) {
-    const counts = all('SELECT tournament_id, count(*) AS c FROM tournament_entries GROUP BY tournament_id')
+    const week = monday()
+    const counts = all(
+      'SELECT tournament_id, count(*) AS c FROM tournament_entries WHERE joined_at>=? GROUP BY tournament_id',
+      week,
+    )
     const countMap = new Map(counts.map((r) => [r.tournament_id, r.c]))
     const mine = new Set(
-      all('SELECT tournament_id FROM tournament_entries WHERE player=?', uid).map((r) => r.tournament_id),
+      all('SELECT tournament_id FROM tournament_entries WHERE player=? AND joined_at>=?', uid, week).map(
+        (r) => r.tournament_id,
+      ),
     )
     return TOURNAMENTS_LIST.map((t) => ({
       ...t,
-      players: Math.min(t.maxPlayers, t.basePlayers + (countMap.get(t.id) || 0)),
+      players: countMap.get(t.id) || 0,
       joined: mine.has(t.id),
     }))
   }
@@ -308,23 +312,30 @@ export function setupClubSuite({ app, db, get, all, run, limit, check, rooms, br
 
   app.post('/api/tournaments/join', (req, res) => {
     limit('tourn-join:' + req.uid, 30)
-    const { tournamentId } = req.body || {}
+    const { tournamentId, confirm } = req.body || {}
     const t = TOURN_BY_ID.get(tournamentId)
     check(Boolean(t), 'Torneio não encontrado.', 404)
 
-    const existing = get(
-      'SELECT 1 AS ok FROM tournament_entries WHERE tournament_id=? AND player=?',
-      t.id,
-      req.uid,
-    )
-    check(!existing, 'Você já está inscrito neste torneio!', 409)
-
     if (t.entryChips > 0) {
-      check(getBalance(req.uid) >= t.entryChips, 'Fichas insuficientes para a inscrição.', 402)
+      check(store.enabled, 'Fichas de teste desativadas.', 403)
+      check(confirm === t.entryChips, 'Confirme o valor da inscrição de teste.', 409)
     }
-
     db.exec('BEGIN IMMEDIATE')
     try {
+      const week = monday()
+      const existing = get(
+        'SELECT 1 AS ok FROM tournament_entries WHERE tournament_id=? AND player=? AND joined_at>=?',
+        t.id,
+        req.uid,
+        week,
+      )
+      check(!existing, 'Você já está inscrito neste torneio!', 409)
+      const count = get(
+        'SELECT COUNT(*) AS n FROM tournament_entries WHERE tournament_id=? AND joined_at>=?',
+        t.id,
+        week,
+      )
+      check(count.n < t.maxPlayers, 'As vagas deste torneio acabaram.', 409)
       if (t.entryChips > 0) {
         check(getBalance(req.uid) >= t.entryChips, 'Fichas insuficientes.', 402)
         run(
@@ -337,7 +348,7 @@ export function setupClubSuite({ app, db, get, all, run, limit, check, rooms, br
         )
       }
       run(
-        'INSERT INTO tournament_entries (tournament_id, player, joined_at) VALUES (?,?,?)',
+        'INSERT INTO tournament_entries (tournament_id, player, joined_at) VALUES (?,?,?) ON CONFLICT(tournament_id,player) DO UPDATE SET joined_at=excluded.joined_at',
         t.id,
         req.uid,
         Date.now(),
@@ -376,9 +387,9 @@ export function setupClubSuite({ app, db, get, all, run, limit, check, rooms, br
     ) || { matches: 0, wins: 0, points: 0 }
 
     const hasAvatar = Boolean(get('SELECT 1 AS ok FROM avatar_loadout WHERE player=?', uid))
-    const tournsJoined = (get('SELECT count(*) AS c FROM tournament_entries WHERE player=?', uid)?.c) || 0
+    const tournsJoined = get('SELECT count(*) AS c FROM tournament_entries WHERE player=?', uid)?.c || 0
     const isVip = Boolean(getVip(uid))
-    const ownedAvatars = (get('SELECT count(*) AS c FROM avatar_wardrobe WHERE player=?', uid)?.c) || 0
+    const ownedAvatars = get('SELECT count(*) AS c FROM avatar_wardrobe WHERE player=?', uid)?.c || 0
 
     const claims = new Set(
       all('SELECT mission_id, period_key FROM mission_claims WHERE player=?', uid).map(
@@ -537,6 +548,7 @@ export function setupClubSuite({ app, db, get, all, run, limit, check, rooms, br
   })
 
   app.post('/api/missions/claim', (req, res) => {
+    check(store.enabled, 'Fichas de teste desativadas.', 403)
     limit('mission-claim:' + req.uid, 30)
     const { missionId } = req.body || {}
     const { daily, achievements } = computeMissions(req.uid)
@@ -579,22 +591,16 @@ export function setupClubSuite({ app, db, get, all, run, limit, check, rooms, br
   // ==========================================================================
   // 4. CHAT COM EMOJIS NA MESA (Tempo real por partida)
   // ==========================================================================
-  function assertMatchParticipant(req) {
-    const id = String(req.params.id || '').trim().toUpperCase().slice(0, 64)
-    const room = rooms?.get?.(id)
-    check(Boolean(room), 'Mesa não encontrada ou já encerrada.', 404)
-    check(room.players.includes(req.uid), 'Apenas participantes desta mesa podem acessar o chat.', 403)
-    return id
-  }
-
   app.get('/api/match-chat/:id', (req, res) => {
-    const id = assertMatchParticipant(req)
-    res.json({ messages: TABLE_CHATS.get(id) || [] })
+    const room = rooms.get(req.params.id)
+    check(room?.invite && room.players.includes(req.uid), 'Chat indisponível.', 403)
+    res.json({ messages: room.messages || [] })
   })
 
   app.post('/api/match-chat/:id', (req, res) => {
     limit('match-chat:' + req.uid, 60)
-    const id = assertMatchParticipant(req)
+    const room = rooms.get(req.params.id)
+    check(room?.invite && room.players.includes(req.uid), 'Chat indisponível.', 403)
     const rawText = typeof req.body?.text === 'string' ? req.body.text.trim().slice(0, 140) : ''
     const rawEmoji = typeof req.body?.emoji === 'string' ? req.body.emoji.trim().slice(0, 12) : ''
     check(Boolean(rawText || rawEmoji), 'Digite uma mensagem ou escolha um emoji.')
@@ -613,15 +619,10 @@ export function setupClubSuite({ app, db, get, all, run, limit, check, rooms, br
       ts: Date.now(),
     }
 
-    const list = TABLE_CHATS.get(id) || []
+    const list = room.messages || []
     list.push(msg)
     if (list.length > 50) list.splice(0, list.length - 50)
-    TABLE_CHATS.set(id, list)
-
-    if (broadcast) {
-      broadcast({ type: 'table_chat', matchId: id, message: msg })
-    }
-
+    room.messages = list
     res.json({ ok: true, message: msg, messages: list })
   })
 

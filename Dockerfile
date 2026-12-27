@@ -1,5 +1,5 @@
-﻿# Stage 1: Build frontend with Vite
-FROM node:24-slim AS builder
+# Stage 1: Build frontend with Vite
+FROM node:24-bookworm-slim AS build
 WORKDIR /app
 ENV PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1
 ENV NODE_OPTIONS=--use-openssl-ca
@@ -9,12 +9,14 @@ RUN apt-get update \
   && update-ca-certificates \
   && rm -rf /var/lib/apt/lists/*
 COPY package*.json ./
-RUN npm ci --no-audit --no-fund || npm install --no-audit --no-fund
-COPY . .
+RUN npm ci --include=dev --no-fund --no-audit
+COPY index.html vite.config.mjs ./
+COPY src ./src
+COPY public ./public
 RUN npm run build
 
-# Stage 2: Minimal production runtime
-FROM node:24-slim AS runner
+# Stage 2: Production runtime (Railway-compatible, drops root via scripts/boot.mjs)
+FROM node:24-bookworm-slim
 WORKDIR /app
 ENV NODE_ENV=production
 ENV PORT=3000
@@ -27,13 +29,15 @@ RUN apt-get update \
   && update-ca-certificates \
   && rm -rf /var/lib/apt/lists/*
 COPY package*.json ./
-RUN npm ci --omit=dev --no-audit --no-fund || npm install --omit=dev --no-audit --no-fund
-COPY --from=builder /app/dist ./dist
+RUN npm ci --omit=dev --no-fund --no-audit
+COPY --from=build /app/dist ./dist
 COPY server.mjs ./
 COPY api ./api
 COPY engine ./engine
-COPY src ./src
+COPY scripts ./scripts
+COPY src/*.mjs ./src/
 COPY public ./public
-RUN mkdir -p /data /app/data
+RUN mkdir -p /data /app/data && chmod -R a+rX /app
 EXPOSE 3000
-CMD ["node", "server.mjs"]
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 CMD node -e "fetch('http://127.0.0.1:'+process.env.PORT+'/health').then(res=>process.exit(res.ok?0:1)).catch(()=>process.exit(1))"
+CMD ["node", "scripts/boot.mjs"]

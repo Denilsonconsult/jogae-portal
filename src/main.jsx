@@ -4,7 +4,10 @@ import { createRoot } from 'react-dom/client'
 import { CircleHelp, X, ArrowUp } from 'lucide-react'
 import { api, Logo, Rules, Modal } from './ui'
 import { Header, Catalog, Ranking, Tournaments } from './home'
-import { Profile, Room, Account, HistoryList, Help } from './forms'
+import { Profile, Player } from './profile'
+import { Offer, Audience } from './spectator'
+import { byId } from './data.mjs'
+import { Room, Account, HistoryList, Help } from './forms'
 import { Shop } from './shop'
 import { Blocks } from './moderation'
 import { Match } from './match'
@@ -22,18 +25,27 @@ import './tables.css'
 import './social.css'
 import './club.css'
 import './lobbies.css'
+import './refine.css'
 import './game-panel.css'
 
 function route() {
   const hash = location.hash.slice(1)
+  if (hash.startsWith('salas/')) return 'salas'
   return ['jogos', 'salas', 'ranking', 'torneios', 'ofertas-admin'].includes(hash) ? hash : 'inicio'
+}
+function lobbyRoute() {
+  const [, id, hall] = location.hash.split('/')
+  return [
+    Object.hasOwn(byId, id) && byId[id].room ? id : 'tranca',
+    /^[a-z-]{1,32}$/.test(hall) ? hall : 'aracaju',
+  ]
 }
 const initialUser = { favorites: [], points: 0, wins: 0, name: 'Visitante', avatar: 0 }
 function App() {
   const [page, setPage] = useState(route)
   const [rankId, setRankId] = useState('')
-  const [lobbyGame, setLobbyGame] = useState('buraco')
-  const [lobbyHall, setLobbyHall] = useState('aracaju')
+  const [lobbyGame, setLobbyGame] = useState(() => lobbyRoute()[0])
+  const [lobbyHall, setLobbyHall] = useState(() => lobbyRoute()[1])
   const [needGate, setNeedGate] = useState(false)
   const [activeOffers, setActiveOffers] = useState([])
   const [showOfferPopup, setShowOfferPopup] = useState(false)
@@ -62,8 +74,6 @@ function App() {
       if (u?.login) {
         localStorage.setItem('jogae_mode', 'official')
         setNeedGate(false)
-      } else if (!localStorage.getItem('jogae_mode')) {
-        setNeedGate(true)
       }
       return u
     } catch (e) {
@@ -71,9 +81,7 @@ function App() {
     }
   }
   function requireAccess() {
-    if (user?.login || localStorage.getItem('jogae_mode')) return true
-    setNeedGate(true)
-    return false
+    return Boolean(user.id)
   }
   async function reloadOffers(autoOpen = false) {
     try {
@@ -92,16 +100,13 @@ function App() {
     } catch {}
   }
   useEffect(() => {
-    reloadOffers(true)
     refresh().then((u) => {
-      const inviteCode = new URLSearchParams(location.search).get('sala')?.toUpperCase().trim()
-      if (inviteCode && /^[A-Z2-9]{6}$/.test(inviteCode) && u) {
-        api('match/' + inviteCode + '/join', {})
-          .then((r) => {
-            setMatch(r)
-            sessionStorage.setItem('room', r.code)
-          })
-          .catch(() => {})
+      if (u?.demo) reloadOffers(false)
+      const invite = new URLSearchParams(location.search).get('sala')?.toUpperCase().trim()
+      if (u && invite && /^[A-Z2-9]{6}$/.test(invite)) {
+        history.replaceState({}, '', location.pathname + location.hash)
+        open('convite', invite)
+        return
       }
       const previous = sessionStorage.getItem('room')
       if (previous && u)
@@ -112,6 +117,11 @@ function App() {
           .catch(() => sessionStorage.removeItem('room'))
     })
     function navigate() {
+      if (route() === 'salas') {
+        const [id, h] = lobbyRoute()
+        setLobbyGame(id)
+        setLobbyHall(h)
+      }
       go(route(), 'Todos', true)
     }
     window.addEventListener('hashchange', navigate)
@@ -122,6 +132,11 @@ function App() {
     setModal(null)
   }
   function open(type, id) {
+    if (type === 'closet') type = 'avatares'
+    if (!user.demo && ['ofertas', 'bonus', 'loja', 'vip'].includes(type)) {
+      notify('As fichas de teste estão desativadas.')
+      return
+    }
     if (type === 'ofertas') {
       reloadOffers(false)
       setShowOfferPopup(true)
@@ -161,13 +176,29 @@ function App() {
   }
   const enter = async (req) => {
     const m = await req
+    if (m.offer) {
+      open('stake', m)
+      return
+    }
     close()
     setRejoin('')
     setMatch(m)
     sessionStorage.setItem('room', m.code)
   }
-  const presence = usePresence(user.id, match?.code, modal?.type === 'online' || Boolean(match?.invite), page === 'salas' ? lobbyHall : null, page === 'salas' ? lobbyGame : null)
+  const presence = usePresence(
+    user.id,
+    match?.code,
+    modal?.type === 'online' || Boolean(match?.invite),
+    page === 'salas' ? lobbyHall : null,
+    page === 'salas' ? lobbyGame : null,
+  )
+  useEffect(() => {
+    if (page === 'salas') history.replaceState({}, '', '#salas/' + lobbyGame + '/' + lobbyHall)
+  }, [page, lobbyGame, lobbyHall])
   const ctx = {
+    inMatch: !!match,
+    accessMenu: () => setNeedGate(true),
+    publicJoin: (ref) => run(() => enter(api('tables/' + ref + '/join', {}))),
     presence,
     page,
     query,
@@ -185,6 +216,10 @@ function App() {
       go('salas')
     },
     setRoom: (m) => {
+      if (m.offer) {
+        open('stake', m)
+        return
+      }
       close()
       setRejoin('')
       setMatch(m)
@@ -220,11 +255,13 @@ function App() {
         setUser(await api(path, data))
         close()
         notify(
-          path === 'profile'
-            ? 'Perfil atualizado.'
-            : data.mode === 'register'
-              ? 'Conta criada. Progresso salvo!'
-              : 'Você entrou na conta.',
+          path === 'password'
+            ? 'Senha alterada. Os outros aparelhos foram desconectados.'
+            : path === 'profile'
+              ? 'Perfil atualizado.'
+              : data.mode === 'register'
+                ? 'Conta criada. Progresso salvo!'
+                : 'Você entrou na conta.',
         )
       }),
     logout: (everywhere = false) =>
@@ -236,16 +273,15 @@ function App() {
         setRejoin('')
         close()
         await refresh()
-        setNeedGate(true)
-        notify('Você saiu do site. Escolha como entrar novamente.')
+        notify('Você saiu da conta.')
       }),
-    start: (id, invite = false, only = null, pairs = false, variant, hall = null, stake = 500) => {
+    start: (id, invite = false, only = null, pairs = false, variant, hall = null, stake = 0) => {
       if (!requireAccess()) return
       return run(() => enter(api('match', { id, invite, only, pairs, variant, hall, stake })))
     },
-    join: (code) => {
+    join: (code, confirmStake) => {
       if (!requireAccess()) return
-      return run(() => enter(api('match/' + code + '/join', {})))
+      return run(() => enter(api('match/' + code + '/join', { confirmStake })))
     },
     leave: () => {
       setMatch(null)
@@ -255,11 +291,33 @@ function App() {
   }
   let content
   switch (modal?.type) {
+    case 'convite':
+      content = (
+        <div className="modalpad">
+          <h2>Convite para jogar</h2>
+          <p>
+            Você recebeu um convite para a sala <b>{modal.id}</b>. O anfitrião precisa aprovar sua entrada.
+          </p>
+          <button className="primary" disabled={busy} onClick={() => ctx.join(modal.id)}>
+            Pedir entrada
+          </button>
+        </div>
+      )
+      break
+    case 'stake':
+      content = <Offer ctx={ctx} offer={modal.id} />
+      break
+    case 'assistir':
+      content = <Audience reference={modal.id} />
+      break
+    case 'player':
+      content = <Player ctx={ctx} id={modal.id} />
+      break
     case 'online':
       content = <OnlineList ctx={ctx} />
       break
     case 'loja':
-      content = <Shop ctx={ctx} />
+      content = <Shop ctx={ctx} initial={modal.id === 2 ? 2 : 0} offer={modal.id?.offer} />
       break
     case 'avatares':
       content = <AvatarStore ctx={ctx} />
@@ -280,7 +338,7 @@ function App() {
       content = <Account ctx={ctx} initial={modal.id} />
       break
     case 'perfil':
-      content = <Profile ctx={ctx} />
+      content = <Profile ctx={ctx} initial={modal.id} />
       break
     case 'historico':
       content = <HistoryList ctx={ctx} />
@@ -324,7 +382,9 @@ function App() {
         {query || page === 'inicio' || page === 'jogos' ? (
           <Catalog ctx={ctx} />
         ) : page === 'salas' ? (
-          <Lobbies ctx={ctx} />
+          user.id ? (
+            <Lobbies ctx={ctx} />
+          ) : null
         ) : page === 'torneios' ? (
           <Tournaments ctx={ctx} />
         ) : page === 'ofertas-admin' ? (
@@ -337,42 +397,111 @@ function App() {
         <div className="wrap footer-grid">
           <div className="footer-brand">
             <Logo go={go} />
-            <p>Seu clube gratuito de cartas, tabuleiro e bingo online em português. Reúna amigos nas salas ao vivo — fichas 100% virtuais, sem apostas em dinheiro real.</p>
+            <p>
+              Seu clube gratuito de cartas, tabuleiro e bingo online em português. Reúna amigos nas salas ao
+              vivo — fichas 100% virtuais, sem apostas em dinheiro real.
+            </p>
           </div>
           <div className="footer-col">
             <h4>Seu perfil</h4>
             <ul className="footer-list">
-              <li><button type="button" onClick={() => open('online')}>Jogadores online</button></li>
-              <li><button type="button" onClick={() => open('avatares')}>Loja de avatares</button></li>
-              <li><button type="button" onClick={() => open('vip')}>Clube VIP</button></li>
-              <li><button type="button" onClick={() => open('missoes')}>Missões e conquistas</button></li>
-              <li><button type="button" onClick={() => open('historico')}>Histórico</button></li>
-              <li><button type="button" onClick={() => open('bonus')}>Bônus diário</button></li>
+              <li>
+                <button type="button" onClick={() => open('online')}>
+                  Ver jogadores online
+                </button>
+              </li>
+              <li>
+                <button type="button" onClick={() => open('avatares')}>
+                  Loja de avatares
+                </button>
+              </li>
+              <li>
+                <button type="button" onClick={() => open('vip')}>
+                  Clube VIP
+                </button>
+              </li>
+              <li>
+                <button type="button" onClick={() => open('missoes')}>
+                  Missões e conquistas
+                </button>
+              </li>
+              <li>
+                <button type="button" onClick={() => open('historico')}>
+                  Histórico
+                </button>
+              </li>
+              <li>
+                <button type="button" onClick={() => open('bonus')}>
+                  Bônus diário
+                </button>
+              </li>
             </ul>
           </div>
           <div className="footer-col">
             <h4>Jogos</h4>
             <ul className="footer-list">
-              <li><button type="button" onClick={() => go('jogos', 'Cartas')}>Jogos de cartas</button></li>
-              <li><button type="button" onClick={() => go('jogos', 'Tabuleiro')}>Jogos de tabuleiro</button></li>
-              <li><button type="button" onClick={() => go('jogos', 'Bingo')}>Jogos de bingo</button></li>
-              <li><button type="button" onClick={() => go('jogos', 'Cassino')}>Jogos de cassino</button></li>
+              <li>
+                <button type="button" onClick={() => go('jogos', 'Cartas')}>
+                  Jogos de cartas
+                </button>
+              </li>
+              <li>
+                <button type="button" onClick={() => go('jogos', 'Tabuleiro')}>
+                  Jogos de tabuleiro
+                </button>
+              </li>
+              <li>
+                <button type="button" onClick={() => go('jogos', 'Bingo')}>
+                  Jogos de bingo
+                </button>
+              </li>
+              <li>
+                <button type="button" onClick={() => go('jogos', 'Cassino')}>
+                  Jogos de cassino
+                </button>
+              </li>
             </ul>
           </div>
           <div className="footer-col">
             <h4>Ajuda &amp; Comunidade</h4>
             <ul className="footer-list">
-              <li><button type="button" onClick={() => go('salas')}>Salas multiplayer</button></li>
-              <li><button type="button" onClick={() => open('loja')}>Loja de fichas</button></li>
-              <li><button type="button" onClick={() => open('ajuda')}>Normas e privacidade</button></li>
-              <li><button type="button" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>Voltar ao topo ↑</button></li>
+              <li>
+                <button type="button" onClick={() => go('salas')}>
+                  Salas multiplayer
+                </button>
+              </li>
+              <li>
+                <button type="button" onClick={() => open('loja')}>
+                  Loja de fichas
+                </button>
+              </li>
+              <li>
+                <button type="button" onClick={() => open('ajuda')}>
+                  Normas e privacidade
+                </button>
+              </li>
+              <li>
+                <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
+                  Voltar ao topo ↑
+                </button>
+              </li>
             </ul>
           </div>
         </div>
       </footer>
       {modal && (
         <Modal
-          extra={modal.type === 'loja' ? 'store' : ['avatares', 'vip', 'missoes'].includes(modal.type) ? 'avatar-store-modal' : ''}
+          extra={
+            modal.type === 'loja'
+              ? 'store'
+              : ['perfil', 'player'].includes(modal.type)
+                ? 'personal'
+                : modal.type === 'assistir'
+                  ? 'spectator-modal'
+                  : ['avatares', 'vip', 'missoes'].includes(modal.type)
+                    ? 'avatar-store-modal'
+                    : ''
+          }
           key={modal.type}
           label={modal.type}
           onClose={close}
@@ -391,16 +520,21 @@ function App() {
           initial={match}
           ctx={ctx}
           onRestart={async (pairs = match.pairs, variant = match.variant) =>
-            enter(api('match', { id: match.game, invite: match.invite, only: match.only, pairs, variant }))
+            match.hall || match.settings?.hall
+              ? (() => {
+                  ctx.leave()
+                  ctx.openLobby(match.game, match.hall || match.settings.hall)
+                })()
+              : enter(
+                  api('match', { id: match.game, invite: match.invite, only: match.only, pairs, variant }),
+                )
           }
         />
       )}
-      {showOfferPopup && !needGate && (
+      {showOfferPopup && !needGate && !match && !modal && (
         <OfferPopup offers={activeOffers} onClose={() => setShowOfferPopup(false)} ctx={ctx} />
       )}
-      {needGate && page !== 'ofertas-admin' && (
-        <AuthGate ctx={ctx} onDone={() => setNeedGate(false)} />
-      )}
+      {needGate && page !== 'ofertas-admin' && <AuthGate ctx={ctx} onDone={() => setNeedGate(false)} />}
       {notice && (
         <div className="toast" role="status">
           {notice}
@@ -424,7 +558,13 @@ class SafeBoundary extends Component {
           </p>
           <button
             onClick={() => location.reload()}
-            style={{ padding: '10px 20px', borderRadius: 10, background: '#1d4ed8', color: '#fff', fontWeight: 800 }}
+            style={{
+              padding: '10px 20px',
+              borderRadius: 10,
+              background: '#1d4ed8',
+              color: '#fff',
+              fontWeight: 800,
+            }}
           >
             Recarregar Jogaê
           </button>

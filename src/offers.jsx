@@ -35,16 +35,6 @@ function formatCountdown(expiresAt, now) {
 export function OfferPopup({ offers = [], onClose, ctx }) {
   const [idx, setIdx] = useState(0)
   const [now, setNow] = useState(Date.now())
-  const [checkoutMode, setCheckoutMode] = useState(false)
-  const [method, setMethod] = useState('pix')
-  const [name, setName] = useState(() => ctx.user?.name && !ctx.user.name.startsWith('Visitante') ? ctx.user.name : '')
-  const [cpfCnpj, setCpfCnpj] = useState('')
-  const [email, setEmail] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [err, setErr] = useState('')
-  const [order, setOrder] = useState(null)
-  const [copied, setCopied] = useState(false)
-
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 1000)
     return () => clearInterval(t)
@@ -82,56 +72,6 @@ export function OfferPopup({ offers = [], onClose, ctx }) {
 
   const offer = offers[Math.min(idx, offers.length - 1)]
   const countdown = formatCountdown(offer.expiresAt, now)
-
-  async function submitCheckout(e) {
-    e.preventDefault()
-    if (busy) return
-    setErr('')
-    setBusy(true)
-    try {
-      const res = await api('payments/asaas/checkout', {
-        pack: 'offer:' + offer.id,
-        method,
-        name,
-        cpfCnpj,
-        email,
-      })
-      setOrder(res)
-    } catch (e2) {
-      setErr(e2.message || 'Não foi possível gerar o pagamento.')
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  async function checkPayment() {
-    if (!order?.id || busy) return
-    setBusy(true)
-    try {
-      const res = await api(`payments/asaas/orders/${order.id}/check`, {})
-      if (res.status === 'approved') {
-        await ctx.refresh?.()
-        ctx.notify?.(`Pagamento confirmado! +${offer.chips.toLocaleString('pt-BR')} fichas creditadas!`)
-        onClose()
-      } else {
-        setErr('Pagamento ainda pendente. Aguarde alguns segundos após pagar e tente novamente.')
-      }
-    } catch (e2) {
-      setErr(e2.message)
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  async function copyPix() {
-    if (!order?.pixCopy) return
-    try {
-      await navigator.clipboard.writeText(order.pixCopy)
-      setCopied(true)
-      setTimeout(() => setCopied(false), 2500)
-    } catch {}
-  }
-
   return (
     <div className="offer-backdrop" onClick={onClose}>
       <div className="offer-card" onClick={(e) => e.stopPropagation()} translate="no">
@@ -144,160 +84,70 @@ export function OfferPopup({ offers = [], onClose, ctx }) {
           </button>
         </div>
 
-        {!checkoutMode ? (
-          <div className="offer-hero">
-            <div className="offer-coins-bg" aria-hidden>
-              <span className="oc c1">🪙</span>
-              <span className="oc c2">🪙</span>
-              <span className="oc c3">🪙</span>
-              <span className="oc c4">🪙</span>
-              <span className="oc c5">✨</span>
-              <span className="oc c6">✨</span>
-            </div>
-
-            {countdown && (
-              <div className="offer-timer-pill">
-                <Clock size={14} /> Termina em <b>{countdown}</b>
-              </div>
-            )}
-
-            <h2 className="offer-headline">{offer.headline}</h2>
-            <p className="offer-subtitle">{offer.subtitle}</p>
-
-            <div className="offer-pack-box">
-              <div className="offer-chips-big">
-                <Coins size={24} /> {offer.chips.toLocaleString('pt-BR')} fichas
-              </div>
-              <div className="offer-price-tag">por apenas {formatBRL(offer.cents)}</div>
-            </div>
-
-            <button
-              type="button"
-              className="offer-buy-btn"
-              onClick={() => {
-                setCheckoutMode(true)
-                setOrder(null)
-                setErr('')
-              }}
-            >
-              COMPRAR
-            </button>
-
-            <button
-              type="button"
-              className="offer-all-packs-btn"
-              onClick={() => {
-                onClose()
-                ctx.open('loja')
-              }}
-            >
-              Ver todos os 6 pacotes com 2× fichas →
-            </button>
-
-            {offers.length > 1 && (
-              <div className="offer-dots">
-                {offers.map((o, i) => (
-                  <button
-                    key={o.id}
-                    type="button"
-                    className={i === idx ? 'on' : ''}
-                    onClick={() => setIdx(i)}
-                  >
-                    Oferta {i + 1}
-                  </button>
-                ))}
-              </div>
-            )}
+        <div className="offer-hero">
+          <div className="offer-coins-bg" aria-hidden>
+            <span className="oc c1">🪙</span>
+            <span className="oc c2">🪙</span>
+            <span className="oc c3">🪙</span>
+            <span className="oc c4">🪙</span>
+            <span className="oc c5">✨</span>
+            <span className="oc c6">✨</span>
           </div>
-        ) : (
-          <div className="offer-checkout">
-            <div className="offer-checkout-summary">
-              <b>{offer.headline}</b>
-              <span>
-                {offer.chips.toLocaleString('pt-BR')} fichas • <strong>{formatBRL(offer.cents)}</strong>
-              </span>
+
+          {countdown && (
+            <div className="offer-timer-pill">
+              <Clock size={14} /> Termina em <b>{countdown}</b>
             </div>
+          )}
 
-            {!order ? (
-              <form onSubmit={submitCheckout} className="offer-form">
-                <div className="offer-methods">
-                  <button type="button" className={method === 'pix' ? 'on' : ''} onClick={() => setMethod('pix')}>
-                    <QrCode size={15} /> Pix
-                  </button>
-                  <button type="button" className={method === 'card' ? 'on' : ''} onClick={() => setMethod('card')}>
-                    <CreditCard size={15} /> Cartão
-                  </button>
-                  <button type="button" className={method === 'boleto' ? 'on' : ''} onClick={() => setMethod('boleto')}>
-                    <Receipt size={15} /> Boleto
-                  </button>
-                </div>
+          <h2 className="offer-headline">{offer.headline}</h2>
+          <p className="offer-subtitle">{offer.subtitle}</p>
 
-                <label>
-                  Nome completo
-                  <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Seu nome completo" required />
-                </label>
-                <label>
-                  CPF ou CNPJ
-                  <input
-                    value={cpfCnpj}
-                    onChange={(e) => setCpfCnpj(e.target.value)}
-                    placeholder="Somente números"
-                    inputMode="numeric"
-                    required
-                  />
-                </label>
-                <label>
-                  E-mail (opcional)
-                  <input
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="Para comprovante"
-                  />
-                </label>
+          <div className="offer-pack-box">
+            <div className="offer-chips-big">
+              <Coins size={24} /> {offer.chips.toLocaleString('pt-BR')} fichas
+            </div>
+            <div className="offer-price-tag">por apenas {formatBRL(offer.cents)}</div>
+          </div>
 
-                {err && <p className="offer-err">{err}</p>}
+          <button
+            type="button"
+            className="offer-buy-btn"
+            disabled={offer.expiresAt > 0 && now >= offer.expiresAt}
+            onClick={() => {
+              onClose()
+              ctx.open('loja', { offer })
+            }}
+          >
+            Simular compra
+          </button>
+          <button
+            type="button"
+            className="offer-all-packs-btn"
+            onClick={() => {
+              onClose()
+              ctx.open('loja')
+            }}
+          >
+            Ver todos os 6 pacotes com 2× fichas →
+          </button>
 
-                <div className="offer-form-actions">
-                  <button type="submit" className="offer-buy-btn small" disabled={busy}>
-                    {busy ? 'Gerando pagamento…' : `Pagar ${formatBRL(offer.cents)}`}
-                  </button>
-                  <button type="button" className="offer-back-btn" onClick={() => setCheckoutMode(false)}>
-                    Voltar
-                  </button>
-                </div>
-              </form>
-            ) : (
-              <div className="offer-pix-box">
-                {order.pixQr && (
-                  <img src={`data:image/png;base64,${order.pixQr}`} alt="QR Code Pix" className="offer-qr" />
-                )}
-                {order.pixCopy && (
-                  <button type="button" className="offer-copy-btn" onClick={copyPix}>
-                    <span>{copied ? <Check size={15} /> : <Copy size={15} />}</span>
-                    <span>{copied ? 'Código Pix copiado!' : 'Copiar Pix Copia e Cola'}</span>
-                  </button>
-                )}
-                {order.invoiceUrl && (
-                  <a href={order.invoiceUrl} target="_blank" rel="noreferrer" className="offer-link-btn">
-                    <ExternalLink size={15} /> Abrir fatura / pagar no Asaas
-                  </a>
-                )}
-                {err && <p className="offer-err">{err}</p>}
-                <button type="button" className="offer-check-btn" disabled={busy} onClick={checkPayment}>
-                  <RefreshCw size={15} /> {busy ? 'Verificando…' : 'Já paguei — verificar fichas'}
+          {offers.length > 1 && (
+            <div className="offer-dots">
+              {offers.map((o, i) => (
+                <button key={o.id} type="button" className={i === idx ? 'on' : ''} onClick={() => setIdx(i)}>
+                  Oferta {i + 1}
                 </button>
-              </div>
-            )}
-          </div>
-        )}
+              ))}
+            </div>
+          )}
+        </div>
       </div>
     </div>
   )
 }
-
 export function OffersAdmin({ ctx }) {
-  const [pin, setPin] = useState(() => sessionStorage.getItem('jogae_admin_pin') || '')
+  const [pin, setPin] = useState('')
   const [unlocked, setUnlocked] = useState(false)
   const [customPin, setCustomPin] = useState(false)
   const [offers, setOffers] = useState([])
@@ -319,6 +169,7 @@ export function OffersAdmin({ ctx }) {
       method,
       headers: {
         'content-type': 'application/json',
+        'X-Jogae': '1',
         'x-admin-pin': pinOverride ?? pin,
       },
       body: body !== undefined ? JSON.stringify(body) : undefined,
@@ -334,7 +185,7 @@ export function OffersAdmin({ ctx }) {
     setBusy(true)
     try {
       const res = await adminFetch('admin/offers')
-      sessionStorage.setItem('jogae_admin_pin', pin)
+      sessionStorage.removeItem('jogae_admin_pin')
       setOffers(res.offers || [])
       setCustomPin(Boolean(res.customPinConfigured))
       setUnlocked(true)
@@ -347,7 +198,7 @@ export function OffersAdmin({ ctx }) {
   }
 
   useEffect(() => {
-    if (pin && !unlocked) login()
+    sessionStorage.removeItem('jogae_admin_pin')
   }, [])
 
   async function createOffer(e) {
@@ -383,7 +234,7 @@ export function OffersAdmin({ ctx }) {
   async function toggleOffer(o, patch) {
     setBusy(true)
     try {
-      await adminFetch(`admin/offers/${o.id}`, { method: 'PATCH', body: patch })
+      await adminFetch(`admin/offers/${o.id}/update`, { method: 'POST', body: patch })
       const res = await adminFetch('admin/offers')
       setOffers(res.offers || [])
       ctx.reloadOffers?.()
@@ -397,7 +248,7 @@ export function OffersAdmin({ ctx }) {
   async function removeOffer(o) {
     setBusy(true)
     try {
-      await adminFetch(`admin/offers/${o.id}`, { method: 'DELETE' })
+      await adminFetch(`admin/offers/${o.id}/delete`, { method: 'POST', body: {} })
       const res = await adminFetch('admin/offers')
       setOffers(res.offers || [])
       ctx.reloadOffers?.()
@@ -420,7 +271,7 @@ export function OffersAdmin({ ctx }) {
               type="password"
               value={pin}
               onChange={(e) => setPin(e.target.value)}
-              placeholder="Digite o PIN configurado em ADMIN_PIN"
+              placeholder="Senha administrativa"
               required
             />
             {err && <p className="offer-err">{err}</p>}
@@ -436,22 +287,25 @@ export function OffersAdmin({ ctx }) {
   return (
     <section className="offers-admin">
       <div className="oa-head">
+        <button
+          onClick={() => {
+            setPin('')
+            setUnlocked(false)
+            setOffers([])
+          }}
+        >
+          Sair do painel
+        </button>
         <div>
           <h1>Gerenciar Ofertas Especiais</h1>
           <p>
-            Tudo que você ativar aqui aparece imediatamente no pop-up e no botão <b>Ofertas %</b> para todos os jogadores.
+            As ofertas ativas aparecem em <b>Ofertas</b>. As que você destacar serão exibidas primeiro.
           </p>
         </div>
         <button type="button" className="oa-preview-btn" onClick={() => ctx.open('ofertas')}>
           Visualizar pop-up agora
         </button>
       </div>
-
-      {!customPin && (
-        <div className="oa-tip">
-          Segurança: o painel exige a variável de ambiente <code>ADMIN_PIN</code> configurada no Railway (sem senha padrão).
-        </div>
-      )}
 
       <form className="oa-form" onSubmit={createOffer}>
         <h3>
@@ -464,19 +318,39 @@ export function OffersAdmin({ ctx }) {
           </label>
           <label>
             Destaque principal
-            <input value={headline} onChange={(e) => setHeadline(e.target.value)} placeholder="ATÉ 2615%!" required />
+            <input
+              value={headline}
+              onChange={(e) => setHeadline(e.target.value)}
+              placeholder="ATÉ 2615%!"
+              required
+            />
           </label>
           <label>
             Subtítulo
-            <input value={subtitle} onChange={(e) => setSubtitle(e.target.value)} placeholder="Mais fichas pelo mesmo preço!" />
+            <input
+              value={subtitle}
+              onChange={(e) => setSubtitle(e.target.value)}
+              placeholder="Mais fichas pelo mesmo preço!"
+            />
           </label>
           <label>
             Quantidade de fichas
-            <input type="number" min={100} value={chips} onChange={(e) => setChips(e.target.value)} required />
+            <input
+              type="number"
+              min={100}
+              value={chips}
+              onChange={(e) => setChips(e.target.value)}
+              required
+            />
           </label>
           <label>
             Preço (R$)
-            <input value={priceBRL} onChange={(e) => setPriceBRL(e.target.value)} placeholder="19.90" required />
+            <input
+              value={priceBRL}
+              onChange={(e) => setPriceBRL(e.target.value)}
+              placeholder="19.90"
+              required
+            />
           </label>
           <label>
             Validade (horas, 0 = sem prazo)
@@ -485,7 +359,7 @@ export function OffersAdmin({ ctx }) {
         </div>
         <label className="oa-check">
           <input type="checkbox" checked={showPopup} onChange={(e) => setShowPopup(e.target.checked)} />
-          <span>Abrir automaticamente como pop-up quando o jogador entrar no site</span>
+          <span>Destacar na lista de ofertas</span>
         </label>
         {err && <p className="offer-err">{err}</p>}
         <button type="submit" className="offer-buy-btn small" disabled={busy}>
@@ -499,8 +373,10 @@ export function OffersAdmin({ ctx }) {
           <div key={o.id} className={`oa-item ${o.active ? 'active' : 'paused'}`}>
             <div className="oa-item-info">
               <div className="oa-item-top">
-                <span className={`oa-status ${o.active ? 'on' : 'off'}`}>{o.active ? 'ATIVA' : 'PAUSADA'}</span>
-                {o.showPopup && <span className="oa-tag">Pop-up automático</span>}
+                <span className={`oa-status ${o.active ? 'on' : 'off'}`}>
+                  {o.active ? 'ATIVA' : 'PAUSADA'}
+                </span>
+                {o.showPopup && <span className="oa-tag">Destaque</span>}
                 <strong>{o.headline}</strong>
               </div>
               <p>{o.subtitle}</p>
@@ -512,13 +388,23 @@ export function OffersAdmin({ ctx }) {
               <button type="button" disabled={busy} onClick={() => toggleOffer(o, { active: !o.active })}>
                 {o.active ? 'Pausar' : 'Ativar'}
               </button>
-              <button type="button" disabled={busy} onClick={() => toggleOffer(o, { showPopup: !o.showPopup })}>
-                {o.showPopup ? 'Tirar pop-up' : 'Ativar pop-up'}
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => toggleOffer(o, { showPopup: !o.showPopup })}
+              >
+                {o.showPopup ? 'Tirar destaque' : 'Destacar'}
               </button>
               <button type="button" disabled={busy} onClick={() => toggleOffer(o, { extendHours: 48 })}>
                 +48h
               </button>
-              <button type="button" className="del" disabled={busy} onClick={() => removeOffer(o)} aria-label="Excluir">
+              <button
+                type="button"
+                className="del"
+                disabled={busy}
+                onClick={() => removeOffer(o)}
+                aria-label="Excluir"
+              >
                 <Trash2 size={15} />
               </button>
             </div>
