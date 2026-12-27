@@ -7,6 +7,7 @@ import { Lobby, BlockPlayer } from './moderation'
 
 import { api, Avatar, Rules, Modal } from './ui'
 import { TableEmojiChat } from './club-suite'
+import { GameTopBar, GameRoomsModal, GameSidePanel, BichoFullBoard, DEFAULT_ROOM } from './game-panel'
 import { byId } from './data.mjs'
 import { Bingo, Memoria, Frutas, Roleta } from './single'
 import { DamasXadrez, Domino, Ludo } from './boards'
@@ -49,6 +50,9 @@ export function Match({ initial, ctx, onRestart }) {
   const [finished, setFinished] = useState(false)
   const [review, setReview] = useState(false)
   const [secsLeft, setSecsLeft] = useState(() => match.turnSec || 25)
+  const [currentRoom, setCurrentRoom] = useState(DEFAULT_ROOM)
+  const [showRooms, setShowRooms] = useState(false)
+  const [fullscreen, setFullscreen] = useState(false)
 
   const top = useRef(),
     sending = useRef(false)
@@ -64,6 +68,17 @@ export function Match({ initial, ctx, onRestart }) {
   function block(id) {
     selectBlock(id)
     setOverlay('block')
+  }
+  function toggleFullscreen() {
+    try {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.()
+        setFullscreen(true)
+      } else {
+        document.exitFullscreen?.()
+        setFullscreen(false)
+      }
+    } catch {}
   }
   async function setup(pairs, room = false, variant = match.variant) {
     if (pairs === match.pairs && variant === match.variant && !room) return
@@ -286,6 +301,17 @@ export function Match({ initial, ctx, onRestart }) {
           </>
         )}
       </div>
+      {!overlay && !expired && (
+        <GameTopBar
+          ctx={ctx}
+          game={game}
+          gameName={g.name}
+          room={currentRoom}
+          onOpenRooms={() => setShowRooms(true)}
+          fullscreen={fullscreen}
+          onToggleFullscreen={toggleFullscreen}
+        />
+      )}
       {(match.hall || match.stake > 0 || match.tableNo) && !overlay && (
         <div className="match-meta-bar">
           {match.tableNo && <span className="mm-pill mesa">Mesa {match.tableNo}</span>}
@@ -445,8 +471,13 @@ export function Match({ initial, ctx, onRestart }) {
                 </span>
               </div>
             )}
-            <div className={'playing ' + game + (busy ? ' busy' : '')}>
-              <Table {...props} />
+            <div className="jg-match-layout">
+              <div className="jg-match-main">
+                <div className={'playing ' + game + (busy ? ' busy' : '')}>
+                  {game === 'bicho' ? <BichoFullBoard ctx={ctx} room={currentRoom} /> : <Table {...props} />}
+                </div>
+              </div>
+              <GameSidePanel game={game} ctx={ctx} room={currentRoom} />
             </div>
             {finished && !review && (
               <div className="outcome">
@@ -502,6 +533,17 @@ export function Match({ initial, ctx, onRestart }) {
         )}
       </div>
           {match?.code && !waiting && !expired && !overlay && <TableEmojiChat matchId={match.code} ctx={ctx} />}
+      {showRooms && (
+        <GameRoomsModal
+          currentRoomId={currentRoom.id}
+          onSelect={(r) => {
+            setCurrentRoom(r)
+            setShowRooms(false)
+            ctx.notify(`Você entrou na sala ${r.name}`)
+          }}
+          onClose={() => setShowRooms(false)}
+        />
+      )}
     </Modal>
   )
 }

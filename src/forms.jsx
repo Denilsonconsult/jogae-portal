@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react'
 import { UsersRound, Check, Plus, ArrowRight, DoorOpen, History, LogIn, CircleHelp, Sparkles } from 'lucide-react'
 import { AVATAR_CATALOG, DEFAULT_AVATAR_CONFIG } from './avatar-catalog.mjs'
 import { api, Avatar, Empty } from './ui'
+import { LevelBadge } from './game-panel'
 import { byId, games } from './data.mjs'
 
 export function Room({ ctx, modal }) {
@@ -202,6 +203,10 @@ export function Profile({ ctx }) {
             <span>Ver todos os {AVATAR_CATALOG.length} Avatares 3D na Loja</span>
           </button>
         </div>
+      </div>
+      <div className="jg-profile-level-card">
+        <LevelBadge level={user.level || 1} xp={user.xp || 0} nextXp={user.nextXp || 100} showBar />
+        <small>Jogue qualquer um dos 23 jogos ou minijogos para ganhar XP e fichas de bônus!</small>
       </div>
       <div className="personstats">
         {[

@@ -17,6 +17,7 @@ import { setupLobbies, HALLS, pushHallLog } from './api/lobbies.mjs'
 import { setupOffers } from './api/offers.mjs'
 import { setupAvatars } from './api/avatars.mjs'
 import { setupClubSuite } from './api/club-suite.mjs'
+import { setupProgression } from './api/progression.mjs'
 import { setupRealtime } from './api/realtime.mjs'
 import { setupPgBridge } from './api/pg-bridge.mjs'
 import { mountAsaasWebhook, setupAsaasRoutes } from './api/asaas.mjs'
@@ -71,7 +72,7 @@ const stats = (id) =>
     "SELECT count(*) AS matches, coalesce(sum(outcome='win'),0) AS wins, coalesce(sum(points),0) AS points FROM scores WHERE player=?",
     id,
   )
-let avatars, clubSuite = { getConfig: () => null }
+let avatars, clubSuite = { getConfig: () => null }, progression = { getProgression: () => ({ level: 1, xp: 0, nextXp: 100, progressPct: 0, gameLevels: {} }), addXp: () => ({}) }
 function profile(id) {
   const p = get('SELECT id,name,avatar,login,favorites FROM players WHERE id=?', id)
   return {
@@ -79,13 +80,14 @@ function profile(id) {
     favorites: JSON.parse(p.favorites),
     avatarConfig: avatars.getConfig(id),
     vip: clubSuite?.getVip?.(id) || null,
+    ...progression.getProgression(id),
     ...stats(id),
     ...store.summary(id),
   }
 }
 function identity(id) {
   const row = get('SELECT id,name,avatar FROM players WHERE id=?', id)
-  return row && { ...row, frame: store.summary(id).frame, avatarConfig: avatars.getConfig(id), vipTier: clubSuite?.getVip?.(id)?.id || null }
+  return row && { ...row, frame: store.summary(id).frame, avatarConfig: avatars.getConfig(id), vipTier: clubSuite?.getVip?.(id)?.id || null, level: progression.getProgression(id).level }
 }
 function session(res, id) {
   const key = token()
@@ -156,6 +158,7 @@ const deps = { app, db, get, run, all, rooms, identity, limit, check }
 const store = setupStore(deps)
 avatars = setupAvatars(deps)
 clubSuite = setupClubSuite({ ...deps, broadcast: realtime.broadcast, getAvatarConfig: avatars.getConfig })
+progression = setupProgression({ ...deps, broadcast: realtime.broadcast })
 const access = setupAccess(deps)
 setupPresence({ ...deps, HALLS, getAvatarConfig: avatars.getConfig })
 setupLobbies({ ...deps, broadcast: realtime.broadcast })
@@ -293,6 +296,7 @@ app.get('/api/ranking', (req, res) => {
     frame: store.summary(p.id).frame,
     avatarConfig: avatars.getConfig(p.id),
     vipTier: clubSuite?.getVip?.(p.id)?.id || null,
+    level: progression.getProgression(p.id).level,
     winRate: p.matches ? Math.round((p.wins / p.matches) * 100) : 0,
   })))
 })
@@ -305,6 +309,8 @@ function save(r) {
     const outcome = s.winner === -1 ? 'draw' : s.winner === i % 2 ? 'win' : 'loss'
     const points = outcome === 'win' ? byId[s.id].points : 0
     run('INSERT OR IGNORE INTO scores VALUES(?,?,?,?,?,?)', r.uuid, id, r.game, outcome, points, Date.now())
+    const xpGain = outcome === 'win' ? 60 : outcome === 'draw' ? 35 : 20
+    progression.addXp(id, r.game, xpGain)
   }
   r.saved = true
 }

@@ -1,5 +1,6 @@
 import { OnlineButton, ConnectedFriends } from './social'
 import { VipBadge } from './club-suite'
+import { LevelBadge } from './game-panel'
 import { useState, useEffect, useRef } from 'react'
 import {
   Ban,
@@ -181,6 +182,10 @@ export function Header({ ctx }) {
             <Gift size={15} />
             <span>Bônus</span>
           </button>
+          <span className="jg-header-lv" title={`Nível ${user.level || 1} • ${user.xp || 0}/${user.nextXp || 100} XP`}>
+            <LevelBadge level={user.level || 1} xp={user.xp || 0} nextXp={user.nextXp || 100} compact />
+            <span>Nv.{user.level || 1}</span>
+          </span>
           {user.demo !== false && <Balance ctx={ctx} />}
           <button
             aria-label="Notificações"

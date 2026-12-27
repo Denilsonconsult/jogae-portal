@@ -22,6 +22,7 @@ import './tables.css'
 import './social.css'
 import './club.css'
 import './lobbies.css'
+import './game-panel.css'
 
 function route() {
   const hash = location.hash.slice(1)
