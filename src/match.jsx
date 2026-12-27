@@ -132,13 +132,19 @@ export function Match({ initial, ctx, onRestart }) {
   }, [s?.revision, expired, done, busy, overlay === 'block'])
   useEffect(() => {
     const limit = match.turnSec || 25
-    setSecsLeft(limit)
-    if (done || waiting || expired || overlay) return
+    if (done || waiting || expired) {
+      setSecsLeft(limit)
+      return
+    }
+    const skew = match.serverNow ? match.serverNow - Date.now() : 0
+    const deadline = match.turnDeadline || Date.now() + skew + limit * 1000
+    const compute = () => Math.max(0, Math.ceil((deadline - (Date.now() + skew)) / 1000))
+    setSecsLeft(compute())
     const id = setInterval(() => {
-      setSecsLeft((v) => (v > 0 ? v - 1 : 0))
-    }, 1000)
+      setSecsLeft(compute())
+    }, 500)
     return () => clearInterval(id)
-  }, [s?.revision, s?.turn, match.turnSec, match.code, done, waiting, expired, overlay])
+  }, [match.turnDeadline, match.serverNow, match.turnSec, match.code, done, waiting, expired])
 
   useEffect(() => {
     if (!done) return
@@ -495,7 +501,7 @@ export function Match({ initial, ctx, onRestart }) {
           </>
         )}
       </div>
-          {match?.id && !expired && <TableEmojiChat matchId={match.id} ctx={ctx} />}
+          {match?.code && !waiting && !expired && !overlay && <TableEmojiChat matchId={match.code} ctx={ctx} />}
     </Modal>
   )
 }

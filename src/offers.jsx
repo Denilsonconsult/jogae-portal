@@ -420,7 +420,7 @@ export function OffersAdmin({ ctx }) {
               type="password"
               value={pin}
               onChange={(e) => setPin(e.target.value)}
-              placeholder="PIN (padrão inicial: jogae2026)"
+              placeholder="Digite o PIN configurado em ADMIN_PIN"
               required
             />
             {err && <p className="offer-err">{err}</p>}
@@ -449,7 +449,7 @@ export function OffersAdmin({ ctx }) {
 
       {!customPin && (
         <div className="oa-tip">
-          Dica de segurança: defina a variável <code>ADMIN_PIN</code> no Railway para trocar o PIN padrão (<code>jogae2026</code>).
+          Segurança: o painel exige a variável de ambiente <code>ADMIN_PIN</code> configurada no Railway (sem senha padrão).
         </div>
       )}
 

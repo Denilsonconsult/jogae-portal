@@ -148,7 +148,7 @@ function startOfTodayMs() {
   return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())
 }
 
-export function setupClubSuite({ app, db, get, all, run, limit, check, broadcast, getAvatarConfig }) {
+export function setupClubSuite({ app, db, get, all, run, limit, check, rooms, broadcast, getAvatarConfig }) {
   db.exec(`
     CREATE TABLE IF NOT EXISTS vip_memberships (
       player INTEGER PRIMARY KEY REFERENCES players(id),
@@ -579,14 +579,22 @@ export function setupClubSuite({ app, db, get, all, run, limit, check, broadcast
   // ==========================================================================
   // 4. CHAT COM EMOJIS NA MESA (Tempo real por partida)
   // ==========================================================================
+  function assertMatchParticipant(req) {
+    const id = String(req.params.id || '').trim().toUpperCase().slice(0, 64)
+    const room = rooms?.get?.(id)
+    check(Boolean(room), 'Mesa não encontrada ou já encerrada.', 404)
+    check(room.players.includes(req.uid), 'Apenas participantes desta mesa podem acessar o chat.', 403)
+    return id
+  }
+
   app.get('/api/match-chat/:id', (req, res) => {
-    const id = String(req.params.id || '').slice(0, 64)
+    const id = assertMatchParticipant(req)
     res.json({ messages: TABLE_CHATS.get(id) || [] })
   })
 
   app.post('/api/match-chat/:id', (req, res) => {
     limit('match-chat:' + req.uid, 60)
-    const id = String(req.params.id || '').slice(0, 64)
+    const id = assertMatchParticipant(req)
     const rawText = typeof req.body?.text === 'string' ? req.body.text.trim().slice(0, 140) : ''
     const rawEmoji = typeof req.body?.emoji === 'string' ? req.body.emoji.trim().slice(0, 12) : ''
     check(Boolean(rawText || rawEmoji), 'Digite uma mensagem ou escolha um emoji.')

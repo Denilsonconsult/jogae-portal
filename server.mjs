@@ -35,6 +35,7 @@ const db = new DatabaseSync(dbFile)
 db.exec(`
   PRAGMA foreign_keys = ON;
   PRAGMA journal_mode = WAL;
+  PRAGMA synchronous = NORMAL;
   PRAGMA busy_timeout = 3000;
   CREATE TABLE IF NOT EXISTS players (
     id INTEGER PRIMARY KEY, name TEXT, avatar INTEGER DEFAULT 0,
@@ -307,10 +308,19 @@ function save(r) {
   }
   r.saved = true
 }
+function resetTurnClock(r) {
+  const sec = Math.max(10, Math.min(120, Number(r.turnSec) || 25))
+  r.turnSec = sec
+  r.turnStartedAt = Date.now()
+  r.turnDeadline = r.turnStartedAt + sec * 1000
+}
 function send(r, req, res) {
   const me = r.players.indexOf(req.uid)
   check(me >= 0, 'Essa sala é privada.', 403)
   const s = r.state
+  if (s && s.winner === undefined && !r.turnDeadline) {
+    resetTurnClock(r)
+  }
   if (
     s &&
     r.players[s.turn] === null &&
@@ -319,6 +329,7 @@ function send(r, req, res) {
   ) {
     auto(s)
     r.updated = Date.now()
+    resetTurnClock(r)
   }
   save(r)
   const names = r.players.map((id, i) =>
@@ -340,6 +351,9 @@ function send(r, req, res) {
     tableNo: r.tableNo || null,
     stake: r.stake || 0,
     turnSec: r.turnSec || 25,
+    turnStartedAt: r.turnStartedAt || null,
+    turnDeadline: r.turnDeadline || null,
+    serverNow: Date.now(),
     targetPoints: r.targetPoints || 2000,
     express: Boolean(r.express),
     ranked: r.ranked !== false,
@@ -422,7 +436,8 @@ app.post('/api/match', (req, res) => {
     state: invite ? null : start(id, false, pairs, variant),
   }
   check(rooms.size < 3000, 'Muitas partidas ativas. Tente novamente em instantes.', 503)
-  if (invite) access.init(r, privateTable ? req.body.only || 'friends' : req.body.only)
+  if (invite) access.init(r, req.body.only)
+  if (r.state) resetTurnClock(r)
   rooms.set(key, r)
   if (validHall) {
     const me = identity(req.uid)
@@ -437,15 +452,6 @@ app.post('/api/match/:code/join', (req, res) => {
   const r = find(req, false)
   check(r.invite, 'Essa sala é individual.')
   if (!r.players.includes(req.uid)) {
-    if (r.hall && !r.state && r.players.includes(null)) {
-      const slot = r.players.indexOf(null)
-      r.players[slot] = req.uid
-      r.updated = Date.now()
-      if (!r.players.includes(null)) {
-        r.state = start(r.game, true, r.pairs, r.variant)
-      }
-      return send(r, req, res)
-    }
     return res.json(access.request(r, req.uid))
   }
   send(r, req, res)
@@ -458,6 +464,7 @@ app.post('/api/match/:code/manage', (req, res) => {
     room.requests.clear()
     room.invites.clear()
     room.updated = Date.now()
+    resetTurnClock(room)
   })
   if (closed) return res.json({ closed: true })
   send(r, req, res)
@@ -482,6 +489,7 @@ app.post('/api/match/:code', (req, res) => {
     409,
   )
   r.updated = Date.now()
+  resetTurnClock(r)
   send(r, req, res)
 })
 app.post('/api/match/:code/leave', (req, res) => {
@@ -528,3 +536,12 @@ process.on('SIGTERM', async () => {
   await pgBridge.close()
   httpServer.close(() => process.exit(0))
 })
+
+function shutdown() {
+  try {
+    db.exec('PRAGMA wal_checkpoint(TRUNCATE);')
+  } catch {}
+  process.exit(0)
+}
+process.on('SIGTERM', shutdown)
+process.on('SIGINT', shutdown)

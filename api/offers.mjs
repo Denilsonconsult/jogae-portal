@@ -1,7 +1,7 @@
 import { randomUUID, timingSafeEqual } from 'node:crypto'
 
 function getAdminPin() {
-  return (process.env.ADMIN_PIN || 'jogae2026').trim()
+  return (process.env.ADMIN_PIN || '').trim()
 }
 
 function pinMatches(incoming) {
@@ -99,6 +99,11 @@ export function setupOffers({ app, db, get, run, all, limit, check, broadcast })
   // Admin PIN check helper
   function requireAdmin(req) {
     limit('admin_offers:' + req.ip, 40)
+    check(
+      Boolean(getAdminPin()),
+      'Painel de ofertas desativado: configure a variável de ambiente ADMIN_PIN no servidor.',
+      503,
+    )
     const pin = req.get('x-admin-pin') || ''
     check(pinMatches(pin), 'PIN de administrador incorreto.', 401)
   }
