@@ -16,6 +16,7 @@ import { setupStore } from './api/store.mjs'
 import { setupLobbies, HALLS } from './api/lobbies.mjs'
 import { setupOffers } from './api/offers.mjs'
 import { setupAvatars } from './api/avatars.mjs'
+import { defaultAvatarForGender } from './src/avatar-catalog.mjs'
 import { setupClubSuite } from './api/club-suite.mjs'
 import { setupProgression } from './api/progression.mjs'
 import { setupRealtime } from './api/realtime.mjs'
@@ -74,6 +75,9 @@ if (
 ) {
   db.exec('ALTER TABLE players ADD COLUMN pw_version INTEGER NOT NULL DEFAULT 1')
 }
+if (!db.prepare('PRAGMA table_info(players)').all().some((c) => c.name === 'gender')) {
+  db.exec("ALTER TABLE players ADD COLUMN gender TEXT NOT NULL DEFAULT 'm'")
+}
 const get = (sql, ...vals) => db.prepare(sql).get(...vals)
 const all = (sql, ...vals) => db.prepare(sql).all(...vals)
 const run = (sql, ...vals) => db.prepare(sql).run(...vals)
@@ -86,9 +90,10 @@ let avatars,
   clubSuite = { getConfig: () => null },
   progression = { getProgression: () => ({ level: 1, xp: 0, nextXp: 100, progressPct: 0, gameLevels: {} }), addXp: () => ({}) }
 function profile(id) {
-  const p = get('SELECT id,name,avatar,login,favorites FROM players WHERE id=?', id)
+  const p = get('SELECT id,name,avatar,login,favorites,gender FROM players WHERE id=?', id)
   return {
     ...p,
+    gender: p.gender === 'f' ? 'f' : 'm',
     preferences: social.prefs(id),
     favorites: JSON.parse(p.favorites),
     avatarConfig: avatars.getConfig(id),
@@ -199,7 +204,9 @@ app.post('/api/profile', (req, res) => {
   check(Number.isInteger(avatar) && avatar >= 0 && avatar < 6)
   social.edit(req.uid, req.body.preferences)
   if (req.body.useClassic === true) run('DELETE FROM avatar_loadout WHERE player=?', req.uid)
-  run('UPDATE players SET name=?,avatar=? WHERE id=?', name.trim(), avatar, req.uid)
+  const gender = req.body.gender === 'f' ? 'f' : req.body.gender === 'm' ? 'm' : null
+  if (gender) run('UPDATE players SET name=?,avatar=?,gender=? WHERE id=?', name.trim(), avatar, gender, req.uid)
+  else run('UPDATE players SET name=?,avatar=? WHERE id=?', name.trim(), avatar, req.uid)
   res.json(profile(req.uid))
 })
 let derivations = 0
@@ -283,14 +290,17 @@ app.post('/api/account', async (req, res) => {
   if (mode === 'register') {
     check(!get('SELECT login FROM players WHERE id=?', id).login, 'Você já possui uma conta.')
     check(!get('SELECT id FROM players WHERE login=?', login), 'Este usuário já existe. Tente outro.')
+    const gender = req.body.gender === 'f' ? 'f' : 'm'
     run(
-      "UPDATE players SET login=?,salt=?,pw=?,pw_version=2,name=CASE WHEN name LIKE 'Visitante %' THEN ? ELSE name END WHERE id=?",
+      "UPDATE players SET login=?,salt=?,pw=?,pw_version=2,gender=?,name=CASE WHEN name LIKE 'Visitante %' THEN ? ELSE name END WHERE id=?",
       login,
       salt,
       pw,
+      gender,
       login,
       id,
     )
+    if (!avatars.getConfig(id)) avatars.equip(id, defaultAvatarForGender(gender))
   } else {
     check(mode === 'login' && acc && timingSafeEqual(pw, acc.pw), 'Usuário ou senha incorretos.', 401)
     id = acc.id

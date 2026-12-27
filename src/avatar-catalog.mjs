@@ -33,28 +33,68 @@ export const BG_OPTIONS = [
 ]
 
 export const BODY_TYPES = [
-  { id: 'body_musculoso', name: 'Musculoso', img: '/art/avatars-base/body_musculoso.webp', price: 0, slot: 'body', sub: 'body', scaleX: 1.18 },
-  { id: 'body_atletico', name: 'Atlético', img: '/art/avatars-base/body_atletico.webp', price: 0, slot: 'body', sub: 'body', scaleX: 1.0 },
-  { id: 'body_magro', name: 'Magro', img: '/art/avatars-base/body_magro.webp', price: 0, slot: 'body', sub: 'body', scaleX: 0.88 },
-  { id: 'body_feminino', name: 'Feminino', img: '/art/avatars-base/body_feminino.webp', price: 0, slot: 'body', sub: 'body', scaleX: 0.86 },
+  {
+    id: 'body_atletico',
+    name: 'Atlético',
+    img: '/art/avatars-base/body_atletico.webp',
+    price: 0,
+    slot: 'body',
+    sub: 'body',
+    gender: 'm',
+    scaleX: 1.0,
+    metrics: { eyeY: 79, lx: 186, rx: 236, neckY: 142, shoulderL: 132, shoulderR: 290, waistL: 158, waistR: 264, torsoTop: 154, torsoBot: 314, handX: 298, handY: 296 },
+  },
+  {
+    id: 'body_musculoso',
+    name: 'Musculoso',
+    img: '/art/avatars-base/body_musculoso.webp',
+    price: 180000,
+    slot: 'body',
+    sub: 'body',
+    gender: 'm',
+    scaleX: 1.18,
+    metrics: { eyeY: 77, lx: 192, rx: 234, neckY: 138, shoulderL: 112, shoulderR: 310, waistL: 148, waistR: 274, torsoTop: 150, torsoBot: 318, handX: 316, handY: 292 },
+  },
+  {
+    id: 'body_magro',
+    name: 'Magro',
+    img: '/art/avatars-base/body_magro.webp',
+    price: 120000,
+    slot: 'body',
+    sub: 'body',
+    gender: 'u',
+    scaleX: 0.88,
+    metrics: { eyeY: 80, lx: 186, rx: 234, neckY: 144, shoulderL: 144, shoulderR: 278, waistL: 164, waistR: 256, torsoTop: 156, torsoBot: 312, handX: 286, handY: 296 },
+  },
+  {
+    id: 'body_feminino',
+    name: 'Feminino',
+    img: '/art/avatars-base/body_feminino.webp',
+    price: 0,
+    slot: 'body',
+    sub: 'body',
+    gender: 'f',
+    scaleX: 0.86,
+    metrics: { eyeY: 82, lx: 183, rx: 237, neckY: 146, shoulderL: 150, shoulderR: 270, waistL: 168, waistR: 252, torsoTop: 160, torsoBot: 306, handX: 282, handY: 296 },
+  },
 ]
 
 export const SKIN_TONES = [
-  { id: 'skin_1', name: 'Porcelana', hex: '#fde2cf', filter: 'brightness(1.16) saturate(0.84)', price: 0, slot: 'skin', sub: 'skin' },
-  { id: 'skin_2', name: 'Clara', hex: '#f4c7a4', filter: 'brightness(1.07) saturate(0.92)', price: 0, slot: 'skin', sub: 'skin' },
-  { id: 'skin_3', name: 'Dourada', hex: '#e2a97c', filter: 'none', price: 0, slot: 'skin', sub: 'skin' },
-  { id: 'skin_4', name: 'Bronze', hex: '#c7885a', filter: 'brightness(0.91) saturate(1.08)', price: 0, slot: 'skin', sub: 'skin' },
-  { id: 'skin_5', name: 'Morena', hex: '#a46940', filter: 'brightness(0.81) saturate(1.12) contrast(1.04)', price: 0, slot: 'skin', sub: 'skin' },
-  { id: 'skin_6', name: 'Castanha', hex: '#814e2e', filter: 'brightness(0.71) saturate(1.12) contrast(1.07)', price: 0, slot: 'skin', sub: 'skin' },
-  { id: 'skin_7', name: 'Escura', hex: '#633922', filter: 'brightness(0.61) saturate(1.06) contrast(1.1)', price: 0, slot: 'skin', sub: 'skin' },
-  { id: 'skin_8', name: 'Ébano', hex: '#492919', filter: 'brightness(0.52) saturate(0.98) contrast(1.14)', price: 0, slot: 'skin', sub: 'skin' },
+  { id: 'skin_1', name: 'Porcelana', hex: '#fde2cf', filter: 'brightness(1.16) saturate(0.76) contrast(0.96)', price: 0, slot: 'skin', sub: 'skin' },
+  { id: 'skin_2', name: 'Clara', hex: '#f5cba7', filter: 'brightness(1.08) saturate(0.88)', price: 0, slot: 'skin', sub: 'skin' },
+  { id: 'skin_3', name: 'Dourada', hex: '#e5b288', filter: 'none', price: 0, slot: 'skin', sub: 'skin' },
+  { id: 'skin_4', name: 'Bronze', hex: '#d19260', filter: 'brightness(0.95) saturate(1.18) sepia(0.14)', price: 0, slot: 'skin', sub: 'skin' },
+  { id: 'skin_5', name: 'Morena', hex: '#b87648', filter: 'brightness(0.87) saturate(1.16) sepia(0.20) contrast(1.04)', price: 0, slot: 'skin', sub: 'skin' },
+  { id: 'skin_6', name: 'Castanha', hex: '#945734', filter: 'brightness(0.79) saturate(1.14) sepia(0.24) contrast(1.06)', price: 0, slot: 'skin', sub: 'skin' },
+  { id: 'skin_7', name: 'Escura', hex: '#734024', filter: 'brightness(0.71) saturate(1.10) sepia(0.26) contrast(1.08)', price: 0, slot: 'skin', sub: 'skin' },
+  { id: 'skin_8', name: 'Ébano', hex: '#522c19', filter: 'brightness(0.64) saturate(1.05) sepia(0.24) contrast(1.12)', price: 0, slot: 'skin', sub: 'skin' },
 ]
 
 export const FACE_SHAPES = [
   { id: 'face_oval', name: 'Rosto Oval', scaleX: 1.0, scaleY: 1.0, price: 0, slot: 'faceShape', sub: 'skin' },
-  { id: 'face_square', name: 'Rosto Quadrado', scaleX: 1.07, scaleY: 0.97, price: 0, slot: 'faceShape', sub: 'skin' },
-  { id: 'face_slim', name: 'Rosto Fino', scaleX: 0.93, scaleY: 1.04, price: 0, slot: 'faceShape', sub: 'skin' },
-  { id: 'face_round', name: 'Rosto Redondo', scaleX: 1.06, scaleY: 1.02, price: 0, slot: 'faceShape', sub: 'skin' },
+  { id: 'face_square', name: 'Rosto Quadrado', scaleX: 1.12, scaleY: 0.94, price: 0, slot: 'faceShape', sub: 'skin' },
+  { id: 'face_slim', name: 'Rosto Fino', scaleX: 0.88, scaleY: 1.06, price: 0, slot: 'faceShape', sub: 'skin' },
+  { id: 'face_round', name: 'Rosto Redondo', scaleX: 1.10, scaleY: 1.04, price: 0, slot: 'faceShape', sub: 'skin' },
 ]
 
 export const EYE_OPTIONS = [
@@ -100,7 +140,7 @@ export const HAIR_OPTIONS = [
 
 export const JERSEY_OPTIONS = [
   { id: 'jrs_none', name: 'Regata Base', c1: '#1e293b', c2: '#475569', badge: '', price: 0, slot: 'jersey', sub: 'jersey' },
-  { id: 'jrs_br', name: 'Seleção Brasil', c1: '#facc15', c2: '#16a34a', badge: 'BR', price: 0, slot: 'jersey', sub: 'jersey', country: 'Brasil' },
+  { id: 'jrs_br', name: 'Seleção Brasil', c1: '#facc15', c2: '#16a34a', badge: 'BR', price: 180000, slot: 'jersey', sub: 'jersey', country: 'Brasil' },
   { id: 'jrs_es', name: 'Seleção Espanha', c1: '#dc2626', c2: '#facc15', badge: 'ES', price: 120000, slot: 'jersey', sub: 'jersey', country: 'Espanha' },
   { id: 'jrs_pt', name: 'Seleção Portugal', c1: '#991b1b', c2: '#15803d', badge: 'PT', price: 120000, slot: 'jersey', sub: 'jersey', country: 'Portugal' },
   { id: 'jrs_ar', name: 'Seleção Argentina', c1: '#38bdf8', c2: '#ffffff', stripes: true, badge: 'AR', price: 120000, slot: 'jersey', sub: 'jersey', country: 'Argentina' },
@@ -167,6 +207,7 @@ export const HAND_OPTIONS = [
   { id: 'extra_wings_angel', name: 'Asas de Anjo', price: 260000, slot: 'extra', sub: 'hand' },
   { id: 'extra_halo', name: 'Auréola Celestial', price: 150000, slot: 'extra', sub: 'hand' },
 ]
+
 
 export const MODULAR_ITEMS = [
   ...BODY_TYPES,
@@ -384,6 +425,45 @@ export const KIT_AVATARS = RAW_180.map(([id, name, img, price, category, country
   order: idx,
 }))
 
+
+// Regras v6.1.0: Somente 2 avatares grátis em toda a loja (1 Masculino + 1 Feminino em DESTAQUES) + Gênero
+const FEMALE_KIT_IDS = new Set([
+  'av_urb_tropical_f', 'av_urb_fashion_f', 'av_urb_esqui_f', 'av_urb_executiva_f',
+  'av_urb_gorro_f', 'av_urb_afro_f', 'av_perf_vovo_f',
+  'av_kit_baiana', 'av_kit_amazonia', 'av_kit_carnaval',
+  'av_kit_cleopatra', 'av_pais_es_flamenca', 'av_pais_ar_tango_f', 'av_pais_fr_paris',
+  'av_kit_gueixa', 'av_pais_kr_kpop', 'av_pais_in_bollywood',
+  'av_kit_dama_copas', 'av_fan_fada', 'av_fan_imperatriz', 'av_kit_rainha_vip',
+  'av_gala_vestido', 'av_gala_poker_f', 'av_fan_sereia',
+])
+const FREE_STARTER_IDS = new Set(['av_urb_polo_m', 'av_urb_tropical_f'])
+
+for (const kit of KIT_AVATARS) {
+  if (kit.category === 'times') {
+    kit.gender = 'u'
+  } else if (FEMALE_KIT_IDS.has(kit.id) || /_f$/.test(kit.id)) {
+    kit.gender = 'f'
+  } else {
+    kit.gender = 'm'
+  }
+  if (FREE_STARTER_IDS.has(kit.id)) {
+    kit.price = 0
+    kit.special = true
+  } else if (!kit.price || kit.price === 0) {
+    kit.price = kit.category === 'vip' ? 380000 : kit.category === 'mundo' ? 320000 : kit.category === 'times' ? 280000 : 240000
+  }
+}
+
+export function defaultAvatarForGender(gender = 'm') {
+  const isF = gender === 'f'
+  return {
+    ...DEFAULT_AVATAR_CONFIG,
+    mode: 'kit',
+    avatarId: isF ? 'av_urb_tropical_f' : 'av_urb_polo_m',
+    body: isF ? 'body_feminino' : 'body_atletico',
+  }
+}
+
 export const AVATAR_CATALOG = [...KIT_AVATARS, ...MODULAR_ITEMS]
 export const AVATAR_BY_ID = new Map(AVATAR_CATALOG.map((it) => [it.id, it]))
 export const KIT_BY_ID = new Map(KIT_AVATARS.map((it) => [it.id, it]))
@@ -399,14 +479,14 @@ export const MODULAR_SLOTS = ['body', 'skin', 'faceShape', 'eyes', 'hair', 'jers
 
 export const DEFAULT_AVATAR_CONFIG = {
   mode: 'kit', // 'kit' (180 avatares 2.5D) | 'custom' (estúdio 2.5D personalizável)
-  avatarId: 'av_kit_imperador_poker',
+  avatarId: 'av_urb_polo_m',
   body: 'body_atletico',
   skin: 'skin_3',
   faceShape: 'face_oval',
   eyes: 'eye_brown',
   hair: 'hair_short',
   hairColor: 'hc_black',
-  jersey: 'jrs_br',
+  jersey: 'jrs_none',
   hat: 'hat_none',
   glasses: 'glass_none',
   neck: 'neck_none',

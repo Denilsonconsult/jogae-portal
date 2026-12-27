@@ -7,6 +7,7 @@ export function AuthGate({ ctx, onDone }) {
   const [mode, setMode] = useState('register') // 'register' | 'login'
   const [login, setLogin] = useState('')
   const [password, setPassword] = useState('')
+  const [gender, setGender] = useState('m')
   const [guestName, setGuestName] = useState(() =>
     ctx.user?.name && !ctx.user.name.startsWith('Visitante ') ? ctx.user.name : '',
   )
@@ -18,7 +19,7 @@ export function AuthGate({ ctx, onDone }) {
     setErr('')
     setBusy(true)
     try {
-      await api('account', { mode, login: login.trim(), password })
+      await api('account', { mode, login: login.trim(), password, gender })
       localStorage.setItem('jogae_mode', 'official')
       await ctx.refresh()
       ctx.notify(mode === 'register' ? 'Conta oficial criada com sucesso!' : 'Bem-vindo de volta ao Jogaê!')
@@ -144,6 +145,20 @@ export function AuthGate({ ctx, onDone }) {
                 maxLength={128}
               />
             </div>
+
+            {mode === 'register' && (
+              <div className="authgate-field">
+                <label>Gênero do avatar</label>
+                <div className="authgate-subtabs">
+                  <button type="button" className={'authgate-subtab' + (gender === 'm' ? ' on' : '')} onClick={() => setGender('m')}>
+                    ♂ Masculino
+                  </button>
+                  <button type="button" className={'authgate-subtab' + (gender === 'f' ? ' on' : '')} onClick={() => setGender('f')}>
+                    ♀ Feminino
+                  </button>
+                </div>
+              </div>
+            )}
 
             {err && (
               <p className="authgate-err" role="alert">

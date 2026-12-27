@@ -5,6 +5,7 @@ import {
   KIT_AVATARS,
   MODULAR_ITEMS,
   DEFAULT_AVATAR_CONFIG,
+  defaultAvatarForGender,
   normalizeAvatarConfig,
   equippedItemIds,
 } from '../src/avatar-catalog.mjs'
@@ -25,6 +26,15 @@ export function setupAvatars({ app, db, get, all, run, limit, check, store }) {
     );
   `)
 
+  function getGender(uid) {
+    try {
+      const row = get('SELECT gender FROM players WHERE id=?', uid)
+      return row?.gender === 'f' ? 'f' : 'm'
+    } catch {
+      return 'm'
+    }
+  }
+
   function owns(uid, itemId) {
     if (free.has(itemId)) return true
     return Boolean(get('SELECT 1 FROM avatar_wardrobe WHERE player=? AND item_id=?', uid, itemId))
@@ -36,7 +46,7 @@ export function setupAvatars({ app, db, get, all, run, limit, check, store }) {
     try {
       return normalizeAvatarConfig(JSON.parse(row.config))
     } catch {
-      return { ...DEFAULT_AVATAR_CONFIG }
+      return defaultAvatarForGender(getGender(uid))
     }
   }
 
@@ -49,6 +59,7 @@ export function setupAvatars({ app, db, get, all, run, limit, check, store }) {
   }
 
   function state(uid) {
+    const gender = getGender(uid)
     const owned = new Set(free)
     for (const row of all('SELECT item_id FROM avatar_wardrobe WHERE player=?', uid)) {
       if (AVATAR_BY_ID.has(row.item_id)) owned.add(row.item_id)
@@ -57,8 +68,9 @@ export function setupAvatars({ app, db, get, all, run, limit, check, store }) {
       totalItems: AVATAR_CATALOG.length,
       totalKits: KIT_AVATARS.length,
       totalModular: MODULAR_ITEMS.length,
+      gender,
       owned: [...owned],
-      config: getConfig(uid) || { ...DEFAULT_AVATAR_CONFIG },
+      config: getConfig(uid) || defaultAvatarForGender(gender),
       balance: store.enabled ? store.summary(uid).chips : 0,
       demo: Boolean(store.enabled),
     }
@@ -107,7 +119,7 @@ export function setupAvatars({ app, db, get, all, run, limit, check, store }) {
         label,
         stamp,
       )
-      const current = getConfig(uid) || { ...DEFAULT_AVATAR_CONFIG }
+      const current = getConfig(uid) || defaultAvatarForGender(getGender(uid))
       let finalCfg
       if (nextCfg && typeof nextCfg === 'object' && !Array.isArray(nextCfg)) {
         finalCfg = normalizeAvatarConfig(nextCfg)
@@ -141,5 +153,5 @@ export function setupAvatars({ app, db, get, all, run, limit, check, store }) {
     res.json({ ok: true, ...state(req.uid) })
   })
 
-  return { getConfig }
+  return { getConfig, equip }
 }

@@ -207,6 +207,13 @@ function Edit({ draft, change, closet, save, busy }) {
           />
         </label>
         <label>
+          Gênero dos avatares
+          <select value={draft.gender || 'm'} onChange={(e) => change({ gender: e.target.value })}>
+            <option value="m">Masculino</option>
+            <option value="f">Feminino</option>
+          </select>
+        </label>
+        <label>
           Jogo preferido
           <select {...preference('game')}>
             <option value="">Nenhum</option>
@@ -544,6 +551,7 @@ export function Profile({ ctx, initial }) {
   const [draft, setDraft] = useState(() => ({
     name: user.name,
     avatar: user.avatar,
+    gender: user.gender === 'f' ? 'f' : 'm',
     avatarConfig: user.avatarConfig,
     preferences: { game: '', bio: '', visibility: 'everyone', invitations: 'everyone', ...user.preferences },
   }))
@@ -553,14 +561,14 @@ export function Profile({ ctx, initial }) {
   const closet = () => ctx.open('closet')
   async function save(e) {
     e.preventDefault()
-    const { name, avatar, avatarConfig, preferences } = draft
+    const { name, avatar, gender, avatarConfig, preferences } = draft
     setError('')
     setSaving(true)
     try {
       if (avatarConfig && JSON.stringify(avatarConfig) !== JSON.stringify(user.avatarConfig)) {
         await api('avatars/equip', { config: avatarConfig })
       }
-      await ctx.save('profile', { name, avatar, useClassic: !avatarConfig, preferences })
+      await ctx.save('profile', { name, avatar, gender, useClassic: !avatarConfig, preferences })
     } catch (err) {
       setError(err.message)
     } finally {

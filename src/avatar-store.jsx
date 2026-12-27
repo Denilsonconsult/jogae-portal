@@ -32,6 +32,7 @@ import {
   BG_OPTIONS,
   CUSTOM_SUBS,
   DEFAULT_AVATAR_CONFIG,
+  defaultAvatarForGender,
   HAIR_COLORS,
   HAIR_COLOR_BY_ID,
   KIT_AVATARS,
@@ -330,6 +331,8 @@ const SORT_OPTIONS = [
 ]
 
 export function AvatarStore({ ctx, go }) {
+  const userGender = ctx.user?.gender === 'f' ? 'f' : 'm'
+  const [genderFilter, setGenderFilter] = useState(userGender)
   const [mode, setMode] = useState('store') // 'store' (Loja) | 'wardrobe' (Armário)
   const [tab, setTab] = useState('especial')
   const [customSub, setCustomSub] = useState('body')
@@ -355,6 +358,7 @@ export function AvatarStore({ ctx, go }) {
         if (!alive) return
         setOwned(res.owned || [])
         setBalance(res.balance ?? 0)
+        if (res.gender === 'f' || res.gender === 'm') setGenderFilter(res.gender)
         const norm = normalizeAvatarConfig(res.config)
         setSavedConfig(norm)
         setDraft(norm)
@@ -389,7 +393,7 @@ export function AvatarStore({ ctx, go }) {
     setSortOpen(false)
     setPaletteOpen(false)
     if (nextTab === 'personalizar' && draft.mode !== 'custom') {
-      setDraft((p) => ({ ...p, mode: 'custom' }))
+      setDraft((p) => ({ ...p, mode: 'custom', body: genderFilter === 'f' ? 'body_feminino' : p.body === 'body_feminino' ? 'body_atletico' : p.body }))
     }
   }
 
@@ -407,19 +411,20 @@ export function AvatarStore({ ctx, go }) {
   const stageZoom = isCustomTab && draft.mode === 'custom' && activeSubObj.zoom === 'head' ? 'head' : 'full'
 
   const items = useMemo(() => {
+    const matchGender = (it) => !it.gender || it.gender === 'u' || it.gender === genderFilter
     let list
     if (isCustomTab) {
-      list = MODULAR_ITEMS.filter((it) => it.sub === customSub)
+      list = MODULAR_ITEMS.filter((it) => it.sub === customSub && matchGender(it))
     } else if (tab === 'especial') {
-      list = KIT_AVATARS.filter((it) => it.special)
+      list = KIT_AVATARS.filter((it) => it.special && matchGender(it))
     } else {
-      list = KIT_AVATARS.filter((it) => it.category === tab)
+      list = KIT_AVATARS.filter((it) => it.category === tab && matchGender(it))
     }
     if (mode === 'wardrobe') {
       list = list.filter((it) => !it.price || ownedSet.has(it.id))
     }
     return isCustomTab ? list : sortCatalogItems(list, sortMode)
-  }, [isCustomTab, customSub, tab, mode, ownedSet, sortMode])
+  }, [isCustomTab, customSub, tab, mode, ownedSet, sortMode, genderFilter])
 
   const unownedItems = useMemo(() => {
     return equippedItemIds(draft)
@@ -493,10 +498,11 @@ export function AvatarStore({ ctx, go }) {
 
   function resetDefault() {
     if (isCustomTab) {
-      setDraft({ ...DEFAULT_AVATAR_CONFIG, mode: 'custom' })
+      setDraft({ ...DEFAULT_AVATAR_CONFIG,
+  defaultAvatarForGender, mode: 'custom' })
       flash('Peças do estúdio restauradas.')
     } else {
-      setDraft({ ...DEFAULT_AVATAR_CONFIG })
+      setDraft(defaultAvatarForGender(genderFilter))
       flash('Avatar padrão restaurado.')
     }
   }
@@ -533,6 +539,14 @@ export function AvatarStore({ ctx, go }) {
               ? `Loja de Avatares · ${KIT_AVATARS.length} Avatares 2.5D + Estúdio Modular`
               : `Meu Armário · ${ownedKitsCount} avatares + ${ownedModCount} peças`}
           </span>
+        </div>
+        <div className="ludi-gender-pill" role="group" aria-label="Gênero dos avatares">
+          <button type="button" className={genderFilter === 'm' ? 'active' : ''} onClick={() => setGenderFilter('m')}>
+            ♂ Masculino
+          </button>
+          <button type="button" className={genderFilter === 'f' ? 'active' : ''} onClick={() => setGenderFilter('f')}>
+            ♀ Feminino
+          </button>
         </div>
         <div className="ludi-balance-pill">
           <Coins size={16} color="#facc15" />
@@ -705,7 +719,7 @@ export function AvatarStore({ ctx, go }) {
                     onClick={() => {
                       setPaletteOpen(false)
                       setCustomSub(s.id)
-                      if (draft.mode !== 'custom') setDraft((p) => ({ ...p, mode: 'custom' }))
+                      if (draft.mode !== 'custom') setDraft((p) => ({ ...p, mode: 'custom', body: genderFilter === 'f' ? 'body_feminino' : p.body === 'body_feminino' ? 'body_atletico' : p.body }))
                     }}
                     title={s.label}
                   >

@@ -189,6 +189,15 @@ export function Account({ ctx, initial }) {
             autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
           />
         </label>
+        {mode === 'register' && (
+          <label>
+            Gênero do avatar
+            <select name="gender" defaultValue="m">
+              <option value="m">Masculino</option>
+              <option value="f">Feminino</option>
+            </select>
+          </label>
+        )}
         <p>
           {mode === 'register'
             ? 'Leve seus pontos e favoritos para outros aparelhos. Use uma senha exclusiva. Não há recuperação de senha nesta versão.'
