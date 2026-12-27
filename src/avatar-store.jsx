@@ -8,11 +8,8 @@ import {
   Shirt,
   Star,
   Crown,
-  Eye,
-  Scissors,
-  PawPrint,
+  Briefcase,
   Trophy,
-  User,
 } from 'lucide-react'
 import { api } from './ui'
 import {
@@ -21,10 +18,8 @@ import {
   DEFAULT_AVATAR_CONFIG,
   BG_OPTIONS,
   BG_BY_ID,
-  SKIN_TONES,
   normalizeAvatarConfig,
 } from './avatar-catalog.mjs'
-import { FullBodyAvatarSvg } from './avatar-renderer'
 import './avatar-store.css'
 
 const fmt = (num) => Number(num || 0).toLocaleString('pt-BR')
@@ -34,15 +29,14 @@ const TABS = [
   { id: 'destaques', label: 'Destaques', icon: Star, color: '#f59e0b' },
   { id: 'fantasias', label: 'Fantasias', icon: Sparkles, color: '#a855f7' },
   { id: 'times', label: 'Futebol', icon: Trophy, color: '#16a34a' },
-  { id: 'roupas', label: 'Roupas', icon: Shirt, color: '#2563eb' },
-  { id: 'cabelos', label: 'Cabelos', icon: Scissors, color: '#0ea5e9' },
-  { id: 'olhos', label: 'Olhos', icon: Eye, color: '#ec4899' },
-  { id: 'chapeus', label: 'Chapéus', icon: Crown, color: '#eab308' },
-  { id: 'pets', label: 'Pets', icon: PawPrint, color: '#f97316' },
+  { id: 'gala', label: 'Gala VIP', icon: Crown, color: '#eab308' },
+  { id: 'profissoes', label: 'Profissões', icon: Briefcase, color: '#0ea5e9' },
+  { id: 'urbano', label: 'Urbano & Brasil', icon: Shirt, color: '#ec4899' },
 ]
 
-export function CustomAvatarSvg({ config, className = '', mode = 'head' }) {
+export function CustomAvatarSvg({ config, className = '', mode = 'head', previewOnly }) {
   const cfg = normalizeAvatarConfig(config)
+  const item = AVATAR_BY_ID.get(previewOnly || cfg.avatarId) || AVATAR_CATALOG[0]
   const bg = BG_BY_ID.get(cfg.bg) || BG_OPTIONS[0]
   return (
     <span
@@ -50,12 +44,18 @@ export function CustomAvatarSvg({ config, className = '', mode = 'head' }) {
       style={{ background: `linear-gradient(155deg, ${bg.c1}, ${bg.c2})` }}
       aria-hidden="true"
     >
-      <FullBodyAvatarSvg config={cfg} mode={mode} />
+      <img
+        src={item.img}
+        alt=""
+        className={'jg-full-avatar-img ' + (mode === 'full' ? 'is-full' : 'is-head')}
+        loading={mode === 'full' ? 'lazy' : 'eager'}
+        decoding="async"
+      />
     </span>
   )
 }
 
-function ConfirmBuyDialog({ item, previewCfg, balance, busy, error, onCancel, onBuy, onShop }) {
+function ConfirmBuyDialog({ item, bg, balance, busy, error, onCancel, onBuy, onShop }) {
   const dialog = useRef(null)
   useEffect(() => {
     const el = dialog.current
@@ -74,7 +74,7 @@ function ConfirmBuyDialog({ item, previewCfg, balance, busy, error, onCancel, on
       }}
     >
       <div className="avstore-confirm-preview">
-        <CustomAvatarSvg config={previewCfg} mode="full" />
+        <CustomAvatarSvg config={{ avatarId: item.id, bg }} mode="full" />
       </div>
       <h3>{item.name}</h3>
       <p className="avstore-confirm-price">
@@ -82,11 +82,11 @@ function ConfirmBuyDialog({ item, previewCfg, balance, busy, error, onCancel, on
       </p>
       {remaining < 0 ? (
         <p>
-          Faltam <b>{fmt(-remaining)} fichas</b> para desbloquear este item.
+          Faltam <b>{fmt(-remaining)} fichas</b> para desbloquear este avatar.
         </p>
       ) : (
         <p>
-          O item será adicionado ao seu armário e equipado no seu avatar. Saldo restante: <b>{fmt(remaining)} fichas</b>.
+          O avatar será adicionado ao seu armário e equipado no seu perfil. Saldo restante: <b>{fmt(remaining)} fichas</b>.
         </p>
       )}
       {error && <p className="avstore-err">{error}</p>}
@@ -108,30 +108,13 @@ function ConfirmBuyDialog({ item, previewCfg, balance, busy, error, onCancel, on
   )
 }
 
-function applyItemToConfig(cfg, item) {
-  const next = { ...cfg }
-  if (item.slot === 'costume') {
-    next.costume = next.costume === item.id ? null : item.id
-  } else {
-    next[item.slot] = item.id
-    if (item.slot === 'outfit') next.costume = null
-  }
-  return next
-}
-
-function isItemActive(cfg, item) {
-  if (item.slot === 'costume') return cfg.costume === item.id
-  if (item.slot === 'outfit') return !cfg.costume && cfg.outfit === item.id
-  return cfg[item.slot] === item.id
-}
-
 export function AvatarStore({ ctx }) {
   const [config, setConfig] = useState(() => normalizeAvatarConfig(ctx.user?.avatarConfig))
   const [owned, setOwned] = useState(() => new Set(AVATAR_CATALOG.filter((i) => i.price === 0).map((i) => i.id)))
   const [balance, setBalance] = useState(() => Number(ctx.user?.chips || 0))
   const [tab, setTab] = useState('destaques')
-  const [filter, setFilter] = useState('all') // 'all' | 'owned' | 'free'
-  const [sort, setSort] = useState('default') // 'default' | 'asc' | 'desc'
+  const [filter, setFilter] = useState('all')
+  const [sort, setSort] = useState('default')
   const [search, setSearch] = useState('')
   const [saving, setSaving] = useState(false)
   const [buyItem, setBuyItem] = useState(null)
@@ -152,18 +135,6 @@ export function AvatarStore({ ctx }) {
     }
   }, [])
 
-  function resetLook() {
-    setConfig((prev) => ({
-      ...DEFAULT_AVATAR_CONFIG,
-      body: prev.body,
-      skin: prev.skin,
-      bg: prev.bg,
-      costume: null,
-      hat: 'hat_none',
-      pet: 'pet_none',
-    }))
-  }
-
   async function saveLook(targetCfg = config) {
     setSaving(true)
     try {
@@ -180,7 +151,7 @@ export function AvatarStore({ ctx }) {
 
   function handleSelectItem(item) {
     if (owned.has(item.id) || item.price === 0) {
-      const next = applyItemToConfig(config, item)
+      const next = { ...config, avatarId: item.id }
       setConfig(next)
       saveLook(next)
     } else {
@@ -196,7 +167,7 @@ export function AvatarStore({ ctx }) {
     try {
       const res = await api('avatars/buy', {
         itemId: buyItem.id,
-        config,
+        bg: config.bg,
         confirm: buyItem.price,
       })
       if (res.config) setConfig(normalizeAvatarConfig(res.config))
@@ -230,12 +201,14 @@ export function AvatarStore({ ctx }) {
     return 0
   })
 
+  const currentItem = AVATAR_BY_ID.get(config.avatarId) || AVATAR_CATALOG[0]
+
   return (
     <div className="avstore-v42">
       <div className="avstore-v42-head">
         <div>
-          <span className="avstore-v42-kicker">LOJA DE AVATARES DE CORPO INTEIRO • {AVATAR_CATALOG.length} ITENS</span>
-          <h2>Monte seu Avatar Jogaê</h2>
+          <span className="avstore-v42-kicker">COLEÇÃO PREMIUM DE CORPO INTEIRO • {AVATAR_CATALOG.length} AVATARES EXCLUSIVOS</span>
+          <h2>Loja de Avatares Jogaê</h2>
         </div>
         <div className="avstore-v42-balance">
           <Coins size={16} />
@@ -248,28 +221,17 @@ export function AvatarStore({ ctx }) {
       </div>
 
       <div className="avstore-v42-body">
-        {/* PAINEL ESQUERDO: CRACHÁ DE CORPO INTEIRO (ESTILO MODELO EM ANEXO) */}
         <div className="avstore-v42-stage">
           <div className="avstore-v42-stage-top">
-            <button type="button" className="avstore-v42-reset" onClick={resetLook} title="Tirar tudo">
-              <RotateCcw size={14} /> Tirar tudo
+            <span className="avstore-v42-current-name">{currentItem.name}</span>
+            <button
+              type="button"
+              className="avstore-v42-reset"
+              onClick={() => setConfig({ ...DEFAULT_AVATAR_CONFIG })}
+              title="Voltar ao padrão"
+            >
+              <RotateCcw size={13} /> Padrão
             </button>
-            <div className="avstore-v42-gender">
-              <button
-                type="button"
-                className={config.body === 'male' ? 'on' : ''}
-                onClick={() => setConfig((c) => ({ ...c, body: 'male' }))}
-              >
-                <User size={13} /> Masc
-              </button>
-              <button
-                type="button"
-                className={config.body === 'female' ? 'on' : ''}
-                onClick={() => setConfig((c) => ({ ...c, body: 'female' }))}
-              >
-                <User size={13} /> Fem
-              </button>
-            </div>
           </div>
 
           <div className="avstore-v42-card-hero">
@@ -280,30 +242,12 @@ export function AvatarStore({ ctx }) {
               disabled={saving}
               onClick={() => saveLook(config)}
             >
-              <Check size={17} /> {saving ? 'Salvando…' : 'SALVAR ROUPA'}
+              <Check size={17} /> {saving ? 'Salvando…' : 'SALVAR AVATAR'}
             </button>
           </div>
 
-          {/* Troca rápida de pele */}
           <div className="avstore-v42-swatches">
-            <small>Tom de pele</small>
-            <div className="avstore-v42-dots">
-              {SKIN_TONES.map((s) => (
-                <button
-                  type="button"
-                  key={s.id}
-                  className={config.skin === s.id ? 'on' : ''}
-                  style={{ background: s.color }}
-                  title={s.name}
-                  onClick={() => setConfig((c) => ({ ...c, skin: s.id }))}
-                />
-              ))}
-            </div>
-          </div>
-
-          {/* Troca rápida de fundo */}
-          <div className="avstore-v42-swatches">
-            <small>Cor do fundo</small>
+            <small>Cor do fundo do crachá</small>
             <div className="avstore-v42-dots">
               {BG_OPTIONS.map((b) => (
                 <button
@@ -312,14 +256,17 @@ export function AvatarStore({ ctx }) {
                   className={config.bg === b.id ? 'on' : ''}
                   style={{ background: `linear-gradient(135deg, ${b.c1}, ${b.c2})` }}
                   title={b.label}
-                  onClick={() => setConfig((c) => ({ ...c, bg: b.id }))}
+                  onClick={() => {
+                    const next = { ...config, bg: b.id }
+                    setConfig(next)
+                    saveLook(next)
+                  }}
                 />
               ))}
             </div>
           </div>
         </div>
 
-        {/* PAINEL DIREITO: ABAS COLORIDAS + GRADE VERTICAL DE CORPO INTEIRO */}
         <div className="avstore-v42-catalog">
           <div className="avstore-v42-tabs">
             {TABS.map((t) => {
@@ -349,7 +296,7 @@ export function AvatarStore({ ctx }) {
               <input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Buscar fantasia, time, cabelo, pet..."
+                placeholder="Buscar fantasia, time, profissão..."
               />
             </div>
             <div className="avstore-v42-filters">
@@ -378,8 +325,7 @@ export function AvatarStore({ ctx }) {
           <div className="avstore-v42-grid">
             {filtered.map((item) => {
               const isOwned = owned.has(item.id) || item.price === 0
-              const active = isItemActive(config, item)
-              const previewCfg = applyItemToConfig(config, item)
+              const active = config.avatarId === item.id
               return (
                 <button
                   type="button"
@@ -393,7 +339,7 @@ export function AvatarStore({ ctx }) {
                     </span>
                   )}
                   <div className="avstore-v42-thumb">
-                    <CustomAvatarSvg config={previewCfg} mode="full" />
+                    <CustomAvatarSvg config={{ avatarId: item.id, bg: config.bg }} mode="full" />
                   </div>
                   <div className="avstore-v42-name">{item.name}</div>
                   <div className={'avstore-v42-tag ' + (isOwned ? 'owned' : 'price')}>
@@ -409,7 +355,7 @@ export function AvatarStore({ ctx }) {
               )
             })}
             {filtered.length === 0 && (
-              <div className="avstore-v42-empty">Nenhum item encontrado com esse filtro.</div>
+              <div className="avstore-v42-empty">Nenhum avatar encontrado com esse filtro.</div>
             )}
           </div>
         </div>
@@ -418,7 +364,7 @@ export function AvatarStore({ ctx }) {
       {buyItem && (
         <ConfirmBuyDialog
           item={buyItem}
-          previewCfg={applyItemToConfig(config, buyItem)}
+          bg={config.bg}
           balance={balance}
           busy={saving}
           error={buyErr}

@@ -1,5 +1,5 @@
 /* ============================================================
-   JOGAÊ v4.2 — AVATARES DE CORPO INTEIRO & LOJA ESTILO CLUBE
+   JOGAÊ v4.3 — 54 AVATARES ILUSTRADOS DE CORPO INTEIRO HD
    ============================================================ */
 
 .custom-avatar-fullwrap {
@@ -12,14 +12,27 @@
   border-radius: inherit;
 }
 
-.jg-full-avatar-svg {
+.jg-full-avatar-img {
   width: 100%;
   height: 100%;
   display: block;
+  user-select: none;
+  pointer-events: none;
 }
 
-.jg-full-avatar-svg.is-full {
+/* Na loja e crachá: corpo inteiro dos pés à cabeça */
+.jg-full-avatar-img.is-full {
   object-fit: contain;
+  object-position: center bottom;
+  filter: drop-shadow(0 6px 10px rgba(15, 23, 42, 0.35));
+}
+
+/* Nos círculos de perfil, cabeçalho, mesas e ranking: close nítido no rosto */
+.jg-full-avatar-img.is-head {
+  object-fit: cover;
+  object-position: 50% 8%;
+  transform: scale(1.42);
+  transform-origin: 50% 10%;
 }
 
 /* Container da Loja */
@@ -77,15 +90,13 @@
   cursor: pointer;
 }
 
-/* Corpo 2 colunas */
 .avstore-v42-body {
   display: grid;
-  grid-template-columns: 265px minmax(0, 1fr);
+  grid-template-columns: 270px minmax(0, 1fr);
   gap: 16px;
   align-items: start;
 }
 
-/* Painel Esquerdo — Crachá de Corpo Inteiro */
 .avstore-v42-stage {
   background: rgba(255, 255, 255, 0.1);
   border: 1px solid rgba(255, 255, 255, 0.22);
@@ -102,41 +113,27 @@
   align-items: center;
   gap: 6px;
 }
+.avstore-v42-current-name {
+  font-size: 0.84rem;
+  font-weight: 800;
+  color: #fef08a;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .avstore-v42-reset {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   background: rgba(255, 255, 255, 0.16);
   color: #fff;
   border: 1px solid rgba(255, 255, 255, 0.28);
   border-radius: 999px;
-  padding: 5px 10px;
-  font-size: 0.74rem;
+  padding: 4px 9px;
+  font-size: 0.72rem;
   font-weight: 700;
   cursor: pointer;
-}
-.avstore-v42-gender {
-  display: inline-flex;
-  background: rgba(15, 23, 42, 0.4);
-  border-radius: 999px;
-  padding: 2px;
-}
-.avstore-v42-gender button {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  border: none;
-  background: transparent;
-  color: #cbd5e1;
-  border-radius: 999px;
-  padding: 4px 8px;
-  font-size: 0.72rem;
-  font-weight: 800;
-  cursor: pointer;
-}
-.avstore-v42-gender button.on {
-  background: #a855f7;
-  color: #fff;
+  flex-shrink: 0;
 }
 
 .avstore-v42-card-hero {
@@ -147,12 +144,12 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   box-shadow: 0 12px 26px rgba(15, 23, 42, 0.35);
 }
 .avstore-v42-hero-svg {
   width: 100%;
-  height: 295px;
+  height: 325px;
   border-radius: 12px;
 }
 .avstore-v42-save-btn {
@@ -186,11 +183,11 @@
 .avstore-v42-dots {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 7px;
 }
 .avstore-v42-dots button {
-  width: 24px;
-  height: 24px;
+  width: 26px;
+  height: 26px;
   border-radius: 50%;
   border: 2px solid rgba(255, 255, 255, 0.45);
   cursor: pointer;
@@ -202,7 +199,6 @@
   box-shadow: 0 0 0 2px rgba(253, 224, 71, 0.45);
 }
 
-/* Painel Direito — Abas Coloridas + Grade */
 .avstore-v42-catalog {
   background: rgba(255, 255, 255, 0.96);
   color: #0f172a;
@@ -224,7 +220,7 @@
   flex-direction: column;
   align-items: center;
   gap: 4px;
-  min-width: 68px;
+  min-width: 78px;
   border: 2px solid transparent;
   background: #f1f5f9;
   border-radius: 12px;
@@ -302,12 +298,11 @@
   font-weight: 700;
 }
 
-/* Grade de Cards Verticais de Corpo Inteiro */
 .avstore-v42-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
   gap: 10px;
-  max-height: 455px;
+  max-height: 465px;
   overflow-y: auto;
   padding-right: 4px;
 }
@@ -326,11 +321,11 @@
 }
 .avstore-v42-item:hover {
   transform: translateY(-2px);
-  box-shadow: 0 8px 18px rgba(76, 29, 149, 0.22);
+  box-shadow: 0 8px 18px rgba(76, 29, 149, 0.25);
 }
 .avstore-v42-item.active {
   border-color: #22c55e;
-  box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.35);
+  box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.4);
 }
 .avstore-v42-check {
   position: absolute;
@@ -348,11 +343,11 @@
 }
 .avstore-v42-thumb {
   width: 100%;
-  height: 175px;
+  height: 195px;
   padding: 6px 6px 2px;
 }
 .avstore-v42-name {
-  font-size: 0.74rem;
+  font-size: 0.76rem;
   font-weight: 800;
   color: #1e1b4b;
   padding: 2px 6px 5px;
@@ -384,7 +379,6 @@
   font-weight: 700;
 }
 
-/* Modal de Confirmação de Compra */
 .avstore-confirm-card {
   border: none;
   border-radius: 18px;
@@ -398,8 +392,8 @@
   background: rgba(15, 23, 42, 0.65);
 }
 .avstore-confirm-preview {
-  width: 150px;
-  height: 220px;
+  width: 165px;
+  height: 240px;
   margin: 0 auto 10px;
   border-radius: 14px;
   overflow: hidden;
@@ -428,6 +422,6 @@
     grid-template-columns: 1fr;
   }
   .avstore-v42-hero-svg {
-    height: 245px;
+    height: 265px;
   }
 }

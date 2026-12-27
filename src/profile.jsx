@@ -127,17 +127,14 @@ function AvailableAvatars({ config, onSelect }) {
   const wardrobe = useData('avatars')
   if (!wardrobe.data) return <Loading resource={wardrobe} />
   const items = AVATAR_CATALOG.filter(
-    (item) => (!item.price || wardrobe.data.owned.includes(item.id)) && ['costume', 'outfit'].includes(item.slot),
+    (item) => !item.price || wardrobe.data.owned.includes(item.id),
   )
   return (
     <div className="pf-faces" role="group" aria-label="Meus avatares de corpo inteiro">
       {items.map((item) => {
         const base = { ...DEFAULT_AVATAR_CONFIG, ...(config || wardrobe.data.config) }
-        const next =
-          item.slot === 'costume'
-            ? { ...base, costume: item.id }
-            : { ...base, outfit: item.id, costume: null }
-        const active = item.slot === 'costume' ? base.costume === item.id : !base.costume && base.outfit === item.id
+        const next = { ...base, avatarId: item.id }
+        const active = base.avatarId === item.id
         return (
           <button
             type="button"
