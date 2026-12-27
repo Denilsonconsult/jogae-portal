@@ -273,6 +273,26 @@ const ACCESSORY_ITEMS = [
 
 // 5) FANTASIAS COMPLETAS 2.5D EM ALTA DEFINIÇÃO (66 arquivos .webp em public/art/avatars-full/)
 const COSTUME_LIST = [
+  // Coleção Master Original Jogaê v5.2 (Lendas do Brasil, Cassino VIP, Cyber & Aventuras)
+  ['av_kit_imperador_poker', 'Imperador do Poker Neon', '/art/avatars-full/kit_imperador_poker.webp', 0, 'Jogaê VIP', true],
+  ['av_kit_dama_copas', 'Rainha de Copas Real', '/art/avatars-full/kit_dama_copas.webp', 690000, 'Jogaê VIP', true],
+  ['av_kit_mago_fichas', 'Mago das Fichas', '/art/avatars-full/kit_mago_fichas.webp', 0, 'Jogaê VIP', true],
+  ['av_kit_mestre_domino', 'Mestre do Tabuleiro', '/art/avatars-full/kit_mestre_domino.webp', 580000, 'Jogaê VIP', true],
+  ['av_kit_dj_estrela', 'DJ Estrela do Palco', '/art/avatars-full/kit_dj_estrela.webp', 540000, 'Palco', true],
+  ['av_kit_cyber_hacker', 'Cyber Hacker Neon', '/art/avatars-full/kit_cyber_hacker.webp', 620000, 'Futuro', true],
+  ['av_kit_carnaval', 'Rainha do Carnaval', '/art/avatars-full/kit_carnaval.webp', 0, 'Brasil', true],
+  ['av_kit_cangaceira', 'Cangaceira Guerreira', '/art/avatars-full/kit_cangaceira.webp', 460000, 'Brasil', true],
+  ['av_kit_capoeira', 'Mestre Capoeira', '/art/avatars-full/kit_capoeira.webp', 0, 'Brasil', true],
+  ['av_kit_amazonia', 'Guardiã da Amazônia', '/art/avatars-full/kit_amazonia.webp', 520000, 'Brasil', true],
+  ['av_kit_gaucho', 'Gaúcho Campeiro', '/art/avatars-full/kit_gaucho.webp', 440000, 'Brasil', false],
+  ['av_kit_baiana', 'Baiana de Luxo', '/art/avatars-full/kit_baiana.webp', 440000, 'Brasil', false],
+  ['av_kit_explorador_egito', 'Explorador das Pirâmides', '/art/avatars-full/kit_explorador_egito.webp', 510000, 'Egito', true],
+  ['av_kit_cavaleiro_ouro', 'Cavaleiro Templário Ouro', '/art/avatars-full/kit_cavaleiro_ouro.webp', 660000, 'Realeza', true],
+  ['av_kit_feiticeira_estelar', 'Feiticeira Estelar', '/art/avatars-full/kit_feiticeira_estelar.webp', 640000, 'Cósmico', true],
+  ['av_kit_surfista', 'Surfista Campeão', '/art/avatars-full/kit_surfista.webp', 390000, 'Brasil', false],
+  ['av_kit_piloto_f1', 'Piloto Campeão F1', '/art/avatars-full/kit_piloto_f1.webp', 590000, 'Corrida', false],
+  ['av_kit_chef_real', 'Chef Confeiteiro Real', '/art/avatars-full/kit_chef_real.webp', 420000, 'Gourmet', false],
+
   // Egito & Culturas do Mundo (NOVOS v5.0!)
   ['av_kit_farao', 'Fantasia de Faraó Egípcio', '/art/avatars-full/kit_farao.webp', 0, 'Egito', true],
   ['av_kit_cleopatra', 'Fantasia de Cleópatra', '/art/avatars-full/kit_cleopatra.webp', 490000, 'Egito', true],
@@ -386,7 +406,7 @@ export const MODULAR_SLOTS = [
 ]
 
 export const DEFAULT_AVATAR_CONFIG = {
-  costume: null,
+  costume: 'av_kit_imperador_poker',
   skin: 'skin_5',
   brows: 'brow_classic',
   eyes: 'eye_blue',

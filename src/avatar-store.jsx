@@ -316,6 +316,7 @@ export function AvatarStore({ ctx, go }) {
   function stripAll() {
     setDraft({
       ...DEFAULT_AVATAR_CONFIG,
+      costume: null,
       skin: draft.skin,
       eyes: draft.eyes,
       brows: draft.brows,
