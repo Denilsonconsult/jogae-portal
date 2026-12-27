@@ -130,6 +130,9 @@ export function setupAvatars({ app, db, get, all, run, limit, check }) {
     if (typeof incoming.bg === 'string' && ALLOWED_BGS.has(incoming.bg)) {
       next.bg = incoming.bg
     }
+    if (incoming.gender === 'f' || incoming.gender === 'm') {
+      next.gender = incoming.gender
+    }
 
     run(
       'INSERT INTO avatar_loadout (player, config) VALUES (?,?) ON CONFLICT(player) DO UPDATE SET config=excluded.config',
