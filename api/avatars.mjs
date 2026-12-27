@@ -42,7 +42,7 @@ export function setupAvatars({ app, db, get, all, run, limit, check }) {
   }
 
   function getBalance(playerId) {
-    const r = get('SELECT coalesce(sum(delta),0) AS bal FROM demo_ledger WHERE player=?', playerId)
+    const r = get('SELECT coalesce(sum(amount),0) AS bal FROM demo_ledger WHERE player=?', playerId)
     return Math.max(0, r?.bal || 0)
   }
 

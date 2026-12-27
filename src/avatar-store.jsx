@@ -25,156 +25,173 @@ import {
 import './avatar-store.css'
 
 const BG_MAP = new Map(BG_OPTIONS.map((b) => [b.id, [b.c1, b.c2]]))
+const FREE_SKINS = AVATAR_CATALOG.filter((i) => i.category === 'pele' && i.price === 0)
 
-function renderOutfit(item, skin) {
+// Calcula variações de luz e sombra realistas para qualquer cor de pele
+function shadeHex(hex, percent) {
+  const clean = (hex || '#d2996c').replace('#', '')
+  if (clean.length !== 6) return hex
+  const num = parseInt(clean, 16)
+  const r = Math.min(255, Math.max(0, ((num >> 16) & 255) + Math.round(2.55 * percent)))
+  const g = Math.min(255, Math.max(0, ((num >> 8) & 255) + Math.round(2.55 * percent)))
+  const b = Math.min(255, Math.max(0, (num & 255) + Math.round(2.55 * percent)))
+  return `#${((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1)}`
+}
+
+function renderOutfit(item) {
   const st = item?.style || 'camiseta'
   const c1 = item?.color || '#1d4ed8'
   const c2 = item?.color2 || '#93c5fd'
   const ac = item?.accent || '#facc15'
+  const cDark = shadeHex(c1, -18)
+  const cLight = shadeHex(c1, 14)
 
   if (st === 'regata') {
     return (
       <g>
-        <path d="M35 120 L39 88 L48 88 Q60 98 72 88 L81 88 L85 120 Z" fill={c1} />
-        <path d="M46 106 L74 106" stroke={c2} strokeWidth="2.8" strokeLinecap="round" />
+        <path d="M34 120 L38 89 L48 89 Q60 100 72 89 L82 89 L86 120 Z" fill={c1} stroke={cDark} strokeWidth="1.2" />
+        <path d="M46 107 L74 107" stroke={c2} strokeWidth="2.8" strokeLinecap="round" />
       </g>
     )
   }
   if (st === 'polo') {
     return (
       <g>
-        <path d="M24 120 C26 93, 40 86, 60 86 C80 86, 94 93, 96 120 Z" fill={c1} />
-        <polygon points="48,86 60,98 54,101 44,91" fill={c2} />
-        <polygon points="72,86 60,98 66,101 76,91" fill={c2} />
-        <line x1="60" y1="98" x2="60" y2="112" stroke={c2} strokeWidth="2.2" />
+        <path d="M21 120 C24 92, 39 85, 60 85 C81 85, 96 92, 99 120 Z" fill={c1} stroke={cDark} strokeWidth="1.2" />
+        <path d="M21 120 C24 92, 39 85, 60 85 L60 120 Z" fill={cLight} opacity="0.16" />
+        <polygon points="47,85 60,99 54,102 43,91" fill={c2} />
+        <polygon points="73,85 60,99 66,102 77,91" fill={c2} />
+        <line x1="60" y1="99" x2="60" y2="114" stroke={c2} strokeWidth="2.2" />
+        <circle cx="60" cy="104" r="1.4" fill={ac} />
+        <circle cx="60" cy="110" r="1.4" fill={ac} />
       </g>
     )
   }
   if (st === 'moletom') {
     return (
       <g>
-        <path d="M21 120 C24 90, 39 84, 60 84 C81 84, 96 90, 99 120 Z" fill={c1} />
-        <path d="M43 87 Q60 98 77 87" fill="none" stroke={c2} strokeWidth="4" strokeLinecap="round" />
-        <line x1="53" y1="93" x2="53" y2="110" stroke={c2} strokeWidth="2" />
-        <line x1="67" y1="93" x2="67" y2="110" stroke={c2} strokeWidth="2" />
+        <path d="M19 120 C22 89, 38 83, 60 83 C82 83, 98 89, 101 120 Z" fill={c1} stroke={cDark} strokeWidth="1.4" />
+        <path d="M42 87 Q60 99 78 87" fill="none" stroke={c2} strokeWidth="4.2" strokeLinecap="round" />
+        <line x1="52" y1="94" x2="52" y2="112" stroke={c2} strokeWidth="2.1" strokeLinecap="round" />
+        <line x1="68" y1="94" x2="68" y2="112" stroke={c2} strokeWidth="2.1" strokeLinecap="round" />
       </g>
     )
   }
   if (st === 'jaqueta') {
     return (
       <g>
-        <path d="M22 120 C25 91, 40 85, 60 85 C80 85, 95 91, 98 120 Z" fill={c1} />
-        <path d="M48 85 L60 116 L72 85 Z" fill={c2} />
-        <line x1="60" y1="86" x2="60" y2="120" stroke={ac} strokeWidth="2.4" />
+        <path d="M20 120 C23 90, 39 84, 60 84 C81 84, 97 90, 100 120 Z" fill={c1} stroke={cDark} strokeWidth="1.4" />
+        <path d="M47 84 L60 116 L73 84 Z" fill={c2} />
+        <line x1="60" y1="86" x2="60" y2="120" stroke={ac} strokeWidth="2.5" />
       </g>
     )
   }
   if (st === 'terno' || st === 'blazer') {
     return (
       <g>
-        <path d="M22 120 C25 91, 40 85, 60 85 C80 85, 95 91, 98 120 Z" fill={c1} />
-        <path d="M49 85 L60 113 L71 85 Z" fill={c2} />
-        {st === 'terno' && <path d="M57 89 L63 89 L62 113 L60 117 L58 113 Z" fill={ac} />}
+        <path d="M20 120 C23 90, 39 84, 60 84 C81 84, 97 90, 100 120 Z" fill={c1} stroke={cDark} strokeWidth="1.4" />
+        <path d="M48 84 L60 114 L72 84 Z" fill={c2} />
+        <polygon points="48,84 42,96 54,106" fill={cDark} opacity="0.65" />
+        <polygon points="72,84 78,96 66,106" fill={cDark} opacity="0.65" />
+        {st === 'terno' && <path d="M57 88 L63 88 L62 113 L60 117 L58 113 Z" fill={ac} />}
       </g>
     )
   }
   if (st === 'vestido') {
     return (
       <g>
-        <path d="M32 120 C34 95, 44 89, 60 89 C76 89, 86 95, 88 120 Z" fill={c1} />
-        <path d="M44 92 Q60 100 76 92" stroke={c2} strokeWidth="3.5" fill="none" />
-        <circle cx="60" cy="100" r="3" fill={ac} />
+        <path d="M30 120 C33 94, 44 88, 60 88 C76 88, 87 94, 90 120 Z" fill={c1} stroke={cDark} strokeWidth="1.2" />
+        <path d="M43 92 Q60 101 77 92" stroke={c2} strokeWidth="3.5" fill="none" />
+        <circle cx="60" cy="100" r="3.2" fill={ac} />
       </g>
     )
   }
   if (st === 'camisa_florida') {
     return (
       <g>
-        <path d="M24 120 C26 93, 40 86, 60 86 C80 86, 94 93, 96 120 Z" fill={c1} />
-        <circle cx="44" cy="102" r="4" fill={c2} />
-        <circle cx="74" cy="104" r="4" fill={ac} />
-        <circle cx="58" cy="112" r="3.5" fill="#ffffff" opacity="0.85" />
+        <path d="M21 120 C24 92, 39 85, 60 85 C81 85, 96 92, 99 120 Z" fill={c1} />
+        <circle cx="43" cy="103" r="4.2" fill={c2} />
+        <circle cx="75" cy="104" r="4.2" fill={ac} />
+        <circle cx="58" cy="113" r="3.6" fill="#ffffff" opacity="0.85" />
       </g>
     )
   }
-  // Times: listras verticais, horizontais, faixa peito, diagonal, camisa lisa
   if (st === 'vstripes') {
     return (
       <g>
-        <path d="M24 120 C26 93, 40 86, 60 86 C80 86, 94 93, 96 120 Z" fill={c1} />
-        <rect x="38" y="89" width="7" height="31" fill={c2} />
-        <rect x="56" y="86" width="8" height="34" fill={c2} />
-        <rect x="75" y="89" width="7" height="31" fill={c2} />
-        <circle cx="72" cy="101" r="4" fill={ac} stroke="#fff" strokeWidth="1" />
+        <path d="M21 120 C24 92, 39 85, 60 85 C81 85, 96 92, 99 120 Z" fill={c1} stroke={cDark} strokeWidth="1.2" />
+        <rect x="37" y="88" width="7" height="32" fill={c2} />
+        <rect x="56" y="85" width="8" height="35" fill={c2} />
+        <rect x="76" y="88" width="7" height="32" fill={c2} />
+        <circle cx="73" cy="101" r="4.2" fill={ac} stroke="#fff" strokeWidth="1.1" />
       </g>
     )
   }
   if (st === 'hstripes') {
     return (
       <g>
-        <path d="M24 120 C26 93, 40 86, 60 86 C80 86, 94 93, 96 120 Z" fill={c1} />
-        <rect x="28" y="96" width="64" height="6" fill={c2} />
-        <rect x="25" y="109" width="70" height="6" fill={c2} />
-        <circle cx="72" cy="100" r="4" fill={ac} stroke="#fff" strokeWidth="1" />
+        <path d="M21 120 C24 92, 39 85, 60 85 C81 85, 96 92, 99 120 Z" fill={c1} stroke={cDark} strokeWidth="1.2" />
+        <rect x="26" y="96" width="68" height="6" fill={c2} />
+        <rect x="23" y="109" width="74" height="6" fill={c2} />
+        <circle cx="73" cy="100" r="4.2" fill={ac} stroke="#fff" strokeWidth="1.1" />
       </g>
     )
   }
   if (st === 'chest_band') {
     return (
       <g>
-        <path d="M24 120 C26 93, 40 86, 60 86 C80 86, 94 93, 96 120 Z" fill={c1} />
-        <rect x="27" y="98" width="66" height="8" fill={c2} />
-        <rect x="26" y="106" width="68" height="4" fill={ac} />
-        <circle cx="60" cy="102" r="4" fill="#fff" stroke={c2} strokeWidth="1.2" />
+        <path d="M21 120 C24 92, 39 85, 60 85 C81 85, 96 92, 99 120 Z" fill={c1} stroke={cDark} strokeWidth="1.2" />
+        <rect x="25" y="98" width="70" height="8" fill={c2} />
+        <rect x="24" y="106" width="72" height="4" fill={ac} />
+        <circle cx="60" cy="102" r="4.2" fill="#fff" stroke={c2} strokeWidth="1.3" />
       </g>
     )
   }
   if (st === 'sash') {
     return (
       <g>
-        <path d="M24 120 C26 93, 40 86, 60 86 C80 86, 94 93, 96 120 Z" fill={c1} />
-        <path d="M36 88 L82 120 L70 120 L28 94 Z" fill={c2} />
-        <circle cx="72" cy="100" r="4" fill={ac} />
+        <path d="M21 120 C24 92, 39 85, 60 85 C81 85, 96 92, 99 120 Z" fill={c1} stroke={cDark} strokeWidth="1.2" />
+        <path d="M35 88 L83 120 L70 120 L27 94 Z" fill={c2} />
+        <circle cx="73" cy="100" r="4.2" fill={ac} />
       </g>
     )
   }
   if (st === 'jersey') {
     return (
       <g>
-        <path d="M24 120 C26 93, 40 86, 60 86 C80 86, 94 93, 96 120 Z" fill={c1} />
-        <path d="M48 86 Q60 95 72 86" fill="none" stroke={c2} strokeWidth="4" />
-        <circle cx="72" cy="101" r="4.2" fill={c2} stroke={ac} strokeWidth="1.2" />
+        <path d="M21 120 C24 92, 39 85, 60 85 C81 85, 96 92, 99 120 Z" fill={c1} stroke={cDark} strokeWidth="1.2" />
+        <path d="M47 85 Q60 96 73 85" fill="none" stroke={c2} strokeWidth="4" />
+        <circle cx="73" cy="101" r="4.4" fill={c2} stroke={ac} strokeWidth="1.3" />
       </g>
     )
   }
-  // Profissões
   if (st === 'labcoat') {
     return (
       <g>
-        <path d="M22 120 C25 91, 40 85, 60 85 C80 85, 95 91, 98 120 Z" fill={c1} stroke="#cbd5e1" strokeWidth="1.5" />
-        <path d="M49 85 L60 112 L71 85 Z" fill={c2} />
-        <path d="M44 88 C44 103, 76 103, 76 88" fill="none" stroke="#334155" strokeWidth="2.4" />
-        <circle cx="76" cy="102" r="3.2" fill={ac} />
+        <path d="M20 120 C23 90, 39 84, 60 84 C81 84, 97 90, 100 120 Z" fill={c1} stroke="#cbd5e1" strokeWidth="1.5" />
+        <path d="M48 84 L60 113 L72 84 Z" fill={c2} />
+        <path d="M44 88 C44 104, 76 104, 76 88" fill="none" stroke="#334155" strokeWidth="2.5" />
+        <circle cx="76" cy="103" r="3.4" fill={ac} />
       </g>
     )
   }
   if (st === 'scrubs' || st === 'overalls' || st === 'racing') {
     return (
       <g>
-        <path d="M23 120 C25 92, 40 86, 60 86 C80 86, 95 92, 97 120 Z" fill={c1} />
-        <path d="M48 86 L60 98 L72 86" fill="none" stroke={c2} strokeWidth="3.5" />
+        <path d="M21 120 C24 91, 39 85, 60 85 C81 85, 96 91, 99 120 Z" fill={c1} stroke={cDark} strokeWidth="1.2" />
+        <path d="M47 85 L60 98 L73 85" fill="none" stroke={c2} strokeWidth="3.5" />
         <rect x="66" y="102" width="12" height="8" rx="2" fill={c2} />
-        <circle cx="48" cy="105" r="3" fill={ac} />
+        <circle cx="47" cy="105" r="3" fill={ac} />
       </g>
     )
   }
   if (st === 'uniform' || st === 'pilot' || st === 'firefighter') {
     return (
       <g>
-        <path d="M22 120 C25 91, 40 85, 60 85 C80 85, 95 91, 98 120 Z" fill={c1} />
-        <rect x="28" y="88" width="12" height="4" rx="1" fill={c2} />
-        <rect x="80" y="88" width="12" height="4" rx="1" fill={c2} />
-        {st === 'firefighter' && <rect x="26" y="105" width="68" height="6" fill={c2} />}
+        <path d="M20 120 C23 90, 39 84, 60 84 C81 84, 97 90, 100 120 Z" fill={c1} stroke={cDark} strokeWidth="1.3" />
+        <rect x="27" y="88" width="12" height="4" rx="1" fill={c2} />
+        <rect x="81" y="88" width="12" height="4" rx="1" fill={c2} />
+        {st === 'firefighter' && <rect x="24" y="105" width="72" height="6" fill={c2} />}
         <polygon points="73,97 75,101 79,101 76,104 77,108 73,106 69,108 70,104 67,101 71,101" fill={c2} />
       </g>
     )
@@ -182,8 +199,8 @@ function renderOutfit(item, skin) {
   if (st === 'chef' || st === 'apron' || st === 'vest' || st === 'toga' || st === 'plaid') {
     return (
       <g>
-        <path d="M22 120 C25 91, 40 85, 60 85 C80 85, 95 91, 98 120 Z" fill={c1} />
-        <rect x="44" y="90" width="32" height="30" rx="3" fill={c2} opacity="0.88" />
+        <path d="M20 120 C23 90, 39 84, 60 84 C81 84, 97 90, 100 120 Z" fill={c1} stroke={cDark} strokeWidth="1.3" />
+        <rect x="44" y="90" width="32" height="30" rx="3" fill={c2} opacity="0.9" />
         <circle cx="54" cy="98" r="2" fill={ac} />
         <circle cx="66" cy="98" r="2" fill={ac} />
         <circle cx="54" cy="108" r="2" fill={ac} />
@@ -191,11 +208,11 @@ function renderOutfit(item, skin) {
       </g>
     )
   }
-  // Camiseta padrão
   return (
     <g>
-      <path d="M24 120 C26 93, 40 86, 60 86 C80 86, 94 93, 96 120 Z" fill={c1} />
-      <path d="M48 86 Q60 95 72 86" fill="none" stroke={c2} strokeWidth="3.2" />
+      <path d="M21 120 C24 92, 39 85, 60 85 C81 85, 96 92, 99 120 Z" fill={c1} stroke={cDark} strokeWidth="1.2" />
+      <path d="M21 120 C24 92, 39 85, 60 85 L60 120 Z" fill={cLight} opacity="0.16" />
+      <path d="M47 85 Q60 96 73 85" fill="none" stroke={c2} strokeWidth="3.4" />
     </g>
   )
 }
@@ -204,24 +221,25 @@ function renderKitTorso(kit) {
   const c1 = kit.color || '#dc2626'
   const c2 = kit.color2 || '#ffffff'
   const ac = kit.accent || '#facc15'
+  const cDark = shadeHex(c1, -18)
   const st = kit.style
 
   if (st === 'santa' || st === 'santa_lady') {
     return (
       <g>
-        <path d="M22 120 C25 91, 40 85, 60 85 C80 85, 95 91, 98 120 Z" fill={c1} />
-        <rect x="55" y="85" width="10" height="35" fill={c2} />
-        <rect x="26" y="106" width="68" height="7" fill="#1e293b" />
+        <path d="M20 120 C23 90, 39 84, 60 84 C81 84, 97 90, 100 120 Z" fill={c1} stroke={cDark} strokeWidth="1.3" />
+        <rect x="55" y="84" width="10" height="36" fill={c2} />
+        <rect x="24" y="106" width="72" height="7" fill="#1e293b" />
         <rect x="53" y="104" width="14" height="11" rx="2" fill={ac} stroke="#92400e" strokeWidth="1.4" />
-        <path d="M36 88 Q60 96 84 88" stroke={c2} strokeWidth="6" fill="none" strokeLinecap="round" />
+        <path d="M35 88 Q60 97 85 88" stroke={c2} strokeWidth="6.5" fill="none" strokeLinecap="round" />
       </g>
     )
   }
   if (st === 'vampire' || st === 'witch' || st === 'wizard' || st === 'superhero') {
     return (
       <g>
-        <path d="M16 120 L33 74 L60 90 L87 74 L104 120 Z" fill={c2} />
-        <path d="M24 120 C28 92, 42 86, 60 86 C78 86, 92 92, 96 120 Z" fill={c1} />
+        <path d="M15 120 L32 73 L60 90 L88 73 L105 120 Z" fill={c2} />
+        <path d="M22 120 C26 91, 41 85, 60 85 C79 85, 94 91, 98 120 Z" fill={c1} stroke={cDark} strokeWidth="1.3" />
         <polygon points="60,96 63,102 70,102 64,106 66,112 60,108 54,112 56,106 50,102 57,102" fill={ac} />
       </g>
     )
@@ -229,9 +247,9 @@ function renderKitTorso(kit) {
   if (st === 'pirate' || st === 'captain' || st === 'gala' || st === 'mafia') {
     return (
       <g>
-        <path d="M22 120 C25 91, 40 85, 60 85 C80 85, 95 91, 98 120 Z" fill={c1} />
-        <path d="M48 86 L60 112 L72 86 Z" fill={c2} />
-        <line x1="34" y1="95" x2="86" y2="112" stroke={ac} strokeWidth="4.5" />
+        <path d="M20 120 C23 90, 39 84, 60 84 C81 84, 97 90, 100 120 Z" fill={c1} stroke={cDark} strokeWidth="1.3" />
+        <path d="M47 85 L60 113 L73 85 Z" fill={c2} />
+        <line x1="33" y1="95" x2="87" y2="112" stroke={ac} strokeWidth="4.5" />
         <circle cx="44" cy="103" r="2.2" fill={ac} />
         <circle cx="76" cy="103" r="2.2" fill={ac} />
       </g>
@@ -239,8 +257,8 @@ function renderKitTorso(kit) {
   }
   return (
     <g>
-      <path d="M20 120 C24 90, 40 84, 60 84 C80 84, 96 90, 100 120 Z" fill={c1} />
-      <path d="M28 92 Q60 101 92 92" stroke={c2} strokeWidth="6" fill="none" />
+      <path d="M19 120 C23 89, 39 83, 60 83 C81 83, 97 89, 101 120 Z" fill={c1} stroke={cDark} strokeWidth="1.3" />
+      <path d="M27 92 Q60 101 93 92" stroke={c2} strokeWidth="6" fill="none" />
       <rect x="54" y="88" width="12" height="32" fill={ac} />
       <circle cx="60" cy="104" r="4" fill={c2} />
     </g>
@@ -256,68 +274,68 @@ function renderKitHead(kit) {
   if (st === 'santa') {
     return (
       <g>
-        <path d="M36 58 C34 78, 46 88, 60 88 C74 88, 86 78, 84 58 C78 65, 72 67, 60 67 C48 67, 42 65, 36 58 Z" fill="#ffffff" />
-        <path d="M47 62 Q60 58 73 62" stroke="#e2e8f0" strokeWidth="4" fill="none" strokeLinecap="round" />
-        <path d="M53 66 Q60 70 67 66" stroke="#991b1b" strokeWidth="2.2" fill="none" strokeLinecap="round" />
-        <path d="M33 42 C36 18, 72 12, 88 38 Z" fill={c1} />
-        <rect x="31" y="36" width="58" height="10" rx="5" fill={c2} />
-        <circle cx="90" cy="36" r="6" fill={c2} />
+        <path d="M35 58 C33 79, 46 90, 60 90 C74 90, 87 79, 85 58 C78 66, 72 68, 60 68 C48 68, 42 66, 35 58 Z" fill="#f8fafc" stroke="#e2e8f0" strokeWidth="1" />
+        <path d="M47 63 Q60 59 73 63" stroke="#e2e8f0" strokeWidth="4" fill="none" strokeLinecap="round" />
+        <path d="M53 67 Q60 71 67 67" stroke="#991b1b" strokeWidth="2.2" fill="none" strokeLinecap="round" />
+        <path d="M32 41 C35 16, 73 10, 89 37 Z" fill={c1} />
+        <rect x="30" y="34" width="60" height="10" rx="5" fill={c2} />
+        <circle cx="91" cy="35" r="6" fill={c2} />
       </g>
     )
   }
   if (st === 'santa_lady' || st === 'elf') {
     return (
       <g>
-        <path d="M33 42 C36 18, 72 12, 88 38 Z" fill={c1} />
-        <rect x="31" y="36" width="58" height="9" rx="4.5" fill={c2} />
-        <circle cx="90" cy="36" r="5.5" fill={ac} />
+        <path d="M32 41 C35 16, 73 10, 89 37 Z" fill={c1} />
+        <rect x="30" y="34" width="60" height="9" rx="4.5" fill={c2} />
+        <circle cx="91" cy="35" r="5.5" fill={ac} />
       </g>
     )
   }
   if (st === 'pirate') {
     return (
       <g>
-        <line x1="36" y1="45" x2="84" y2="54" stroke="#0f172a" strokeWidth="2.4" />
-        <circle cx="50" cy="51" r="6" fill="#0f172a" />
-        <path d="M24 38 C32 16, 88 16, 96 38 Q60 44 24 38 Z" fill={c1} />
-        <path d="M26 38 Q60 44 94 38" stroke={ac} strokeWidth="2.5" fill="none" />
-        <circle cx="60" cy="28" r="4.5" fill="#f8fafc" />
+        <line x1="35" y1="44" x2="85" y2="54" stroke="#0f172a" strokeWidth="2.4" />
+        <circle cx="49" cy="51" r="6.5" fill="#0f172a" />
+        <path d="M23 37 C31 15, 89 15, 97 37 Q60 44 23 37 Z" fill={c1} />
+        <path d="M25 37 Q60 44 95 37" stroke={ac} strokeWidth="2.5" fill="none" />
+        <circle cx="60" cy="27" r="4.5" fill="#f8fafc" />
       </g>
     )
   }
   if (st === 'captain') {
     return (
       <g>
-        <path d="M30 37 C34 18, 86 18, 90 37 Z" fill="#f8fafc" stroke="#cbd5e1" strokeWidth="1.5" />
-        <rect x="32" y="34" width="56" height="6" rx="2" fill="#1e3a8a" />
-        <circle cx="60" cy="28" r="4.5" fill="#facc15" />
+        <path d="M29 36 C33 17, 87 17, 91 36 Z" fill="#f8fafc" stroke="#cbd5e1" strokeWidth="1.5" />
+        <rect x="31" y="33" width="58" height="6" rx="2" fill="#1e3a8a" />
+        <circle cx="60" cy="26" r="4.5" fill="#facc15" />
       </g>
     )
   }
   if (st === 'astronaut' || st === 'robot' || st === 'racer_kit') {
     return (
       <g>
-        <circle cx="60" cy="52" r="32" fill="#e0f2fe" fillOpacity="0.28" stroke={c1} strokeWidth="4" />
-        <path d="M38 38 Q48 26 62 28" stroke="#ffffff" strokeWidth="3.2" fill="none" strokeLinecap="round" opacity="0.7" />
+        <circle cx="60" cy="52" r="32" fill="#e0f2fe" fillOpacity="0.26" stroke={c1} strokeWidth="4" />
+        <path d="M38 38 Q48 26 62 28" stroke="#ffffff" strokeWidth="3.2" fill="none" strokeLinecap="round" opacity="0.72" />
       </g>
     )
   }
   if (st === 'king' || st === 'queen' || st === 'party') {
     return (
       <g>
-        <path d="M35 37 L40 16 L51 28 L60 12 L69 28 L80 16 L85 37 Z" fill={c2} stroke="#b45309" strokeWidth="1.8" />
-        <circle cx="60" cy="27" r="3.2" fill={ac} />
-        <circle cx="46" cy="30" r="2.2" fill="#2563eb" />
-        <circle cx="74" cy="30" r="2.2" fill="#16a34a" />
+        <path d="M35 36 L40 15 L51 27 L60 11 L69 27 L80 15 L85 36 Z" fill={c2} stroke="#b45309" strokeWidth="1.8" />
+        <circle cx="60" cy="26" r="3.2" fill={ac} />
+        <circle cx="46" cy="29" r="2.2" fill="#2563eb" />
+        <circle cx="74" cy="29" r="2.2" fill="#16a34a" />
       </g>
     )
   }
   if (st === 'witch' || st === 'wizard') {
     return (
       <g>
-        <ellipse cx="60" cy="37" rx="34" ry="7" fill={c1} />
-        <polygon points="40,36 60,6 80,36" fill={c1} />
-        <rect x="44" y="30" width="32" height="5" fill={ac} />
+        <ellipse cx="60" cy="36" rx="34" ry="7" fill={c1} />
+        <polygon points="40,35 60,5 80,35" fill={c1} />
+        <rect x="44" y="29" width="32" height="5" fill={ac} />
       </g>
     )
   }
@@ -334,38 +352,38 @@ function renderKitHead(kit) {
   if (st === 'junina' || st === 'junina_queen' || st === 'cowboy_kit' || st === 'cangaco_kit') {
     return (
       <g>
-        <ellipse cx="60" cy="36" rx="35" ry="7.5" fill={ac} />
-        <path d="M38 35 C40 18, 80 18, 82 35 Z" fill={c1} />
-        <rect x="40" y="30" width="40" height="4.5" fill={c2} />
+        <ellipse cx="60" cy="35" rx="35" ry="7.5" fill={ac} />
+        <path d="M38 34 C40 17, 80 17, 82 34 Z" fill={c1} />
+        <rect x="40" y="29" width="40" height="4.5" fill={c2} />
       </g>
     )
   }
   if (st === 'carnival' || st === 'jester') {
     return (
       <g>
-        <path d="M38 35 Q45 8 54 28" stroke={c1} strokeWidth="7" fill="none" strokeLinecap="round" />
-        <path d="M60 32 Q60 6 60 26" stroke={c2} strokeWidth="7" fill="none" strokeLinecap="round" />
-        <path d="M82 35 Q75 8 66 28" stroke={ac} strokeWidth="7" fill="none" strokeLinecap="round" />
-        <rect x="35" y="32" width="50" height="6" rx="3" fill={ac} />
+        <path d="M38 34 Q45 7 54 27" stroke={c1} strokeWidth="7" fill="none" strokeLinecap="round" />
+        <path d="M60 31 Q60 5 60 25" stroke={c2} strokeWidth="7" fill="none" strokeLinecap="round" />
+        <path d="M82 34 Q75 7 66 27" stroke={ac} strokeWidth="7" fill="none" strokeLinecap="round" />
+        <rect x="35" y="31" width="50" height="6" rx="3" fill={ac} />
       </g>
     )
   }
   if (st === 'vampire') {
     return (
       <g fill="#ffffff">
-        <polygon points="54,66 56,71 58,66" />
-        <polygon points="62,66 64,71 66,66" />
+        <polygon points="54,67 56,72 58,67" />
+        <polygon points="62,67 64,72 66,67" />
       </g>
     )
   }
   if (st === 'angel') {
-    return <ellipse cx="60" cy="18" rx="19" ry="5" fill="none" stroke="#facc15" strokeWidth="3.5" />
+    return <ellipse cx="60" cy="17" rx="19" ry="5" fill="none" stroke="#facc15" strokeWidth="3.5" />
   }
   if (st === 'devil') {
     return (
       <g fill="#dc2626">
-        <polygon points="40,36 33,18 48,30" />
-        <polygon points="80,36 87,18 72,30" />
+        <polygon points="40,35 33,17 48,29" />
+        <polygon points="80,35 87,17 72,29" />
       </g>
     )
   }
@@ -380,8 +398,8 @@ function renderKitHead(kit) {
   if (st === 'patriot') {
     return (
       <g>
-        <rect x="35" y="34" width="50" height="7" rx="3" fill="#16a34a" />
-        <polygon points="60,34.5 67,37.5 60,40.5 53,37.5" fill="#facc15" />
+        <rect x="35" y="33" width="50" height="7" rx="3" fill="#16a34a" />
+        <polygon points="60,33.5 67,36.5 60,39.5 53,36.5" fill="#facc15" />
       </g>
     )
   }
@@ -391,7 +409,7 @@ function renderKitHead(kit) {
 function renderHairBack(item) {
   if (!item || item.style === 'none') return null
   const c1 = item.color || '#1c1917'
-  const c2 = item.color2 || c1
+  const c2 = item.color2 || shadeHex(c1, 16)
   const ac = item.accent || c1
   if (item.style === 'blackpower' || item.style === 'cacheado') {
     return (
@@ -399,6 +417,7 @@ function renderHairBack(item) {
         <circle cx="60" cy="43" r="32" fill={c1} />
         <circle cx="38" cy="46" r="14" fill={c1} />
         <circle cx="82" cy="46" r="14" fill={c1} />
+        <path d="M40 24 Q60 15 80 24" stroke={c2} strokeWidth="3" fill="none" opacity="0.4" strokeLinecap="round" />
       </g>
     )
   }
@@ -416,20 +435,25 @@ function renderHairBack(item) {
   if (item.style === 'longo' || item.style === 'trancas') {
     return (
       <g>
-        <rect x="31" y="34" width="58" height="54" rx="22" fill={c1} />
+        <rect x="30" y="33" width="60" height="56" rx="23" fill={c1} />
         {item.style === 'trancas' && (
-          <g stroke={c2} strokeWidth="2" opacity="0.55">
-            <line x1="36" y1="54" x2="36" y2="85" />
-            <line x1="42" y1="58" x2="42" y2="86" />
-            <line x1="78" y1="58" x2="78" y2="86" />
-            <line x1="84" y1="54" x2="84" y2="85" />
+          <g stroke={c2} strokeWidth="2.2" opacity="0.55">
+            <line x1="36" y1="54" x2="36" y2="86" />
+            <line x1="42" y1="58" x2="42" y2="87" />
+            <line x1="78" y1="58" x2="78" y2="87" />
+            <line x1="84" y1="54" x2="84" y2="86" />
           </g>
         )}
       </g>
     )
   }
   if (item.style === 'coque') {
-    return <circle cx="60" cy="18" r="13" fill={c1} />
+    return (
+      <g>
+        <circle cx="60" cy="18" r="13" fill={c1} />
+        <path d="M53 13 Q60 9 67 13" stroke={c2} strokeWidth="2.5" fill="none" opacity="0.45" strokeLinecap="round" />
+      </g>
+    )
   }
   return null
 }
@@ -437,100 +461,154 @@ function renderHairBack(item) {
 function renderHairFront(item) {
   if (!item || item.style === 'none') return null
   const c1 = item.color || '#1c1917'
-  const c2 = item.color2 || c1
+  const c2 = item.color2 || shadeHex(c1, 20)
   switch (item.style) {
     case 'curto':
     case 'degrade':
-      return <path d="M35 46 C35 25, 85 25, 85 46 C77 35, 43 35, 35 46 Z" fill={c1} />
+      return (
+        <g>
+          <path d="M34 46 C34 23, 86 23, 86 46 C77 34, 43 34, 34 46 Z" fill={c1} />
+          <path d="M44 30 Q60 24 76 30" stroke={c2} strokeWidth="2.6" fill="none" opacity="0.38" strokeLinecap="round" />
+        </g>
+      )
     case 'ondulado':
     case 'longo':
     case 'coque':
     case 'trancas':
-      return <path d="M33 50 C31 24, 89 24, 87 50 C81 36, 68 35, 60 39 C52 35, 39 36, 33 50 Z" fill={c1} />
+      return (
+        <g>
+          <path d="M32 50 C30 22, 90 22, 88 50 C81 36, 68 35, 60 39 C52 35, 39 36, 32 50 Z" fill={c1} />
+          <path d="M42 30 Q58 24 75 30" stroke={c2} strokeWidth="2.6" fill="none" opacity="0.38" strokeLinecap="round" />
+        </g>
+      )
     case 'topete':
-      return <path d="M34 45 C34 21, 64 14, 86 29 C88 38, 86 45, 84 46 C75 34, 48 34, 34 45 Z" fill={c1} stroke={c2} strokeWidth="1" />
+      return (
+        <g>
+          <path d="M33 45 C33 20, 64 13, 87 28 C89 37, 87 45, 84 46 C75 34, 48 34, 33 45 Z" fill={c1} />
+          <path d="M45 26 Q64 20 79 27" stroke={c2} strokeWidth="2.8" fill="none" opacity="0.45" strokeLinecap="round" />
+        </g>
+      )
     case 'moicano':
-      return <path d="M51 36 C49 11, 71 11, 69 36 Z" fill={c1} stroke={c2} strokeWidth="2" />
+      return <path d="M50 36 C48 10, 72 10, 70 36 Z" fill={c1} stroke={c2} strokeWidth="2" />
     case 'franja':
-      return <path d="M34 48 C34 23, 86 23, 86 48 L76 42 L68 46 L60 40 L52 46 L44 42 Z" fill={c1} />
+      return (
+        <g>
+          <path d="M33 48 C33 22, 87 22, 87 48 L76 42 L68 46 L60 40 L52 46 L44 42 Z" fill={c1} />
+          <path d="M43 30 Q60 25 77 30" stroke={c2} strokeWidth="2.4" fill="none" opacity="0.38" strokeLinecap="round" />
+        </g>
+      )
     default:
       return null
   }
 }
 
+// Olhos realistas com esclera, íris colorida, pupila, pálpebra e duplo brilho
 function renderEyes(item) {
-  const c = item?.color || '#3b2314'
+  const iris = item?.color || '#3b2314'
+  const irisLight = shadeHex(iris, 24)
   const st = item?.style || 'normal'
+
   if (st === 'piscada') {
     return (
       <g>
-        <circle cx="50" cy="51" r="3.6" fill={c} />
-        <circle cx="51.2" cy="49.7" r="1.2" fill="#ffffff" />
-        <path d="M65 51 Q70 47 75 51" stroke="#1e293b" strokeWidth="2.6" fill="none" strokeLinecap="round" />
+        <ellipse cx="49" cy="51.5" rx="6" ry="4.5" fill="#ffffff" />
+        <circle cx="49.3" cy="51.5" r="3.4" fill={iris} />
+        <circle cx="49.3" cy="51.5" r="1.7" fill="#0f172a" />
+        <circle cx="50.7" cy="50.1" r="1.1" fill="#ffffff" />
+        <path d="M43 49.5 Q49 46.2 55 49.5" stroke="#1e293b" strokeWidth="1.8" fill="none" strokeLinecap="round" />
+        <path d="M65 51.5 Q71 47.5 76.5 51.5" stroke="#1e293b" strokeWidth="2.4" fill="none" strokeLinecap="round" />
       </g>
     )
   }
   if (st === 'estrela') {
     return (
-      <g fill={c}>
-        <polygon points="50,46 51.5,49.5 55,49.5 52.2,51.8 53.2,55 50,53 46.8,55 47.8,51.8 45,49.5 48.5,49.5" />
-        <polygon points="70,46 71.5,49.5 75,49.5 72.2,51.8 73.2,55 70,53 66.8,55 67.8,51.8 65,49.5 68.5,49.5" />
+      <g>
+        <ellipse cx="49" cy="51.5" rx="6" ry="4.6" fill="#ffffff" />
+        <ellipse cx="71" cy="51.5" rx="6" ry="4.6" fill="#ffffff" />
+        <g fill={iris}>
+          <polygon points="49,47 50.5,50 53.8,50 51.2,52.2 52.1,55.2 49,53.3 45.9,55.2 46.8,52.2 44.2,50 47.5,50" />
+          <polygon points="71,47 72.5,50 75.8,50 73.2,52.2 74.1,55.2 71,53.3 67.9,55.2 68.8,52.2 66.2,50 69.5,50" />
+        </g>
       </g>
     )
   }
-  const r = st === 'grande' ? 4.4 : 3.5
+
+  const ry = st === 'grande' ? 5.2 : 4.4
+  const rIris = st === 'grande' ? 3.8 : 3.2
   return (
     <g>
-      <circle cx="50" cy="51" r={r} fill={c} />
-      <circle cx="70" cy="51" r={r} fill={c} />
-      <circle cx="51.3" cy="49.6" r="1.4" fill="#ffffff" />
-      <circle cx="71.3" cy="49.6" r="1.4" fill="#ffffff" />
+      {/* Olho Esquerdo */}
+      <ellipse cx="49" cy="51.5" rx="6" ry={ry} fill="#ffffff" />
+      <circle cx="49.3" cy="51.6" r={rIris} fill={iris} />
+      <circle cx="49.3" cy="52.4" r={rIris * 0.65} fill={irisLight} opacity="0.45" />
+      <circle cx="49.3" cy="51.6" r={rIris * 0.48} fill="#0f172a" />
+      <circle cx="50.7" cy="50.1" r="1.2" fill="#ffffff" />
+      <circle cx="48.1" cy="52.6" r="0.6" fill="#ffffff" opacity="0.85" />
+      <path d="M43 49.4 Q49 45.8 55 49.4" stroke="#1e293b" strokeWidth="1.9" fill="none" strokeLinecap="round" />
+
+      {/* Olho Direito */}
+      <ellipse cx="71" cy="51.5" rx="6" ry={ry} fill="#ffffff" />
+      <circle cx="70.7" cy="51.6" r={rIris} fill={iris} />
+      <circle cx="70.7" cy="52.4" r={rIris * 0.65} fill={irisLight} opacity="0.45" />
+      <circle cx="70.7" cy="51.6" r={rIris * 0.48} fill="#0f172a" />
+      <circle cx="72.1" cy="50.1" r="1.2" fill="#ffffff" />
+      <circle cx="69.5" cy="52.6" r="0.6" fill="#ffffff" opacity="0.85" />
+      <path d="M65 49.4 Q71 45.8 77 49.4" stroke="#1e293b" strokeWidth="1.9" fill="none" strokeLinecap="round" />
     </g>
   )
 }
 
 function renderFace(item) {
   const st = item?.style || 'smile'
-  const c1 = item?.color || '#7c2d12'
+  const c1 = item?.color || '#8c3b2b'
   const c2 = item?.color2 || '#ffffff'
   return (
     <g>
       {st === 'serious' ? (
-        <line x1="53" y1="66" x2="67" y2="66" stroke={c1} strokeWidth="2.6" strokeLinecap="round" />
+        <line x1="53" y1="67" x2="67" y2="67" stroke={c1} strokeWidth="2.4" strokeLinecap="round" />
       ) : st === 'smirk' ? (
-        <path d="M52 66 Q62 69 70 62" stroke={c1} strokeWidth="2.6" fill="none" strokeLinecap="round" />
+        <path d="M52 67 Q62 70 70 63.5" stroke={c1} strokeWidth="2.5" fill="none" strokeLinecap="round" />
       ) : st === 'wow' ? (
-        <ellipse cx="60" cy="66" rx="4.5" ry="5.5" fill={c2} stroke={c1} strokeWidth="2" />
+        <ellipse cx="60" cy="67" rx="4.4" ry="5.2" fill={c2} stroke={c1} strokeWidth="2" />
       ) : st === 'bigsmile' ? (
-        <path d="M50 63 Q60 74 70 63 Z" fill={c2} stroke={c1} strokeWidth="2" />
+        <g>
+          <path d="M50 64.5 Q60 74.5 70 64.5 Z" fill="#ffffff" stroke={c1} strokeWidth="1.8" />
+          <path d="M53 69 Q60 72.5 67 69" stroke="#f43f5e" strokeWidth="1.6" fill="none" opacity="0.7" />
+        </g>
       ) : st === 'tongue' ? (
         <g>
-          <path d="M51 64 Q60 70 69 64" stroke={c1} strokeWidth="2.5" fill="none" strokeLinecap="round" />
-          <path d="M56 67 Q60 75 64 67 Z" fill={c2} />
+          <path d="M51 65 Q60 71 69 65" stroke={c1} strokeWidth="2.4" fill="none" strokeLinecap="round" />
+          <path d="M56 68 Q60 76 64 68 Z" fill={c2} />
         </g>
       ) : st === 'kiss' || st === 'lips' ? (
-        <path d="M52 65 Q56 62 60 65 Q64 62 68 65 Q60 72 52 65 Z" fill={c1} />
+        <g>
+          <path d="M51.5 66 Q56 63 60 65.5 Q64 63 68.5 66 Q60 72.5 51.5 66 Z" fill={c1} />
+          <path d="M55 67 Q60 69.2 65 67" stroke="#ffffff" strokeWidth="1" fill="none" opacity="0.45" />
+        </g>
       ) : (
-        <path d="M51 64 Q60 71 69 64" stroke="#7c2d12" strokeWidth="2.6" fill="none" strokeLinecap="round" />
+        <g>
+          <path d="M51.5 65.5 Q60 72 68.5 65.5" stroke="#8c3b2b" strokeWidth="2.4" fill="none" strokeLinecap="round" />
+          <path d="M54.5 66.5 Q60 69.5 65.5 66.5" stroke="#ffffff" strokeWidth="1.5" fill="none" opacity="0.7" strokeLinecap="round" />
+        </g>
       )}
 
       {st === 'freckles' && (
-        <g fill={c1} opacity="0.7">
-          <circle cx="43" cy="57" r="1.1" /><circle cx="47" cy="59" r="1.1" />
-          <circle cx="77" cy="57" r="1.1" /><circle cx="73" cy="59" r="1.1" />
+        <g fill={c1} opacity="0.65">
+          <circle cx="42.5" cy="58" r="1.1" /><circle cx="46.5" cy="60" r="1.1" />
+          <circle cx="77.5" cy="58" r="1.1" /><circle cx="73.5" cy="60" r="1.1" />
         </g>
       )}
       {st === 'blush' && (
-        <g fill={c1} opacity="0.45">
-          <ellipse cx="44" cy="58" rx="5.5" ry="3.2" />
-          <ellipse cx="76" cy="58" rx="5.5" ry="3.2" />
+        <g fill={c1} opacity="0.42">
+          <ellipse cx="43.5" cy="59" rx="5.8" ry="3.2" />
+          <ellipse cx="76.5" cy="59" rx="5.8" ry="3.2" />
         </g>
       )}
       {(st === 'mustache' || st === 'mustache_curl') && (
-        <path d="M48 61 Q54 57 60 61 Q66 57 72 61 Q66 64 60 62 Q54 64 48 61 Z" fill={c1} />
+        <path d="M47.5 62.5 Q54 58.5 60 62.5 Q66 58.5 72.5 62.5 Q66 65.5 60 63.5 Q54 65.5 47.5 62.5 Z" fill={c1} />
       )}
       {st === 'goatee' && (
-        <path d="M52 68 C52 76, 68 76, 68 68 C65 71, 55 71, 52 68 Z" fill={c1} />
+        <path d="M52 69 C52 77, 68 77, 68 69 C65 72, 55 72, 52 69 Z" fill={c1} />
       )}
       {(st === 'beard' || st === 'longbeard') && (
         <path
@@ -544,26 +622,26 @@ function renderFace(item) {
       )}
       {st === 'paint' && (
         <g>
-          <rect x="40" y="56" width="10" height="3" rx="1" fill={c1} />
-          <rect x="40" y="59" width="10" height="3" rx="1" fill={c2} />
-          <rect x="70" y="56" width="10" height="3" rx="1" fill={c1} />
-          <rect x="70" y="59" width="10" height="3" rx="1" fill={c2} />
+          <rect x="39" y="57" width="10" height="3" rx="1" fill={c1} />
+          <rect x="39" y="60" width="10" height="3" rx="1" fill={c2} />
+          <rect x="71" y="57" width="10" height="3" rx="1" fill={c1} />
+          <rect x="71" y="60" width="10" height="3" rx="1" fill={c2} />
         </g>
       )}
       {st === 'glitter' && (
         <g>
-          <circle cx="43" cy="57" r="2" fill={c1} /><circle cx="47" cy="60" r="1.5" fill={c2} />
-          <circle cx="77" cy="57" r="2" fill={c1} /><circle cx="73" cy="60" r="1.5" fill={c2} />
+          <circle cx="43" cy="58" r="2" fill={c1} /><circle cx="47" cy="61" r="1.5" fill={c2} />
+          <circle cx="77" cy="58" r="2" fill={c1} /><circle cx="73" cy="61" r="1.5" fill={c2} />
         </g>
       )}
       {st === 'scar' && <line x1="69" y1="44" x2="76" y2="62" stroke={c1} strokeWidth="2.2" strokeLinecap="round" />}
-      {st === 'bandaid' && <rect x="52" y="55" width="16" height="5" rx="2" fill={c1} stroke={c2} strokeWidth="1" />}
-      {st === 'cheek_star' && <circle cx="74" cy="59" r="3.2" fill={c1} />}
-      {st === 'cheek_heart' && <circle cx="74" cy="59" r="3.2" fill={c1} />}
+      {st === 'bandaid' && <rect x="52" y="56" width="16" height="5" rx="2" fill={c1} stroke={c2} strokeWidth="1" />}
+      {st === 'cheek_star' && <circle cx="75" cy="60" r="3.2" fill={c1} />}
+      {st === 'cheek_heart' && <circle cx="75" cy="60" r="3.2" fill={c1} />}
       {st === 'fangs' && (
         <g fill="#ffffff">
-          <polygon points="54,65 56,70 58,65" />
-          <polygon points="62,65 64,70 66,65" />
+          <polygon points="54,66 56,71 58,66" />
+          <polygon points="62,66 64,71 66,66" />
         </g>
       )}
     </g>
@@ -578,8 +656,8 @@ function renderAccessory(item, skin) {
     case 'glasses_office':
       return (
         <g fill="none" stroke={c1} strokeWidth="2.4">
-          <rect x="39" y="45" width="17" height="11" rx="3" fill={c2} fillOpacity="0.24" />
-          <rect x="64" y="45" width="17" height="11" rx="3" fill={c2} fillOpacity="0.24" />
+          <rect x="39" y="45" width="17" height="11" rx="3" fill={c2} fillOpacity="0.22" />
+          <rect x="64" y="45" width="17" height="11" rx="3" fill={c2} fillOpacity="0.22" />
           <line x1="56" y1="50" x2="64" y2="50" />
         </g>
       )
@@ -748,14 +826,14 @@ function renderAccessory(item, skin) {
       return (
         <g>
           <line x1="36" y1="45" x2="84" y2="54" stroke={c1} strokeWidth="2.4" />
-          <circle cx="50" cy="51" r="6" fill={c1} />
+          <circle cx="49" cy="51" r="6.2" fill={c1} />
         </g>
       )
     case 'monocle':
       return (
         <g>
-          <circle cx="70" cy="51" r="7.5" fill="#ffffff" fillOpacity="0.22" stroke={c1} strokeWidth="2.4" />
-          <line x1="77" y1="54" x2="82" y2="74" stroke={c1} strokeWidth="1.6" />
+          <circle cx="71" cy="51" r="7.5" fill="#ffffff" fillOpacity="0.22" stroke={c1} strokeWidth="2.4" />
+          <line x1="78" y1="54" x2="83" y2="74" stroke={c1} strokeWidth="1.6" />
         </g>
       )
     case 'crown':
@@ -815,43 +893,76 @@ export function CustomAvatarSvg({ config, className = '', previewOnly = null }) 
   const accItem = AVATAR_BY_ID.get(cfg.accessory)
   const kitItem = cfg.costume && cfg.costume !== 'costume_none' ? AVATAR_BY_ID.get(cfg.costume) : null
 
-  const skin = skinItem?.color || '#d2996c'
+  const skinBase = skinItem?.color || '#d2996c'
+  const skinHi = shadeHex(skinBase, 16)
+  const skinLo = shadeHex(skinBase, -16)
+  const skinLine = shadeHex(skinBase, -28)
+  const browColor = hairItem?.style !== 'none' && hairItem?.color ? shadeHex(hairItem.color, -10) : '#1e293b'
+
   const [bg1, bg2] = BG_MAP.get(cfg.bg) || ['#2563eb', '#60a5fa']
-  const gradId = `avbg_${cfg.bg || 'bg_azul'}_${previewOnly || 'm'}`
+  const uid = `${cfg.bg || 'bg'}_${cfg.skin || 'sk'}_${previewOnly || 'm'}`.replace(/[^a-z0-9_]/gi, '')
+  const bgId = `bg_${uid}`
+  const skId = `sk_${uid}`
 
   return (
     <svg viewBox="0 0 120 120" className={'custom-avatar-svg ' + className} aria-hidden="true">
       <defs>
-        <linearGradient id={gradId} x1="0" y1="0" x2="1" y2="1">
+        <linearGradient id={bgId} x1="0" y1="0" x2="1" y2="1">
           <stop offset="0%" stopColor={bg1} />
           <stop offset="100%" stopColor={bg2} />
         </linearGradient>
+        <radialGradient id={skId} cx="42%" cy="35%" r="65%">
+          <stop offset="0%" stopColor={skinHi} />
+          <stop offset="65%" stopColor={skinBase} />
+          <stop offset="100%" stopColor={skinLo} />
+        </radialGradient>
       </defs>
 
-      <rect width="120" height="120" rx="22" fill={`url(#${gradId})`} />
-      <circle cx="96" cy="24" r="24" fill="#ffffff" opacity="0.12" />
-      <circle cx="22" cy="102" r="26" fill="#000000" opacity="0.1" />
+      {/* Fundo com iluminação de estúdio */}
+      <rect width="120" height="120" rx="22" fill={`url(#${bgId})`} />
+      <circle cx="95" cy="22" r="28" fill="#ffffff" opacity="0.14" />
+      <circle cx="22" cy="105" r="28" fill="#000000" opacity="0.12" />
 
-      {/* Pescoço & Corpo base */}
-      <rect x="51" y="74" width="18" height="14" rx="6" fill={skin} />
-      <path d="M24 120 C26 93, 40 86, 60 86 C80 86, 94 93, 96 120 Z" fill={skin} />
+      {/* Pescoço com sombra anatômica abaixo do queixo */}
+      <path d="M23 120 C26 93, 40 86, 60 86 C80 86, 94 93, 97 120 Z" fill={`url(#${skId})`} />
+      <rect x="50.5" y="73" width="19" height="16" rx="7" fill={skinBase} />
+      <ellipse cx="60" cy="79" rx="10.5" ry="4.8" fill={skinLo} opacity="0.72" />
 
       {/* Torso: Kit completo OU Roupa */}
-      {kitItem ? renderKitTorso(kitItem) : renderOutfit(outfitItem, skin)}
+      {kitItem ? renderKitTorso(kitItem) : renderOutfit(outfitItem)}
 
-      {/* Orelhas */}
-      <circle cx="34" cy="54" r="6" fill={skin} />
-      <circle cx="86" cy="54" r="6" fill={skin} />
+      {/* Orelhas anatômicas com dobra interna */}
+      <g>
+        <ellipse cx="34.5" cy="54" rx="5.5" ry="7.2" fill={skinBase} stroke={skinLine} strokeWidth="0.9" />
+        <path d="M33.5 51 Q31.5 54 34 57" stroke={skinLine} strokeWidth="1.2" fill="none" strokeLinecap="round" opacity="0.65" />
+        <ellipse cx="85.5" cy="54" rx="5.5" ry="7.2" fill={skinBase} stroke={skinLine} strokeWidth="0.9" />
+        <path d="M86.5 51 Q88.5 54 86 57" stroke={skinLine} strokeWidth="1.2" fill="none" strokeLinecap="round" opacity="0.65" />
+      </g>
 
       {/* Cabelo de fundo */}
       {!kitItem && renderHairBack(hairItem)}
 
-      {/* Cabeça */}
-      <ellipse cx="60" cy="53" rx="25" ry="27" fill={skin} />
+      {/* Cabeça com modelagem 3D suave (queixo anatômico + bochechas iluminadas) */}
+      <path
+        d="M35.5 49 C35.5 31, 45 25, 60 25 C75 25, 84.5 31, 84.5 49 C84.5 66, 74 79.5, 60 79.5 C46 79.5, 35.5 66, 35.5 49 Z"
+        fill={`url(#${skId})`}
+        stroke={skinLine}
+        strokeWidth="0.9"
+      />
+      {/* Brilho sutil na testa e nas bochechas */}
+      <ellipse cx="56" cy="36" rx="11" ry="4.5" fill="#ffffff" opacity="0.14" />
+      <ellipse cx="43.5" cy="59.5" rx="5.2" ry="2.8" fill="#f43f5e" opacity="0.14" />
+      <ellipse cx="76.5" cy="59.5" rx="5.2" ry="2.8" fill="#f43f5e" opacity="0.14" />
 
-      {/* Sobrancelhas, Olhos e Expressão / Barba */}
-      <path d="M45 44 Q50 41 55 44" stroke="#1e293b" strokeWidth="2.1" fill="none" strokeLinecap="round" />
-      <path d="M65 44 Q70 41 75 44" stroke="#1e293b" strokeWidth="2.1" fill="none" strokeLinecap="round" />
+      {/* Nariz realista com sombra suave */}
+      <path d="M59.5 51.5 Q58 57.5 60 59 Q62.5 59.3 63 57.8" fill="none" stroke={skinLine} strokeWidth="1.5" strokeLinecap="round" opacity="0.68" />
+      <ellipse cx="60.5" cy="59.2" rx="3.4" ry="1.3" fill={skinLo} opacity="0.4" />
+
+      {/* Sobrancelhas expressivas */}
+      <path d="M43.5 44.5 Q49 41.2 55.2 44" stroke={browColor} strokeWidth="2.5" fill="none" strokeLinecap="round" />
+      <path d="M64.8 44 Q71 41.2 76.5 44.5" stroke={browColor} strokeWidth="2.5" fill="none" strokeLinecap="round" />
+
+      {/* Olhos realistas e Expressão / Barba */}
       {renderEyes(eyesItem)}
       {renderFace(faceItem)}
 
@@ -859,7 +970,7 @@ export function CustomAvatarSvg({ config, className = '', previewOnly = null }) 
       {kitItem ? renderKitHead(kitItem) : renderHairFront(hairItem)}
 
       {/* Acessório */}
-      {renderAccessory(accItem, skin)}
+      {renderAccessory(accItem, skinBase)}
     </svg>
   )
 }
@@ -879,10 +990,10 @@ const TABS = [
 export function AvatarStore({ ctx }) {
   const [owned, setOwned] = useState(() => new Set(AVATAR_CATALOG.filter((i) => i.price === 0).map((i) => i.id)))
   const [config, setConfig] = useState({ ...DEFAULT_AVATAR_CONFIG })
-  const [balance, setBalance] = useState(ctx.user.balance || 0)
+  const [balance, setBalance] = useState(ctx.user.chips || 0)
   const [tab, setTab] = useState('kits')
-  const [filterMode, setFilterMode] = useState('all') // 'all' | 'owned' | 'free'
-  const [sortBy, setSortBy] = useState('default') // 'default' | 'asc' | 'desc'
+  const [filterMode, setFilterMode] = useState('all')
+  const [sortBy, setSortBy] = useState('default')
   const [searchTerm, setSearchTerm] = useState('')
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -897,7 +1008,7 @@ export function AvatarStore({ ctx }) {
         if (!alive) return
         setOwned(new Set(res.owned || []))
         setConfig({ ...DEFAULT_AVATAR_CONFIG, ...(res.config || {}) })
-        setBalance(res.balance ?? ctx.user.balance ?? 0)
+        setBalance(res.balance ?? ctx.user.chips ?? 0)
       })
       .catch((e) => alive && setErr(e.message))
       .finally(() => alive && setLoading(false))
@@ -986,7 +1097,7 @@ export function AvatarStore({ ctx }) {
       </div>
 
       <div className="avstore-body">
-        {/* Coluna Esquerda: Preview ao vivo */}
+        {/* Coluna Esquerda: Preview ao vivo + Seletor Rápido de Pele e Fundo */}
         <div className="avstore-preview-col">
           <button
             type="button"
@@ -1000,6 +1111,22 @@ export function AvatarStore({ ctx }) {
           <div className="avstore-stage">
             <CustomAvatarSvg config={config} className="avstore-stage-svg" />
             <div className="avstore-stage-name">{ctx.user.name}</div>
+          </div>
+
+          <div className="avstore-bgs">
+            <span>Tom de pele (troca rápida)</span>
+            <div className="avstore-bg-dots">
+              {FREE_SKINS.map((sk) => (
+                <button
+                  key={sk.id}
+                  type="button"
+                  title={sk.name}
+                  className={'avstore-skin-dot' + (config.skin === sk.id ? ' on' : '')}
+                  style={{ background: sk.color }}
+                  onClick={() => setConfig((prev) => ({ ...prev, skin: sk.id }))}
+                />
+              ))}
+            </div>
           </div>
 
           <div className="avstore-bgs">
