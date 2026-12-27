@@ -7,7 +7,6 @@ import {
 } from '../src/avatar-catalog.mjs'
 
 const ALLOWED_BGS = new Set(BG_OPTIONS.map((b) => b.id))
-const SLOTS = ['skin', 'eyes', 'face', 'hair', 'outfit', 'accessory', 'costume']
 
 export function setupAvatars({ app, db, get, all, run, limit, check }) {
   db.exec(`
@@ -30,12 +29,24 @@ export function setupAvatars({ app, db, get, all, run, limit, check }) {
     return owned
   }
 
+  function normalizeConfig(raw) {
+    if (!raw || typeof raw !== 'object') return { ...DEFAULT_AVATAR_CONFIG }
+    const avatarId =
+      typeof raw.avatarId === 'string' && AVATAR_BY_ID.has(raw.avatarId)
+        ? raw.avatarId
+        : DEFAULT_AVATAR_CONFIG.avatarId
+    const bg =
+      typeof raw.bg === 'string' && ALLOWED_BGS.has(raw.bg)
+        ? raw.bg
+        : DEFAULT_AVATAR_CONFIG.bg
+    return { avatarId, bg }
+  }
+
   function getConfig(playerId) {
     const row = get('SELECT config FROM avatar_loadout WHERE player=?', playerId)
     if (!row?.config) return null
     try {
-      const parsed = JSON.parse(row.config)
-      return { ...DEFAULT_AVATAR_CONFIG, ...parsed }
+      return normalizeConfig(JSON.parse(row.config))
     } catch {
       return null
     }
@@ -61,17 +72,16 @@ export function setupAvatars({ app, db, get, all, run, limit, check }) {
     limit('avatar-buy:' + req.uid, 40)
     const { itemId } = req.body || {}
     const item = AVATAR_BY_ID.get(itemId)
-    check(Boolean(item), 'Peça de avatar não encontrada.', 404)
+    check(Boolean(item), 'Avatar não encontrado na loja.', 404)
 
     const ownedSet = getOwnedSet(req.uid)
-    check(!ownedSet.has(item.id), 'Você já possui esta peça no seu armário.', 409)
+    check(!ownedSet.has(item.id), 'Você já possui este avatar no seu armário.', 409)
 
     const currentBal = getBalance(req.uid)
     check(currentBal >= item.price, 'Fichas insuficientes. Adquira um pacote na Loja de Fichas!', 402)
 
     const currentConfig = getConfig(req.uid) || { ...DEFAULT_AVATAR_CONFIG }
-    const nextConfig = { ...currentConfig, [item.slot]: item.id }
-    if (item.slot === 'outfit') nextConfig.costume = 'costume_none'
+    const nextConfig = { ...currentConfig, avatarId: item.id }
 
     db.exec('BEGIN IMMEDIATE')
     try {
@@ -82,7 +92,7 @@ export function setupAvatars({ app, db, get, all, run, limit, check }) {
         randomUUID(),
         req.uid,
         -item.price,
-        `Avatar: ${item.name}`,
+        `Avatar 3D: ${item.name}`,
         Date.now(),
       )
       run(
@@ -117,22 +127,10 @@ export function setupAvatars({ app, db, get, all, run, limit, check }) {
     check(incoming && typeof incoming === 'object', 'Configuração de avatar inválida.')
 
     const ownedSet = getOwnedSet(req.uid)
-    const next = { ...DEFAULT_AVATAR_CONFIG }
-
-    for (const slot of SLOTS) {
-      if (typeof incoming[slot] === 'string') {
-        const item = AVATAR_BY_ID.get(incoming[slot])
-        if (!item || item.slot !== slot) continue
-        check(ownedSet.has(item.id), `Compre "${item.name}" antes de equipar.`)
-        next[slot] = item.id
-      }
-    }
-    if (typeof incoming.bg === 'string' && ALLOWED_BGS.has(incoming.bg)) {
-      next.bg = incoming.bg
-    }
-    if (incoming.gender === 'f' || incoming.gender === 'm') {
-      next.gender = incoming.gender
-    }
+    const next = normalizeConfig(incoming)
+    const item = AVATAR_BY_ID.get(next.avatarId)
+    check(Boolean(item), 'Avatar não encontrado.')
+    check(ownedSet.has(item.id), `Compre "${item.name}" antes de equipar.`)
 
     run(
       'INSERT INTO avatar_loadout (player, config) VALUES (?,?) ON CONFLICT(player) DO UPDATE SET config=excluded.config',

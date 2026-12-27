@@ -137,17 +137,6 @@ export function Room({ ctx, modal }) {
     </div>
   )
 }
-const PROFILE_3D_PRESETS = [
-  { key: 'm_clara', label: '3D Claro (M)', config: { ...DEFAULT_AVATAR_CONFIG, gender: 'm', skin: 'skin_clara', costume: 'costume_none' } },
-  { key: 'm_morena', label: '3D Moreno (M)', config: { ...DEFAULT_AVATAR_CONFIG, gender: 'm', skin: 'skin_mel', costume: 'costume_none' } },
-  { key: 'm_pardo', label: '3D Pardo (M)', config: { ...DEFAULT_AVATAR_CONFIG, gender: 'm', skin: 'skin_marrom', costume: 'costume_none' } },
-  { key: 'm_negro', label: '3D Negro (M)', config: { ...DEFAULT_AVATAR_CONFIG, gender: 'm', skin: 'skin_ebano', costume: 'costume_none' } },
-  { key: 'w_clara', label: '3D Clara (F)', config: { ...DEFAULT_AVATAR_CONFIG, gender: 'f', skin: 'skin_clara', costume: 'costume_none' } },
-  { key: 'w_morena', label: '3D Morena (F)', config: { ...DEFAULT_AVATAR_CONFIG, gender: 'f', skin: 'skin_mel', costume: 'costume_none' } },
-  { key: 'w_parda', label: '3D Cacheada (F)', config: { ...DEFAULT_AVATAR_CONFIG, gender: 'f', skin: 'skin_marrom', costume: 'costume_none' } },
-  { key: 'w_negra', label: '3D Tranças (F)', config: { ...DEFAULT_AVATAR_CONFIG, gender: 'f', skin: 'skin_ebano', costume: 'costume_none' } },
-]
-
 export function Profile({ ctx }) {
   const { user } = ctx
   const [name, setName] = useState(user.name)
@@ -156,7 +145,9 @@ export function Profile({ ctx }) {
   const [storeConfig, setStoreConfig] = useState(() =>
     user.avatarConfig ? { ...DEFAULT_AVATAR_CONFIG, ...user.avatarConfig } : { ...DEFAULT_AVATAR_CONFIG },
   )
-  const [ownedKits, setOwnedKits] = useState([])
+  const [ownedAvatars, setOwnedAvatars] = useState(() =>
+    AVATAR_CATALOG.filter((i) => i.price === 0),
+  )
   const [saving, setSaving] = useState(false)
 
   useEffect(() => {
@@ -166,10 +157,8 @@ export function Profile({ ctx }) {
         if (!alive) return
         if (res.config) setStoreConfig({ ...DEFAULT_AVATAR_CONFIG, ...res.config })
         const ownedSet = new Set(res.owned || [])
-        const kits = AVATAR_CATALOG.filter(
-          (i) => i.category === 'kits' && i.id !== 'costume_none' && ownedSet.has(i.id),
-        )
-        setOwnedKits(kits)
+        const list = AVATAR_CATALOG.filter((i) => i.price === 0 || ownedSet.has(i.id))
+        setOwnedAvatars(list)
       })
       .catch(() => {})
     return () => {
@@ -210,7 +199,7 @@ export function Profile({ ctx }) {
             onClick={() => ctx.open('avatares')}
           >
             <Sparkles size={16} />
-            <span>Personalizar na Loja de Avatares 3D</span>
+            <span>Ver todos os {AVATAR_CATALOG.length} Avatares 3D na Loja</span>
           </button>
         </div>
       </div>
@@ -237,53 +226,25 @@ export function Profile({ ctx }) {
             onChange={(e) => setName(e.target.value)}
           />
         </label>
-        <label>Escolha seu avatar da Loja 3D</label>
+        <label>Seus avatares 3D disponíveis ({ownedAvatars.length})</label>
         <div className="avatars profile-av-3d-grid">
-          {PROFILE_3D_PRESETS.map((p) => {
-            const chosen =
-              useStore &&
-              (storeConfig.costume === 'costume_none' || !storeConfig.costume) &&
-              (storeConfig.gender || 'm') === p.config.gender &&
-              storeConfig.skin === p.config.skin
+          {ownedAvatars.map((item) => {
+            const cfg = { ...storeConfig, avatarId: item.id }
+            const chosen = useStore && storeConfig.avatarId === item.id
             return (
               <button
                 type="button"
-                key={p.key}
+                key={item.id}
                 className={chosen ? 'chosen' : ''}
                 onClick={() => {
                   setUseStore(true)
-                  setStoreConfig((prev) => ({
-                    ...prev,
-                    gender: p.config.gender,
-                    skin: p.config.skin,
-                    costume: 'costume_none',
-                  }))
+                  setStoreConfig(cfg)
                 }}
-                title={p.label}
-                aria-label={p.label}
+                title={item.name}
+                aria-label={item.name}
                 aria-pressed={chosen}
               >
-                <Avatar config={p.config} frame={user.frame} />
-              </button>
-            )
-          })}
-          {ownedKits.map((k) => {
-            const kitCfg = { ...storeConfig, costume: k.id }
-            const chosen = useStore && storeConfig.costume === k.id
-            return (
-              <button
-                type="button"
-                key={k.id}
-                className={chosen ? 'chosen' : ''}
-                onClick={() => {
-                  setUseStore(true)
-                  setStoreConfig(kitCfg)
-                }}
-                title={k.name}
-                aria-label={k.name}
-                aria-pressed={chosen}
-              >
-                <Avatar config={kitCfg} frame={user.frame} />
+                <Avatar config={cfg} frame={user.frame} />
               </button>
             )
           })}
