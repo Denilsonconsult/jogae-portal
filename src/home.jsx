@@ -1,4 +1,5 @@
 import { OnlineButton, ConnectedFriends } from './social'
+import { VipBadge } from './club-suite'
 import { useState, useEffect, useRef } from 'react'
 import {
   Ban,
@@ -28,6 +29,9 @@ import {
   ChessPawn,
   ChartNoAxesColumn,
   UserRoundPen,
+  Crown,
+  Target,
+  Check,
   History,
   Timer,
   Medal,
@@ -164,6 +168,14 @@ export function Header({ ctx }) {
           <button className="offers-nav-btn" onClick={() => open('ofertas')} title="Ofertas Especiais">
             <Percent size={14} />
             <span>Ofertas</span>
+          </button>
+          <button className="vip-nav-btn" onClick={() => open('vip')} title="Clube VIP Jogaê">
+            <Crown size={14} />
+            <span>Clube VIP</span>
+          </button>
+          <button className="missions-nav-btn" onClick={() => open('missoes')} title="Missões e Conquistas">
+            <Target size={14} />
+            <span>Missões</span>
           </button>
           <button className="bonus-nav-btn" onClick={() => open('bonus')} title="Bônus Diário">
             <Gift size={15} />
@@ -468,42 +480,119 @@ function Countdown() {
     </span>
   )
 }
+const QUICK_RANK_GAMES = [
+  ['', 'Todos'],
+  ['buraco', 'Buraco'],
+  ['tranca', 'Tranca'],
+  ['truco', 'Truco'],
+  ['poker', 'Poker'],
+  ['domino', 'Dominó'],
+  ['bingo', 'Bingo'],
+  ['rummy', 'Rummy'],
+]
+
 export function Tournaments({ ctx }) {
+  const [list, setList] = useState(null)
+  const [joining, setJoining] = useState('')
+  const [err, setErr] = useState('')
+
+  useEffect(() => {
+    let alive = true
+    api('tournaments')
+      .then((res) => alive && setList(res.tournaments || []))
+      .catch((e) => alive && setErr(e.message))
+    return () => {
+      alive = false
+    }
+  }, [])
+
+  async function joinTournament(t) {
+    setErr('')
+    setJoining(t.id)
+    try {
+      const res = await api('tournaments/join', { tournamentId: t.id })
+      setList(res.tournaments || [])
+      await ctx.refresh()
+      ctx.notify(`Inscrição confirmada em "${t.title}"!`)
+    } catch (e) {
+      setErr(e.message)
+    } finally {
+      setJoining('')
+    }
+  }
+
   return (
     <>
       <div className="pagetitle">
-        <h1>Torneios da semana</h1>
-        <p>Some pontos a cada vitória. O placar recomeça às segundas, à meia-noite de Brasília.</p>
+        <h1>Torneios Premiados Jogaê</h1>
+        <p>Inscreva-se nos campeonatos da semana, acumule vitórias e dispute prêmios milionários em fichas.</p>
         <Countdown />
       </div>
-      <div className="tournaments">
-        {featured.map((id) => (
-          <article key={id}>
-            <Art game={byId[id]} />
-            <div>
-              <h2>{byId[id].name}</h2>
-              <div className="wininfo">
-                <Trophy size={18} /> {byId[id].points} pontos por vitória
-              </div>
-              <button className="primary" onClick={() => ctx.start(id)}>
-                <Play size={16} fill="currentColor" />
-                Jogar agora
-              </button>
-              <button className="more" onClick={() => ctx.ranking(id)}>
-                Ver classificação <ArrowRight size={18} />
-              </button>
-            </div>
-          </article>
-        ))}
-      </div>
-      <div className="notice">
-        <CircleHelp />
-        Todas as vitórias nesses jogos contam automaticamente para o torneio, inclusive contra o computador.
-        Não há taxa de entrada ou prêmios em dinheiro.
-      </div>
+      {err && <div className="csuite-err">{err}</div>}
+      {!list ? (
+        <div className="csuite-loading">Carregando torneios ao vivo...</div>
+      ) : (
+        <div className="tourn-prize-grid">
+          {list.map((t) => {
+            const pct = Math.min(100, Math.round((t.players / t.maxPlayers) * 100))
+            return (
+              <article key={t.id} className="tourn-card">
+                <div className="tourn-card-top">
+                  <span className="tourn-badge">{t.badge}</span>
+                  <h3>{t.title}</h3>
+                  <p>{t.subtitle}</p>
+                </div>
+                <div className="tourn-card-body">
+                  <div className="tourn-stats">
+                    <div className="tourn-stat prize">
+                      <small>Premiação garantida</small>
+                      <strong>{t.prizePool.toLocaleString('pt-BR')} fichas</strong>
+                    </div>
+                    <div className="tourn-stat">
+                      <small>Inscrição</small>
+                      <strong>{t.entryChips === 0 ? 'Grátis' : t.entryChips.toLocaleString('pt-BR') + ' fichas'}</strong>
+                    </div>
+                  </div>
+                  <div>
+                    <small style={{ color: '#475569', fontWeight: 700, fontSize: 12 }}>
+                      Jogadores inscritos: {t.players} / {t.maxPlayers}
+                    </small>
+                    <div className="tourn-players-bar">
+                      <div style={{ width: pct + '%' }} />
+                    </div>
+                  </div>
+                  <div className="tourn-actions">
+                    {t.joined ? (
+                      <button type="button" className="tourn-btn-joined" disabled>
+                        <Check size={14} style={{ verticalAlign: -2 }} /> Inscrito
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className="tourn-btn-join"
+                        disabled={joining === t.id}
+                        onClick={() => joinTournament(t)}
+                      >
+                        {joining === t.id ? 'Inscrevendo...' : 'Inscrever-se'}
+                      </button>
+                    )}
+                    <button type="button" className="tourn-btn-play" onClick={() => ctx.start(t.game)}>
+                      Jogar agora
+                    </button>
+                  </div>
+                  <button className="more" onClick={() => ctx.ranking(t.game)}>
+                    Ver ranking de {byId[t.game]?.name || t.game} <ArrowRight size={16} />
+                  </button>
+                </div>
+              </article>
+            )
+          })}
+        </div>
+      )}
     </>
   )
 }
+
 export function Ranking({ ctx }) {
   const [game, setGame] = useState(ctx.rankId || '')
   const [period, setPeriod] = useState('week')
@@ -523,11 +612,27 @@ export function Ranking({ ctx }) {
       valid = false
     }
   }, [period, game, retry, ctx.user.matches])
+
+  const top3 = Array.isArray(list) ? list.slice(0, 3) : []
+  const medals = ['🥇', '🥈', '🥉']
+
   return (
     <>
       <div className="pagetitle">
-        <h1>Ranking</h1>
-        <p>Acompanhe os melhores resultados do Jogaê e sua posição entre os jogadores.</p>
+        <h1>Ranking por Jogo {game && byId[game] ? '• ' + byId[game].name : '• Geral'}</h1>
+        <p>Filtre por modalidade, acompanhe o pódio dos campeões e dispute a liderança da semana.</p>
+      </div>
+      <div className="rank-quick-games">
+        {QUICK_RANK_GAMES.map(([gid, label]) => (
+          <button
+            key={gid || 'all'}
+            type="button"
+            className={'rank-game-pill' + (game === gid ? ' on' : '')}
+            onClick={() => setGame(gid)}
+          >
+            {label}
+          </button>
+        ))}
       </div>
       <div className="rank-options">
         <div className="switch">
@@ -539,7 +644,7 @@ export function Ranking({ ctx }) {
           </button>
         </div>
         <select aria-label="Filtrar por jogo" value={game} onChange={(e) => setGame(e.target.value)}>
-          <option value="">Todos os jogos</option>
+          <option value="">Todos os 23 jogos</option>
           {games.map((g) => (
             <option key={g.id} value={g.id}>
               {g.name}
@@ -547,6 +652,25 @@ export function Ranking({ ctx }) {
           ))}
         </select>
       </div>
+
+      {top3.length > 0 && (
+        <div className="rank-podium">
+          {top3.map((p, idx) => (
+            <div key={p.id} className={'rank-podium-card p' + (idx + 1)}>
+              <span className="rank-podium-medal">{medals[idx]}</span>
+              <Avatar id={p.avatar} config={p.avatarConfig} frame={p.frame} />
+              <strong>
+                {p.name} {p.id === ctx.user.id ? '(você)' : ''}
+              </strong>
+              <VipBadge tier={p.vipTier} />
+              <small>
+                {p.points.toLocaleString('pt-BR')} pts • {p.wins} vitórias ({p.winRate || 0}%)
+              </small>
+            </div>
+          ))}
+        </div>
+      )}
+
       <div className="panel">
         {list === null ? (
           <p>Carregando…</p>
@@ -574,17 +698,20 @@ export function Ranking({ ctx }) {
                 <span>
                   <Avatar id={p.avatar} config={p.avatarConfig} frame={p.frame} />
                   {p.name}
-                  {p.id === ctx.user.id ? ' (você)' : ''}
+                  {p.id === ctx.user.id ? ' (você)' : ''}{' '}
+                  <VipBadge tier={p.vipTier} />
                 </span>
                 <span>{p.matches}</span>
-                <span>{p.wins}</span>
+                <span>
+                  {p.wins} ({p.winRate || 0}%)
+                </span>
                 <span>{p.points}</span>
               </div>
             ))}
           </div>
         ) : (
           <Empty icon={<Trophy />} text="Seja o primeiro no ranking">
-            <p>Termine uma partida para aparecer aqui.</p>
+            <p>Termine uma partida {game && byId[game] ? 'de ' + byId[game].name : ''} para aparecer aqui.</p>
             <button className="primary" onClick={() => (game ? ctx.start(game) : ctx.go('jogos'))}>
               Jogar agora
             </button>

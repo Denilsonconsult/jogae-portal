@@ -16,6 +16,7 @@ import { setupStore } from './api/store.mjs'
 import { setupLobbies, HALLS, pushHallLog } from './api/lobbies.mjs'
 import { setupOffers } from './api/offers.mjs'
 import { setupAvatars } from './api/avatars.mjs'
+import { setupClubSuite } from './api/club-suite.mjs'
 import { setupRealtime } from './api/realtime.mjs'
 import { setupPgBridge } from './api/pg-bridge.mjs'
 import { mountAsaasWebhook, setupAsaasRoutes } from './api/asaas.mjs'
@@ -69,20 +70,21 @@ const stats = (id) =>
     "SELECT count(*) AS matches, coalesce(sum(outcome='win'),0) AS wins, coalesce(sum(points),0) AS points FROM scores WHERE player=?",
     id,
   )
-let avatars = { getConfig: () => null }
+let avatars, clubSuite = { getConfig: () => null }
 function profile(id) {
   const p = get('SELECT id,name,avatar,login,favorites FROM players WHERE id=?', id)
   return {
     ...p,
     favorites: JSON.parse(p.favorites),
     avatarConfig: avatars.getConfig(id),
+    vip: clubSuite?.getVip?.(id) || null,
     ...stats(id),
     ...store.summary(id),
   }
 }
 function identity(id) {
   const row = get('SELECT id,name,avatar FROM players WHERE id=?', id)
-  return row && { ...row, frame: store.summary(id).frame, avatarConfig: avatars.getConfig(id) }
+  return row && { ...row, frame: store.summary(id).frame, avatarConfig: avatars.getConfig(id), vipTier: clubSuite?.getVip?.(id)?.id || null }
 }
 function session(res, id) {
   const key = token()
@@ -152,6 +154,7 @@ app.use('/api', (req, res, next) => {
 const deps = { app, db, get, run, all, rooms, identity, limit, check }
 const store = setupStore(deps)
 avatars = setupAvatars(deps)
+clubSuite = setupClubSuite({ ...deps, broadcast: realtime.broadcast, getAvatarConfig: avatars.getConfig })
 const access = setupAccess(deps)
 setupPresence({ ...deps, HALLS, getAvatarConfig: avatars.getConfig })
 setupLobbies({ ...deps, broadcast: realtime.broadcast })
@@ -284,7 +287,13 @@ app.get('/api/ranking', (req, res) => {
     game,
     req.uid,
   )
-  res.json(rows.map((p) => ({ ...p, frame: store.summary(p.id).frame, avatarConfig: avatars.getConfig(p.id) })))
+  res.json(rows.map((p) => ({
+    ...p,
+    frame: store.summary(p.id).frame,
+    avatarConfig: avatars.getConfig(p.id),
+    vipTier: clubSuite?.getVip?.(p.id)?.id || null,
+    winRate: p.matches ? Math.round((p.wins / p.matches) * 100) : 0,
+  })))
 })
 
 function save(r) {

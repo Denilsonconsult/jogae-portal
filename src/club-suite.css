@@ -1,0 +1,783 @@
+/* === Jogaê Club Suite: Clube VIP, Torneios, Ranking por Jogo, Missões & Chat na Mesa === */
+
+.vip-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.03em;
+  vertical-align: middle;
+}
+.vip-badge.vip-prata { background: #e2e8f0; color: #334155; }
+.vip-badge.vip-ouro { background: linear-gradient(135deg, #f59e0b, #fde047); color: #451a03; }
+.vip-badge.vip-diamante { background: linear-gradient(135deg, #0284c7, #38bdf8); color: #ffffff; }
+.vip-badge.vip-magnata { background: linear-gradient(135deg, #7e22ce, #c084fc); color: #ffffff; }
+
+/* Botões rápidos no Header */
+.vip-nav-btn,
+.missions-nav-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 11px;
+  border-radius: 999px;
+  border: none;
+  font-size: 12px;
+  font-weight: 900;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 0.14s ease, filter 0.14s ease;
+}
+.vip-nav-btn {
+  background: linear-gradient(135deg, #f59e0b, #facc15);
+  color: #451a03;
+  box-shadow: 0 4px 12px rgba(245, 158, 11, 0.35);
+}
+.missions-nav-btn {
+  background: linear-gradient(135deg, #0ea5e9, #2563eb);
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28);
+}
+.vip-nav-btn:hover,
+.missions-nav-btn:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+}
+
+/* Container dos Modais Clube VIP e Missões */
+.csuite {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.csuite-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 18px 20px;
+  border-radius: 18px;
+  color: #ffffff;
+}
+.csuite-head.vip {
+  background: linear-gradient(135deg, #1e1b4b, #312e81 55%, #b45309);
+}
+.csuite-head.missions {
+  background: linear-gradient(135deg, #0f172a, #1d4ed8 65%, #0284c7);
+}
+.csuite-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #fde047;
+}
+.csuite-head h2 {
+  margin: 4px 0 4px;
+  font-size: 22px;
+  font-weight: 900;
+  color: #ffffff;
+}
+.csuite-head p {
+  margin: 0;
+  font-size: 13px;
+  opacity: 0.9;
+  max-width: 520px;
+}
+.csuite-wallet {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(15, 23, 42, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  padding: 8px 12px;
+  border-radius: 999px;
+  color: #fef08a;
+  font-size: 13px;
+}
+.csuite-buy-btn {
+  margin-left: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: none;
+  background: #facc15;
+  color: #0f172a;
+  font-weight: 900;
+  font-size: 11px;
+  cursor: pointer;
+}
+.csuite-err {
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #fee2e2;
+  color: #991b1b;
+  font-size: 13px;
+  font-weight: 700;
+}
+.csuite-loading {
+  padding: 28px;
+  text-align: center;
+  color: #64748b;
+  font-weight: 700;
+}
+
+/* Banner VIP Ativo */
+.vip-active-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #fef3c7, #fde68a);
+  border: 1.5px solid #f59e0b;
+  color: #451a03;
+}
+.vip-active-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.vip-active-left strong { display: block; font-size: 15px; }
+.vip-active-left small { display: block; font-size: 12px; opacity: 0.85; }
+.vip-daily-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 16px;
+  border-radius: 12px;
+  border: none;
+  background: #16a34a;
+  color: #ffffff;
+  font-weight: 900;
+  font-size: 13px;
+  cursor: pointer;
+}
+.vip-daily-btn:disabled {
+  background: #94a3b8;
+  cursor: default;
+}
+
+/* Grade de Planos VIP */
+.vip-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 14px;
+}
+.vip-card {
+  position: relative;
+  background: #ffffff;
+  border: 2px solid #e2e8f0;
+  border-radius: 18px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.06);
+}
+.vip-card.popular {
+  border-color: #f59e0b;
+  box-shadow: 0 10px 26px rgba(245, 158, 11, 0.22);
+}
+.vip-card.active {
+  border-color: #16a34a;
+  background: #f0fdf4;
+}
+.vip-ribbon {
+  position: absolute;
+  top: -10px;
+  right: 12px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #f59e0b;
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+.vip-card-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.vip-card-head h3 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 900;
+  color: #0f172a;
+}
+.vip-mult {
+  margin-left: auto;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-size: 11px;
+  font-weight: 800;
+}
+.vip-price {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  color: #b45309;
+}
+.vip-price strong { font-size: 20px; font-weight: 900; }
+.vip-price small { font-size: 11px; color: #64748b; }
+.vip-perks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  flex: 1;
+}
+.vip-perks li {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 12px;
+  color: #334155;
+  line-height: 1.35;
+}
+.vip-perks li svg {
+  flex: 0 0 auto;
+  color: #16a34a;
+  margin-top: 2px;
+}
+.vip-cta {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: none;
+  background: linear-gradient(135deg, #2563eb, #1d4ed8);
+  color: #ffffff;
+  font-weight: 900;
+  font-size: 13px;
+  cursor: pointer;
+}
+.vip-cta.current { background: #16a34a; cursor: default; }
+.vip-cta.need { background: #f59e0b; color: #451a03; }
+
+/* Missões & Conquistas */
+.csuite-tabs {
+  display: flex;
+  gap: 8px;
+}
+.csuite-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 16px;
+  border-radius: 999px;
+  border: 1.5px solid #cbd5e1;
+  background: #f8fafc;
+  color: #334155;
+  font-weight: 800;
+  font-size: 13px;
+  cursor: pointer;
+}
+.csuite-tab.on {
+  background: #1d4ed8;
+  color: #ffffff;
+  border-color: #1d4ed8;
+}
+.csuite-dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #ef4444;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 900;
+}
+.missions-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.mission-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: 15px;
+  background: #f8fafc;
+  border: 1.5px solid #e2e8f0;
+}
+.mission-card.ready {
+  background: #f0fdf4;
+  border-color: #22c55e;
+}
+.mission-card.done {
+  opacity: 0.72;
+}
+.mission-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #2563eb, #4f46e5);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  flex: 0 0 auto;
+}
+.mission-info {
+  flex: 1;
+  min-width: 0;
+}
+.mission-info strong { display: block; font-size: 14px; color: #0f172a; }
+.mission-info small { display: block; font-size: 12px; color: #475569; margin-bottom: 6px; }
+.mission-bar {
+  height: 7px;
+  background: #e2e8f0;
+  border-radius: 999px;
+  overflow: hidden;
+}
+.mission-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #2563eb, #22c55e);
+  border-radius: 999px;
+  transition: width 0.25s ease;
+}
+.mission-progress {
+  display: inline-block;
+  margin-top: 3px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #64748b;
+}
+.mission-action {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+.mission-reward {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 900;
+  color: #b45309;
+}
+.mission-claim-btn {
+  padding: 7px 14px;
+  border-radius: 10px;
+  border: none;
+  background: #16a34a;
+  color: #ffffff;
+  font-weight: 900;
+  font-size: 12px;
+  cursor: pointer;
+}
+.mission-status {
+  font-size: 11px;
+  font-weight: 800;
+  color: #64748b;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.mission-status.done { color: #15803d; }
+
+/* Torneios Premiados (Upgrade na página Torneios) */
+.tourn-prize-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 16px;
+  margin-top: 16px;
+}
+.tourn-card {
+  background: #ffffff;
+  border-radius: 18px;
+  border: 1.5px solid #e2e8f0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.07);
+}
+.tourn-card-top {
+  position: relative;
+  padding: 16px;
+  background: linear-gradient(135deg, #1e3a8a, #2563eb);
+  color: #ffffff;
+}
+.tourn-badge {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #facc15;
+  color: #451a03;
+  font-size: 11px;
+  font-weight: 900;
+}
+.tourn-card-top h3 { margin: 0 0 4px; font-size: 17px; font-weight: 900; padding-right: 76px; }
+.tourn-card-top p { margin: 0; font-size: 12px; opacity: 0.9; }
+.tourn-card-body {
+  padding: 14px 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+}
+.tourn-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.tourn-stat {
+  background: #f8fafc;
+  border-radius: 10px;
+  padding: 8px 10px;
+}
+.tourn-stat small { display: block; font-size: 11px; color: #64748b; }
+.tourn-stat strong { font-size: 14px; color: #0f172a; }
+.tourn-stat.prize strong { color: #b45309; }
+.tourn-players-bar {
+  height: 7px;
+  background: #e2e8f0;
+  border-radius: 999px;
+  overflow: hidden;
+}
+.tourn-players-bar > div {
+  height: 100%;
+  background: linear-gradient(90deg, #2563eb, #f59e0b);
+}
+.tourn-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: auto;
+}
+.tourn-actions button {
+  flex: 1;
+  padding: 9px 10px;
+  border-radius: 11px;
+  border: none;
+  font-weight: 800;
+  font-size: 12px;
+  cursor: pointer;
+}
+.tourn-btn-join { background: #16a34a; color: #ffffff; }
+.tourn-btn-joined { background: #dcfce7; color: #15803d; cursor: default; }
+.tourn-btn-play { background: #1d4ed8; color: #ffffff; }
+
+/* Pódio do Ranking por Jogo */
+.rank-quick-games {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-bottom: 14px;
+}
+.rank-game-pill {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1.5px solid #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.rank-game-pill.on {
+  background: #1d4ed8;
+  border-color: #1d4ed8;
+  color: #ffffff;
+}
+.rank-podium {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.rank-podium-card {
+  background: linear-gradient(180deg, #eff6ff, #ffffff);
+  border: 2px solid #cbd5e1;
+  border-radius: 16px;
+  padding: 14px 10px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.rank-podium-card.p1 {
+  border-color: #f59e0b;
+  background: linear-gradient(180deg, #fef3c7, #ffffff);
+}
+.rank-podium-card.p2 { border-color: #94a3b8; }
+.rank-podium-card.p3 { border-color: #d97706; }
+.rank-podium-medal { font-size: 24px; line-height: 1; }
+.rank-podium-card .avatar { width: 56px; height: 56px; }
+.rank-podium-card strong { font-size: 14px; color: #0f172a; }
+.rank-podium-card small { font-size: 12px; color: #475569; font-weight: 700; }
+
+/* Chat com Emojis na Mesa */
+.table-emoji-stage {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 80;
+  overflow: hidden;
+}
+.table-emoji-pop {
+  position: absolute;
+  bottom: 90px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  animation: emojiFloatUp 2.3s ease-out forwards;
+}
+.table-emoji-pop .pop-ico {
+  font-size: 46px;
+  filter: drop-shadow(0 6px 12px rgba(15, 23, 42, 0.35));
+}
+.table-emoji-pop .pop-name {
+  margin-top: 2px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.78);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 800;
+}
+@keyframes emojiFloatUp {
+  0% { transform: translateY(0) scale(0.7); opacity: 0; }
+  15% { transform: translateY(-24px) scale(1.12); opacity: 1; }
+  80% { transform: translateY(-140px) scale(1); opacity: 1; }
+  100% { transform: translateY(-195px) scale(0.92); opacity: 0; }
+}
+
+.table-chat-dock {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+}
+.table-quick-emojis {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 8px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.92);
+  border: 1.5px solid rgba(250, 204, 21, 0.45);
+  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.35);
+}
+.tchat-emoji-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(255, 255, 255, 0.1);
+  font-size: 18px;
+  cursor: pointer;
+  transition: transform 0.14s ease, background 0.14s ease;
+}
+.tchat-emoji-btn:hover {
+  transform: scale(1.18);
+  background: rgba(255, 255, 255, 0.22);
+}
+.tchat-open-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 13px;
+  border-radius: 999px;
+  border: none;
+  background: linear-gradient(135deg, #2563eb, #1d4ed8);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.tchat-open-btn.on { background: #f59e0b; color: #451a03; }
+.tchat-unread {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #ef4444;
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.table-chat-drawer {
+  width: min(340px, calc(100vw - 24px));
+  background: #ffffff;
+  border-radius: 18px;
+  border: 1.5px solid #cbd5e1;
+  box-shadow: 0 18px 46px rgba(15, 23, 42, 0.32);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.tchat-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 11px 14px;
+  background: linear-gradient(135deg, #1e3a8a, #2563eb);
+  color: #ffffff;
+  font-size: 13px;
+}
+.tchat-head-btns {
+  display: flex;
+  gap: 6px;
+}
+.tchat-head-btns button {
+  background: rgba(255, 255, 255, 0.16);
+  border: none;
+  color: #ffffff;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.tchat-messages {
+  max-height: 210px;
+  min-height: 120px;
+  overflow-y: auto;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: #f8fafc;
+}
+.tchat-empty {
+  text-align: center;
+  font-size: 12px;
+  color: #64748b;
+  padding: 28px 10px;
+}
+.tchat-msg {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.tchat-msg .avatar { width: 28px; height: 28px; flex: 0 0 auto; }
+.tchat-bubble {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 6px 10px;
+  max-width: 82%;
+}
+.tchat-msg.mine { flex-direction: row-reverse; }
+.tchat-msg.mine .tchat-bubble {
+  background: #eff6ff;
+  border-color: #bfdbfe;
+}
+.tchat-meta {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  color: #475569;
+  margin-bottom: 2px;
+}
+.tchat-big-emoji { font-size: 26px; line-height: 1.1; }
+.tchat-text { font-size: 13px; color: #0f172a; word-break: break-word; }
+
+.tchat-all-emojis {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 4px;
+  padding: 8px 10px 4px;
+  border-top: 1px solid #e2e8f0;
+  background: #ffffff;
+}
+.tchat-all-emojis button {
+  border: none;
+  background: #f1f5f9;
+  border-radius: 8px;
+  padding: 5px 0;
+  font-size: 17px;
+  cursor: pointer;
+}
+.tchat-all-emojis button:hover { background: #e2e8f0; }
+
+.tchat-phrases {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 6px 10px;
+  background: #ffffff;
+}
+.tchat-phrases button {
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #1e293b;
+  border-radius: 999px;
+  padding: 4px 9px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.tchat-phrases button:hover { background: #eff6ff; border-color: #2563eb; color: #1d4ed8; }
+
+.tchat-form {
+  display: flex;
+  gap: 6px;
+  padding: 8px 10px 10px;
+  border-top: 1px solid #e2e8f0;
+  background: #ffffff;
+}
+.tchat-form input {
+  flex: 1;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 999px;
+  padding: 7px 12px;
+  font-size: 13px;
+  outline: none;
+}
+.tchat-form input:focus { border-color: #2563eb; }
+.tchat-form button {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: none;
+  background: #2563eb;
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+@media (max-width: 640px) {
+  .rank-podium { grid-template-columns: 1fr; }
+  .vip-nav-btn span,
+  .missions-nav-btn span { display: none; }
+  .table-quick-emojis .tchat-emoji-btn:nth-child(n+4) { display: none; }
+}

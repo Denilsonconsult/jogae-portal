@@ -6,6 +6,7 @@ import { Ban, CircleHelp, ArrowLeft, Trophy, RefreshCw, DoorOpen, Star, Handshak
 import { Lobby, BlockPlayer } from './moderation'
 
 import { api, Avatar, Rules, Modal } from './ui'
+import { TableEmojiChat } from './club-suite'
 import { byId } from './data.mjs'
 import { Bingo, Memoria, Frutas, Roleta } from './single'
 import { DamasXadrez, Domino, Ludo } from './boards'
@@ -494,6 +495,7 @@ export function Match({ initial, ctx, onRestart }) {
           </>
         )}
       </div>
+          {match?.id && !expired && <TableEmojiChat matchId={match.id} ctx={ctx} />}
     </Modal>
   )
 }

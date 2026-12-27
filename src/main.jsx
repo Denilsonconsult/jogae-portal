@@ -11,6 +11,7 @@ import { Match } from './match'
 import { Lobbies, DailyBonus } from './lobbies'
 import { OfferPopup, OffersAdmin } from './offers'
 import { AvatarStore } from './avatar-store'
+import { VipClubModal, MissionsModal } from './club-suite'
 import { AuthGate } from './auth-gate'
 import '@fontsource-variable/nunito'
 import '@fontsource-variable/plus-jakarta-sans'
@@ -262,6 +263,12 @@ function App() {
     case 'avatares':
       content = <AvatarStore ctx={ctx} />
       break
+    case 'vip':
+      content = <VipClubModal ctx={ctx} />
+      break
+    case 'missoes':
+      content = <MissionsModal ctx={ctx} />
+      break
     case 'bloqueados':
       content = <Blocks ctx={ctx} />
       break
@@ -336,6 +343,8 @@ function App() {
             <ul className="footer-list">
               <li><button type="button" onClick={() => open('online')}>Jogadores online</button></li>
               <li><button type="button" onClick={() => open('avatares')}>Loja de avatares</button></li>
+              <li><button type="button" onClick={() => open('vip')}>Clube VIP</button></li>
+              <li><button type="button" onClick={() => open('missoes')}>Missões e conquistas</button></li>
               <li><button type="button" onClick={() => open('historico')}>Histórico</button></li>
               <li><button type="button" onClick={() => open('bonus')}>Bônus diário</button></li>
             </ul>
@@ -362,7 +371,7 @@ function App() {
       </footer>
       {modal && (
         <Modal
-          extra={modal.type === 'loja' ? 'store' : modal.type === 'avatares' ? 'avatar-store-modal' : ''}
+          extra={modal.type === 'loja' ? 'store' : ['avatares', 'vip', 'missoes'].includes(modal.type) ? 'avatar-store-modal' : ''}
           key={modal.type}
           label={modal.type}
           onClose={close}
