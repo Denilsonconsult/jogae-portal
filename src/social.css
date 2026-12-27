@@ -400,19 +400,7 @@
   width: 3cqw;
   font-size: 2cqw;
 }
-@media (min-width: 1021px) and (max-width: 1320px) {
-  .topbar nav {
-    gap: 17px;
-    margin-left: 23px;
-  }
-  .topbar .find:not(.mobileSearch) {
-    width: clamp(150px, 14vw, 191px);
-  }
-  .topbar .actions {
-    gap: 8px;
-    margin-left: 10px;
-  }
-}
+/* topbar width controlled globally below */
 @media (max-width: 1120px) {
   .people-now {
     padding-inline: 9px;
@@ -612,4 +600,180 @@
   .table-variant {
     font-size: 11px;
   }
+}
+
+/* === ZERO BARRA DE ROLAGEM HORIZONTAL (FORÇADO NO ÚLTIMO CSS) === */
+html,
+body {
+  overflow-x: hidden !important;
+  max-width: 100vw !important;
+  width: 100% !important;
+}
+#root,
+header,
+main,
+footer,
+.wrap {
+  max-width: 100% !important;
+  box-sizing: border-box;
+}
+.topbar {
+  overflow: visible;
+  gap: 8px !important;
+}
+.topbar nav {
+  margin-left: clamp(8px, 1.2vw, 20px) !important;
+  gap: clamp(8px, 1.1vw, 18px) !important;
+}
+.topbar .find:not(.mobileSearch) {
+  width: auto !important;
+  flex: 1 1 110px !important;
+  min-width: 90px !important;
+  max-width: 185px !important;
+}
+.topbar .actions {
+  margin-left: 4px !important;
+  gap: 6px !important;
+}
+@media (max-width: 1220px) {
+  .topbar .find:not(.mobileSearch) {
+    display: none !important;
+  }
+  .topbar .mobilefind {
+    display: inline-flex !important;
+    margin-left: auto !important;
+  }
+}
+
+/* === PAINEL AMIGOS CONECTADOS (ESTILO LUDIJOGOS) === */
+.home-top-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 295px;
+  gap: 16px;
+  align-items: stretch;
+  margin-top: 18px;
+}
+.home-top-grid .hero {
+  margin-top: 0;
+}
+@media (max-width: 1040px) {
+  .home-top-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.friends-panel {
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 20px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: 0 6px 20px rgba(30, 58, 138, 0.08);
+  min-width: 0;
+}
+.friends-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #e2e8f0;
+}
+.friends-head h3 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 14.5px;
+  font-weight: 900;
+  color: #1e3a8a;
+  margin: 0;
+}
+.friends-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #22c55e;
+  box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.22);
+}
+.friends-all-btn {
+  font-size: 12px;
+  font-weight: 800;
+  color: #1d4ed8;
+}
+.friends-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+  max-height: 290px;
+}
+.friend-row {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 8px;
+  border-radius: 12px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+.friend-row .avatar {
+  width: 38px;
+  height: 38px;
+}
+.friend-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+}
+.friend-meta b {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  color: #0f172a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.f-online {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #22c55e;
+  flex-shrink: 0;
+}
+.f-game {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #1d4ed8;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.f-room {
+  font-size: 11px;
+  color: #64748b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.friend-play-btn {
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #2563eb, #1d4ed8);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.friend-play-btn:hover {
+  filter: brightness(1.08);
+}
+.friend-play-btn.ghost {
+  background: #eff6ff;
+  color: #1d4ed8;
+  border: 1px solid #bfdbfe;
 }

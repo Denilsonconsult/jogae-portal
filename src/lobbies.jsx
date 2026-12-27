@@ -73,7 +73,7 @@ function stakePresets(min, max) {
 }
 
 export function Lobbies({ ctx }) {
-  const [hall, setHall] = useState('abismo')
+  const [hall, setHall] = useState(() => ctx.lobbyHall || 'abismo')
   const [gameFilter, setGameFilter] = useState(() => ctx.lobbyGame || 'buraco')
   const [data, setData] = useState({ halls: [], tables: [], playersList: [], chat: [] })
   const [roomModal, setRoomModal] = useState(false)
@@ -102,6 +102,11 @@ export function Lobbies({ ctx }) {
       setGameFilter(ctx.lobbyGame)
     }
   }, [ctx.lobbyGame])
+  useEffect(() => {
+    if (ctx.lobbyHall && ctx.lobbyHall !== hall) {
+      setHall(ctx.lobbyHall)
+    }
+  }, [ctx.lobbyHall])
 
   const currentHallObj = data.halls.find((h) => h.id === hall) || {
     id: hall,
@@ -164,6 +169,7 @@ export function Lobbies({ ctx }) {
         ? data.halls.find((x) => x.id === hObjOrId) || { id: hObjOrId, minStake: 500, maxStake: 5000 }
         : hObjOrId
     setHall(target.id)
+    ctx.setLobbyHall?.(target.id)
     if (target.minStake) setStake(target.minStake)
     setRoomModal(false)
   }

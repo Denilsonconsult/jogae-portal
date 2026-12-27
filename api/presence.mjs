@@ -1,30 +1,69 @@
-// Presença efêmera por aba. Só sessões ativas contam, mesmo com vários aparelhos.
-export function setupPresence({ app, db, get, run, all, check, rooms, limit }) {
+// Presença efêmera por aba com rastreamento de jogo, sala e mesa atual.
+export function setupPresence({ app, db, get, run, all, check, rooms, limit, HALLS = [] }) {
+  const hallNameById = new Map(HALLS.map((h) => [h.id, h.name]))
   db.exec(`CREATE TEMP TABLE activity(
-  session TEXT NOT NULL, tab TEXT NOT NULL, seen INTEGER NOT NULL, game TEXT,
-  PRIMARY KEY(session,tab));
+    session TEXT NOT NULL,
+    tab TEXT NOT NULL,
+    seen INTEGER NOT NULL,
+    game TEXT,
+    hall TEXT,
+    PRIMARY KEY(session,tab)
+  );
   CREATE INDEX activity_age ON activity(seen);`)
   const expire = () => run('DELETE FROM activity WHERE seen<?', Date.now() - 45000)
   setInterval(expire, 45000).unref()
+
   function list(req, res) {
     const now = Date.now()
-    const people = all(
+    const rawPeople = all(
       `WITH active AS (
-    SELECT s.player, a.game, row_number() OVER (PARTITION BY s.player ORDER BY a.seen DESC) AS pos
-     FROM activity a JOIN sessions s ON a.session=s.key
-     WHERE s.expires>? AND a.seen>?
-    ) SELECT p.id,p.name,p.avatar,a.game FROM active a JOIN players p ON p.id=a.player
-    WHERE a.pos=1 AND NOT EXISTS (SELECT 1 FROM blocked b WHERE
-      (b.owner=? AND b.target=p.id) OR (b.owner=p.id AND b.target=?))
-    ORDER BY p.id=? DESC, p.name COLLATE NOCASE, p.id`,
+        SELECT s.player, a.game, a.hall,
+               row_number() OVER (PARTITION BY s.player ORDER BY a.seen DESC) AS pos
+        FROM activity a JOIN sessions s ON a.session=s.key
+        WHERE s.expires>? AND a.seen>?
+      ) SELECT p.id, p.name, p.avatar, a.game, a.hall
+        FROM active a JOIN players p ON p.id=a.player
+        WHERE a.pos=1 AND NOT EXISTS (
+          SELECT 1 FROM blocked b
+          WHERE (b.owner=? AND b.target=p.id) OR (b.owner=p.id AND b.target=?)
+        )
+        ORDER BY p.id=? DESC, p.name COLLATE NOCASE, p.id`,
       now,
       now - 45000,
       req.uid,
       req.uid,
       req.uid,
     )
+
+    // Mapeia em qual mesa/sala ativa cada jogador está sentado
+    const playerRoom = new Map()
+    for (const r of rooms.values()) {
+      if (r.saved) continue
+      for (const pid of r.players) {
+        if (pid) playerRoom.set(pid, r)
+      }
+    }
+
+    const people = rawPeople.map((p) => {
+      const r = playerRoom.get(p.id)
+      const hallId = r?.hall || p.hall || null
+      const gameId = r?.game || p.game || null
+      return {
+        id: p.id,
+        name: p.name,
+        avatar: p.avatar,
+        game: gameId,
+        hall: hallId,
+        hallName: hallId ? hallNameById.get(hallId) || hallId : null,
+        tableNo: r?.tableNo || null,
+        roomCode: r?.invite && !r.locked ? r.code : null,
+        canJoin: Boolean(r && r.invite && !r.locked && !r.state && r.players.includes(null) && !r.players.includes(req.uid)),
+      }
+    })
+
     const counts = {}
     for (const row of people) if (row.game) counts[row.game] = (counts[row.game] || 0) + 1
+
     const invites = []
     for (const room of rooms.values()) {
       if (!room.invites?.has(req.uid) || room.state || room.locked || room.players.includes(req.uid)) continue
@@ -44,23 +83,41 @@ export function setupPresence({ app, db, get, run, all, check, rooms, limit }) {
     }
     res.json({ count: people.length, counts, people, invites })
   }
+
   app.get('/api/online', list)
   app.post('/api/online', (req, res) => {
     limit('online:' + req.uid, 120)
-    const { tab, away, code } = req.body
+    const { tab, away, code, hall, game } = req.body || {}
     check(typeof tab === 'string' && /^[a-zA-Z0-9-]{12,48}$/.test(tab))
     if (away === true) {
       run('DELETE FROM activity WHERE session=? AND tab=?', req.key, tab)
       return res.json({ ok: true })
     }
-    const room = rooms.get(code)
-    const game = room?.players.includes(req.uid) && !room.saved ? room.game : null
+    const room = code ? rooms.get(code) : null
+    const activeGame =
+      room?.players.includes(req.uid) && !room.saved
+        ? room.game
+        : typeof game === 'string' && game.length <= 24
+          ? game
+          : null
+    const activeHall =
+      room?.players.includes(req.uid) && !room.saved && room.hall
+        ? room.hall
+        : typeof hall === 'string' && hallNameById.has(hall)
+          ? hall
+          : null
     run(
-      'INSERT INTO activity VALUES(?,?,?,?) ON CONFLICT(session,tab) DO UPDATE SET seen=excluded.seen,game=excluded.game',
+      `INSERT INTO activity (session, tab, seen, game, hall)
+       VALUES (?,?,?,?,?)
+       ON CONFLICT(session,tab) DO UPDATE SET
+         seen=excluded.seen,
+         game=excluded.game,
+         hall=excluded.hall`,
       req.key,
       tab,
       Date.now(),
-      game,
+      activeGame,
+      activeHall,
     )
     list(req, res)
   })

@@ -144,7 +144,7 @@ app.use('/api', (req, res, next) => {
 const deps = { app, db, get, run, all, rooms, identity, limit, check }
 const store = setupStore(deps)
 const access = setupAccess(deps)
-setupPresence(deps)
+setupPresence({ ...deps, HALLS })
 setupLobbies({ ...deps, broadcast: realtime.broadcast })
 setupOffers({ ...deps, broadcast: realtime.broadcast })
 pgBridge = setupPgBridge({ all })

@@ -29,6 +29,7 @@ function App() {
   const [page, setPage] = useState(route)
   const [rankId, setRankId] = useState('')
   const [lobbyGame, setLobbyGame] = useState('buraco')
+  const [lobbyHall, setLobbyHall] = useState('abismo')
   const [activeOffers, setActiveOffers] = useState([])
   const [showOfferPopup, setShowOfferPopup] = useState(false)
   const [filter, setFilter] = useState('Todos')
@@ -149,7 +150,7 @@ function App() {
     setMatch(m)
     sessionStorage.setItem('room', m.code)
   }
-  const presence = usePresence(user.id, match?.code, modal?.type === 'online' || Boolean(match?.invite))
+  const presence = usePresence(user.id, match?.code, modal?.type === 'online' || Boolean(match?.invite), page === 'salas' ? lobbyHall : null, page === 'salas' ? lobbyGame : null)
   const ctx = {
     presence,
     page,
@@ -159,8 +160,11 @@ function App() {
     rankId,
     lobbyGame,
     setLobbyGame,
-    openLobby: (gameId) => {
+    lobbyHall,
+    setLobbyHall,
+    openLobby: (gameId, hallId) => {
       if (gameId) setLobbyGame(gameId)
+      if (hallId) setLobbyHall(hallId)
       go('salas')
     },
     setRoom: (m) => {

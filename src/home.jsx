@@ -1,4 +1,4 @@
-import { OnlineButton } from './social'
+import { OnlineButton, ConnectedFriends } from './social'
 import { useState, useEffect, useRef } from 'react'
 import {
   Ban,
@@ -351,7 +351,10 @@ export function Catalog({ ctx }) {
   return (
     <>
       {home ? (
-        <Hero ctx={ctx} />
+        <div className="home-top-grid">
+          <Hero ctx={ctx} />
+          <ConnectedFriends ctx={ctx} />
+        </div>
       ) : (
         <div className="pagetitle">
           <h1>{query ? 'Resultados da busca' : 'Todos os jogos'}</h1>

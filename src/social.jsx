@@ -5,7 +5,7 @@ import { byId } from './data.mjs'
 import { colors, pawnStyle } from './race.mjs'
 import { variants } from './meld-rules.mjs'
 const empty = { people: [], invites: [], count: null, counts: {} }
-export function usePresence(id, code, watch) {
+export function usePresence(id, code, watch, hall = null, game = null) {
   const [state, update] = useState(empty),
     [version, reload] = useState(0)
   const [tab] = useState(() => Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-'))
@@ -17,7 +17,7 @@ export function usePresence(id, code, watch) {
       if (!active || running) return
       running = true
       try {
-        const data = await api('online', { tab, code })
+        const data = await api('online', { tab, code, hall, game })
         if (active) update(data)
       } catch {
         if (active) update(empty)
@@ -35,7 +35,7 @@ export function usePresence(id, code, watch) {
       window.removeEventListener('focus', ping)
       window.removeEventListener('pageshow', ping)
     }
-  }, [id, code, watch, tab, version])
+  }, [id, code, watch, hall, game, tab, version])
   useEffect(() => {
     const bye = () =>
       fetch('/api/online', {
@@ -286,5 +286,82 @@ export function FillBots({ disabled, manage }) {
       <Bot size={18} />
       Completar com robôs
     </button>
+  )
+}
+
+export function ConnectedFriends({ ctx }) {
+  const people = ctx.presence.people || []
+  const others = people.filter((p) => p.id !== ctx.user?.id)
+  const list = others.length ? others : people
+
+  function goPlayWith(friend) {
+    if (friend.canJoin && friend.roomCode) {
+      ctx.join(friend.roomCode)
+      return
+    }
+    const gId = friend.game && byId[friend.game]?.room ? friend.game : 'buraco'
+    const hId = friend.hall || 'abismo'
+    ctx.openLobby(gId, hId)
+  }
+
+  return (
+    <aside className="friends-panel" aria-label="Amigos conectados">
+      <div className="friends-head">
+        <h3>
+          <span className="friends-dot" />
+          {others.length === 1
+            ? '1 amigo conectado'
+            : others.length > 1
+              ? `${others.length} amigos conectados`
+              : `${people.length || 1} online agora`}
+        </h3>
+        <button type="button" className="friends-all-btn" onClick={() => ctx.open('online')}>
+          Ver todos
+        </button>
+      </div>
+      <div className="friends-list">
+        {list.slice(0, 6).map((p) => {
+          const isMe = p.id === ctx.user?.id
+          const gameName = p.game && byId[p.game] ? byId[p.game].name : 'Salas de Cartas'
+          const where = p.hallName
+            ? `Sala ${p.hallName}${p.tableNo ? ' • Mesa ' + p.tableNo : ''}`
+            : p.game
+              ? 'Em partida agora'
+              : 'Disponível no saguão'
+          return (
+            <div key={p.id} className="friend-row">
+              <Avatar id={p.avatar} />
+              <div className="friend-meta">
+                <b>
+                  <i className="f-online" />
+                  {p.name}
+                  {isMe ? ' (você)' : ''}
+                </b>
+                <span className="f-game">{gameName}</span>
+                <small className="f-room">{where}</small>
+              </div>
+              {!isMe ? (
+                <button
+                  type="button"
+                  className="friend-play-btn"
+                  disabled={ctx.busy}
+                  onClick={() => goPlayWith(p)}
+                >
+                  Jogar
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="friend-play-btn ghost"
+                  onClick={() => ctx.openLobby('buraco', 'abismo')}
+                >
+                  Salas
+                </button>
+              )}
+            </div>
+          )
+        })}
+      </div>
+    </aside>
   )
 }
