@@ -648,3 +648,22 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+
+/* Modo corpo inteiro humanizado no palco e nos cards de kits/roupas */
+.avstore-stage.full {
+  width: 170px;
+}
+.avstore-stage-svg.full {
+  width: 152px;
+  height: 236px;
+  border-radius: 24px;
+}
+.avstore-item-thumb.tall {
+  width: 72px;
+  height: 112px;
+}
+.avstore-confirm-thumb.tall {
+  width: 96px;
+  height: 148px;
+}
