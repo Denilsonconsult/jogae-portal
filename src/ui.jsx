@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { X, Play, Heart, UsersRound, UserRound, CircleHelp, ArrowRight, Gamepad2, Trophy } from 'lucide-react'
 import { byId } from './data.mjs'
+import { CustomAvatarSvg } from './avatar-store'
 
 export async function api(path, body, signal) {
   const r = await fetch(
@@ -51,7 +52,14 @@ export function Modal({ children, onClose, wide = false, label = 'Jogaê', extra
     </dialog>
   )
 }
-export function Avatar({ id = 0, className = '', frame = 'basic' }) {
+export function Avatar({ id = 0, config = null, className = '', frame = 'basic' }) {
+  if (config && typeof config === 'object') {
+    return (
+      <i aria-hidden className={'avatar custom-av frame-' + (frame || 'basic') + ' ' + className}>
+        <CustomAvatarSvg config={config} />
+      </i>
+    )
+  }
   return (
     <i
       aria-hidden

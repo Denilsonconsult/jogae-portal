@@ -39,9 +39,9 @@ const TURN_PRESETS = [15, 20, 25, 30, 45, 60]
 const POINTS_PRESETS = [1000, 1500, 2000, 3000]
 
 const TIER_GROUPS = [
-  { key: '500 – 5.000', label: 'Clássicas (500 – 5 mil)', short: '500 – 5 mil', defaultHall: 'abismo' },
-  { key: '5.000 – 100.000', label: 'Intermediárias (5 mil – 100 mil)', short: '5 mil – 100 mil', defaultHall: 'avos' },
-  { key: '10.000 – 1.000.000', label: 'Altas (10 mil – 1 Milhão)', short: '10 mil – 1 M', defaultHall: 'ouro' },
+  { key: '500 – 5.000', label: 'Clássicas (500 – 5 mil)', short: '500 – 5 mil', defaultHall: 'aracaju' },
+  { key: '5.000 – 100.000', label: 'Intermediárias (5 mil – 100 mil)', short: '5 mil – 100 mil', defaultHall: 'mare-alta' },
+  { key: '10.000 – 1.000.000', label: 'Altas (10 mil – 1 Milhão)', short: '10 mil – 1 M', defaultHall: 'ouro-preto' },
   { key: '1.000.000 – 10.000.000', label: 'Milionárias VIP (1 M – 10 Milhões)', short: '1 M – 10 M', defaultHall: 'milionarios' },
 ]
 
@@ -73,7 +73,7 @@ function stakePresets(min, max) {
 }
 
 export function Lobbies({ ctx }) {
-  const [hall, setHall] = useState(() => ctx.lobbyHall || 'abismo')
+  const [hall, setHall] = useState(() => ctx.lobbyHall || 'aracaju')
   const [gameFilter, setGameFilter] = useState(() => ctx.lobbyGame || 'buraco')
   const [data, setData] = useState({ halls: [], tables: [], playersList: [], chat: [] })
   const [roomModal, setRoomModal] = useState(false)
@@ -110,7 +110,7 @@ export function Lobbies({ ctx }) {
 
   const currentHallObj = data.halls.find((h) => h.id === hall) || {
     id: hall,
-    name: 'Abismo',
+    name: 'Aracaju',
     minStake: 500,
     maxStake: 5000,
     tier: '500 – 5.000',
@@ -431,7 +431,7 @@ export function Lobbies({ ctx }) {
                     {leftSeats.map((p, idx) =>
                       p ? (
                         <div key={idx} className="ludi-seat taken">
-                          <Avatar id={p.avatar} />
+                          <Avatar id={p.avatar} config={p.avatarConfig} />
                           <span>{p.name}</span>
                         </div>
                       ) : (
@@ -455,7 +455,7 @@ export function Lobbies({ ctx }) {
                     {rightSeats.map((p, idx) =>
                       p ? (
                         <div key={idx} className="ludi-seat taken">
-                          <Avatar id={p.avatar} />
+                          <Avatar id={p.avatar} config={p.avatarConfig} />
                           <span>{p.name}</span>
                         </div>
                       ) : (

@@ -1,0 +1,635 @@
+/* ===== LOJA DE AVATARES & CUSTOM AVATAR ===== */
+.custom-avatar-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  border-radius: inherit;
+}
+
+.avatar.custom-av {
+  background-image: none !important;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+.modal.avatar-store-modal {
+  max-width: 980px;
+  width: min(96vw, 980px);
+}
+
+.avstore {
+  padding: 18px 20px 20px;
+  position: relative;
+}
+
+.avstore-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+  padding-right: 34px;
+}
+
+.avstore-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 800;
+  color: #4f46e5;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.avstore-head h2 {
+  margin: 2px 0 0;
+  font-size: 23px;
+  font-weight: 900;
+  color: #0f172a;
+}
+
+.avstore-wallet {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #fef3c7, #fde68a);
+  border: 1px solid #f59e0b;
+  color: #78350f;
+  font-size: 14px;
+}
+
+.avstore-buychips {
+  margin-left: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #16a34a;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.avstore-body {
+  display: grid;
+  grid-template-columns: 252px 1fr;
+  gap: 16px;
+  align-items: start;
+}
+
+.avstore-preview-col {
+  background: linear-gradient(160deg, #4f46e5 0%, #7c3aed 55%, #2563eb 100%);
+  border-radius: 20px;
+  padding: 15px;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 11px;
+  box-shadow: 0 12px 28px rgba(79, 70, 229, 0.24);
+}
+
+.avstore-reset {
+  align-self: flex-end;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.avstore-reset:hover {
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.avstore-stage {
+  width: 176px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.avstore-stage-svg {
+  width: 166px;
+  height: 166px;
+  border-radius: 26px;
+  box-shadow: 0 12px 24px rgba(15, 23, 42, 0.35);
+  border: 4px solid rgba(255, 255, 255, 0.9);
+}
+
+.avstore-stage-name {
+  font-size: 15px;
+  font-weight: 800;
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+}
+
+.avstore-bgs {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  opacity: 0.95;
+}
+
+.avstore-bg-dots {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.avstore-bg-dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.72);
+  transition: transform 0.12s;
+}
+
+.avstore-bg-dot.on {
+  transform: scale(1.18);
+  border-color: #facc15;
+  box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.55);
+}
+
+.avstore-save-btn {
+  width: 100%;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #22c55e, #16a34a);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  box-shadow: 0 6px 16px rgba(22, 163, 74, 0.38);
+}
+
+.avstore-save-btn:hover {
+  filter: brightness(1.06);
+}
+
+.avstore-catalog-col {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  min-width: 0;
+}
+
+.avstore-tabs {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.avstore-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: #f1f5f9;
+  color: #334155;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.avstore-tab.active {
+  background: #2563eb;
+  color: #fff;
+  box-shadow: 0 4px 10px rgba(37, 99, 235, 0.25);
+}
+
+.avstore-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.avstore-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 11px;
+  border-radius: 11px;
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  color: #64748b;
+}
+
+.avstore-search input {
+  border: none;
+  background: transparent;
+  outline: none;
+  width: 100%;
+  font-size: 13px;
+  color: #0f172a;
+}
+
+.avstore-filter-bar {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.avstore-pill {
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  color: #475569;
+}
+
+.avstore-pill.on {
+  background: #eff6ff;
+  border-color: #2563eb;
+  color: #1d4ed8;
+}
+
+.avstore-sort {
+  margin-left: auto;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid #cbd5e1;
+  background: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  color: #334155;
+}
+
+.avstore-err {
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #fef2f2;
+  color: #b91c1c;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.avstore-loading {
+  padding: 36px 16px;
+  text-align: center;
+  color: #64748b;
+  font-weight: 700;
+}
+
+.avstore-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+  max-height: 390px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.avstore-item {
+  background: linear-gradient(180deg, #f5f3ff, #ede9fe);
+  border: 2px solid #ddd6fe;
+  border-radius: 14px;
+  padding: 9px 7px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  text-align: center;
+  transition: transform 0.12s, border-color 0.12s;
+}
+
+.avstore-item:hover {
+  transform: translateY(-2px);
+  border-color: #7c3aed;
+}
+
+.avstore-item.equipped {
+  border-color: #16a34a;
+  background: linear-gradient(180deg, #f0fdf4, #dcfce7);
+}
+
+.avstore-item-thumb {
+  width: 74px;
+  height: 74px;
+  border-radius: 15px;
+  position: relative;
+}
+
+.avstore-eq-badge {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #16a34a;
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid #fff;
+}
+
+.avstore-item-name {
+  font-size: 12px;
+  font-weight: 800;
+  color: #1e293b;
+  line-height: 1.2;
+}
+
+.avstore-item-price {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #4f46e5;
+  color: #fef08a;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.avstore-item-price.free {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+/* Modal de confirmação de compra */
+.avstore-confirm-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 60;
+  padding: 16px;
+}
+
+.avstore-confirm-card {
+  background: #fff;
+  border-radius: 20px;
+  padding: 22px;
+  width: min(360px, 100%);
+  text-align: center;
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.35);
+}
+
+.avstore-confirm-thumb {
+  width: 110px;
+  height: 110px;
+  margin: 0 auto 12px;
+  border-radius: 22px;
+}
+
+.avstore-confirm-card h3 {
+  margin: 0 0 6px;
+  font-size: 19px;
+  font-weight: 900;
+  color: #0f172a;
+}
+
+.avstore-confirm-price {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 12px;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: #fef3c7;
+  color: #92400e;
+  font-weight: 900;
+}
+
+.avstore-confirm-warn {
+  margin: 0 0 14px;
+  font-size: 13px;
+  color: #b91c1c;
+  font-weight: 700;
+}
+
+.avstore-confirm-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+}
+
+.avstore-btn-sec {
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: #f1f5f9;
+  color: #334155;
+  font-weight: 800;
+}
+
+.avstore-btn-buy {
+  padding: 10px 18px;
+  border-radius: 12px;
+  background: #16a34a;
+  color: #fff;
+  font-weight: 900;
+}
+
+.avstore-btn-gold {
+  padding: 10px 18px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  color: #fff;
+  font-weight: 900;
+}
+
+/* ===== AUTH GATE (CADASTRO OBRIGATÓRIO: VISITANTE OU JOGADOR OFICIAL) ===== */
+.authgate-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 999;
+  background: rgba(15, 23, 42, 0.78);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.authgate-card {
+  width: min(560px, 100%);
+  background: #ffffff;
+  border-radius: 24px;
+  overflow: hidden;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.45);
+  border: 1px solid #e2e8f0;
+}
+
+.authgate-hero {
+  background: linear-gradient(135deg, #1d4ed8 0%, #1e3a8a 65%, #312e81 100%);
+  color: #fff;
+  padding: 22px 24px 18px;
+  text-align: center;
+}
+
+.authgate-badge {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(250, 204, 21, 0.2);
+  border: 1px solid rgba(250, 204, 21, 0.6);
+  color: #fde047;
+  font-size: 11.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 8px;
+}
+
+.authgate-hero h2 {
+  margin: 0 0 6px;
+  font-size: 24px;
+  font-weight: 900;
+}
+
+.authgate-hero p {
+  margin: 0;
+  font-size: 14px;
+  color: #dbeafe;
+}
+
+.authgate-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 16px 22px 0;
+}
+
+.authgate-tab {
+  padding: 11px 12px;
+  border-radius: 14px;
+  border: 2px solid #e2e8f0;
+  background: #f8fafc;
+  color: #334155;
+  font-size: 14px;
+  font-weight: 800;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+.authgate-tab small {
+  font-size: 11.5px;
+  font-weight: 600;
+  opacity: 0.8;
+}
+
+.authgate-tab.active {
+  border-color: #2563eb;
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+.authgate-form {
+  padding: 18px 22px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.authgate-subtabs {
+  display: flex;
+  gap: 8px;
+}
+
+.authgate-subtab {
+  flex: 1;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #f1f5f9;
+  color: #475569;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.authgate-subtab.on {
+  background: #1d4ed8;
+  color: #fff;
+}
+
+.authgate-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.authgate-field label {
+  font-size: 13px;
+  font-weight: 800;
+  color: #1e293b;
+}
+
+.authgate-field input {
+  padding: 11px 13px;
+  border-radius: 12px;
+  border: 1.5px solid #cbd5e1;
+  font-size: 15px;
+  outline: none;
+}
+
+.authgate-field input:focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+}
+
+.authgate-hint {
+  font-size: 12.5px;
+  color: #64748b;
+  margin: 0;
+}
+
+.authgate-submit {
+  padding: 13px 16px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #2563eb, #1d4ed8);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 900;
+  box-shadow: 0 8px 18px rgba(37, 99, 235, 0.28);
+}
+
+.authgate-submit.guest {
+  background: linear-gradient(135deg, #16a34a, #15803d);
+  box-shadow: 0 8px 18px rgba(22, 163, 74, 0.25);
+}
+
+.authgate-err {
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: #fef2f2;
+  color: #b91c1c;
+  font-size: 13px;
+  font-weight: 700;
+  margin: 0;
+}
+
+@media (max-width: 760px) {
+  .avstore-body {
+    grid-template-columns: 1fr;
+  }
+  .avstore-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

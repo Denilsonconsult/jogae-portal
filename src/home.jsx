@@ -185,14 +185,14 @@ export function Header({ ctx }) {
             onClick={() => toggle('profile')}
           >
             <span className="online">
-              <Avatar id={user.avatar} frame={user.frame} />
+              <Avatar id={user.avatar} config={user.avatarConfig} frame={user.frame} />
             </span>
             <ChevronDown size={17} strokeWidth={2.6} />
           </button>
           {menu === 'profile' && (
             <div className="popover" onClick={dismiss}>
               <div className="person">
-                <Avatar id={user.avatar} frame={user.frame} />
+                <Avatar id={user.avatar} config={user.avatarConfig} frame={user.frame} />
                 <span>
                   <b>{user.name}</b>
                   <small>
@@ -203,6 +203,10 @@ export function Header({ ctx }) {
               <button onClick={() => open('perfil')}>
                 <UserRoundPen />
                 Meu perfil
+              </button>
+              <button onClick={() => open('avatares')}>
+                <Sparkles />
+                Loja de Avatares
               </button>
               {user.demo !== false && (
                 <button onClick={() => open('loja')}>
@@ -230,17 +234,16 @@ export function Header({ ctx }) {
                 <DoorOpen />
                 Entrar em uma sala
               </button>
-              {user.login ? (
-                <button onClick={ctx.logout}>
-                  <LogOut />
-                  Sair da conta
-                </button>
-              ) : (
+              {!user.login && (
                 <button className="accent" onClick={() => open('conta')}>
                   <LogIn />
                   Entrar ou criar conta
                 </button>
               )}
+              <button onClick={ctx.logout}>
+                <LogOut />
+                {user.login ? 'Sair da conta' : 'Sair do site'}
+              </button>
             </div>
           )}
           {menu === 'bell' && (
@@ -569,7 +572,7 @@ export function Ranking({ ctx }) {
                   {p.place}º
                 </span>
                 <span>
-                  <Avatar id={p.avatar} frame={p.frame} />
+                  <Avatar id={p.avatar} config={p.avatarConfig} frame={p.frame} />
                   {p.name}
                   {p.id === ctx.user.id ? ' (você)' : ''}
                 </span>

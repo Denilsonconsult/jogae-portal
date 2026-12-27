@@ -15,6 +15,7 @@ import { safeHeaders, guard, digest } from './api/safety.mjs'
 import { setupStore } from './api/store.mjs'
 import { setupLobbies, HALLS, pushHallLog } from './api/lobbies.mjs'
 import { setupOffers } from './api/offers.mjs'
+import { setupAvatars } from './api/avatars.mjs'
 import { setupRealtime } from './api/realtime.mjs'
 import { setupPgBridge } from './api/pg-bridge.mjs'
 import { mountAsaasWebhook, setupAsaasRoutes } from './api/asaas.mjs'
@@ -68,13 +69,20 @@ const stats = (id) =>
     "SELECT count(*) AS matches, coalesce(sum(outcome='win'),0) AS wins, coalesce(sum(points),0) AS points FROM scores WHERE player=?",
     id,
   )
+let avatars = { getConfig: () => null }
 function profile(id) {
   const p = get('SELECT id,name,avatar,login,favorites FROM players WHERE id=?', id)
-  return { ...p, favorites: JSON.parse(p.favorites), ...stats(id), ...store.summary(id) }
+  return {
+    ...p,
+    favorites: JSON.parse(p.favorites),
+    avatarConfig: avatars.getConfig(id),
+    ...stats(id),
+    ...store.summary(id),
+  }
 }
 function identity(id) {
   const row = get('SELECT id,name,avatar FROM players WHERE id=?', id)
-  return row && { ...row, frame: store.summary(id).frame }
+  return row && { ...row, frame: store.summary(id).frame, avatarConfig: avatars.getConfig(id) }
 }
 function session(res, id) {
   const key = token()
@@ -143,8 +151,9 @@ app.use('/api', (req, res, next) => {
 })
 const deps = { app, db, get, run, all, rooms, identity, limit, check }
 const store = setupStore(deps)
+avatars = setupAvatars(deps)
 const access = setupAccess(deps)
-setupPresence({ ...deps, HALLS })
+setupPresence({ ...deps, HALLS, getAvatarConfig: avatars.getConfig })
 setupLobbies({ ...deps, broadcast: realtime.broadcast })
 setupOffers({ ...deps, broadcast: realtime.broadcast })
 pgBridge = setupPgBridge({ all })
@@ -274,7 +283,7 @@ app.get('/api/ranking', (req, res) => {
     game,
     req.uid,
   )
-  res.json(rows.map((p) => ({ ...p, frame: store.summary(p.id).frame })))
+  res.json(rows.map((p) => ({ ...p, frame: store.summary(p.id).frame, avatarConfig: avatars.getConfig(p.id) })))
 })
 
 function save(r) {

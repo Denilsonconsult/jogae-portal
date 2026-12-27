@@ -129,7 +129,7 @@ export function OnlineList({ ctx }) {
       </div>
       {list.map((p) => (
         <div key={p.id} className="friend-line">
-          <Avatar id={p.avatar} />
+          <Avatar id={p.avatar} config={p.avatarConfig} />
           <span>
             <strong>
               {p.id === ctx.user.id ? 'Você' : p.name} <small>#{p.id}</small>
@@ -208,7 +208,7 @@ export function Teams({ match, block, busy }) {
               <div key={i} className={'teammate' + (turn ? ' moving' : '')}>
                 {player ? (
                   <>
-                    <Avatar id={player.avatar} frame={player.frame} />
+                    <Avatar id={player.avatar} config={player.avatarConfig} frame={player.frame} />
                     <span title={player.name}>{seat === i ? 'Você' : player.name}</span>
                     {race && <i className={pawnStyle[i]} title={colors[i]} aria-label={colors[i]} />}
                     {s?.hands && (
@@ -300,7 +300,7 @@ export function ConnectedFriends({ ctx }) {
       return
     }
     const gId = friend.game && byId[friend.game]?.room ? friend.game : 'buraco'
-    const hId = friend.hall || 'abismo'
+    const hId = friend.hall || 'aracaju'
     ctx.openLobby(gId, hId)
   }
 
@@ -330,7 +330,7 @@ export function ConnectedFriends({ ctx }) {
               : 'Disponível no saguão'
           return (
             <div key={p.id} className="friend-row">
-              <Avatar id={p.avatar} />
+              <Avatar id={p.avatar} config={p.avatarConfig} />
               <div className="friend-meta">
                 <b>
                   <i className="f-online" />
@@ -353,7 +353,7 @@ export function ConnectedFriends({ ctx }) {
                 <button
                   type="button"
                   className="friend-play-btn ghost"
-                  onClick={() => ctx.openLobby('buraco', 'abismo')}
+                  onClick={() => ctx.openLobby('buraco', 'aracaju')}
                 >
                   Salas
                 </button>

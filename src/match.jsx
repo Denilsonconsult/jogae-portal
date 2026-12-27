@@ -316,7 +316,7 @@ export function Match({ initial, ctx, onRestart }) {
           {players.map((v, i) =>
             v?.id && i > 0 ? (
               <button key={v.id} onClick={() => block(v.id)}>
-                <Avatar id={v.avatar} frame={v.frame} />
+                <Avatar id={v.avatar} config={v.avatarConfig} frame={v.frame} />
                 {v.name} • #{v.id}
                 <Ban size={18} />
               </button>
@@ -406,7 +406,7 @@ export function Match({ initial, ctx, onRestart }) {
               <div className="versus">
                 {[s.me, 1 - s.me].map((i) => (
                   <div key={i} className={'player ' + (s.turn === i && !done ? 'on' : '')}>
-                    <Avatar id={players[i].avatar} frame={players[i].frame} />
+                    <Avatar id={players[i].avatar} config={players[i].avatarConfig} frame={players[i].frame} />
                     <span>
                       <b>{i === s.me ? 'Você' : players[i].name}</b>
                       <small>

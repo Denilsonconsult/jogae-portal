@@ -10,6 +10,8 @@ import { Blocks } from './moderation'
 import { Match } from './match'
 import { Lobbies, DailyBonus } from './lobbies'
 import { OfferPopup, OffersAdmin } from './offers'
+import { AvatarStore } from './avatar-store'
+import { AuthGate } from './auth-gate'
 import '@fontsource-variable/nunito'
 import '@fontsource-variable/plus-jakarta-sans'
 import './style.css'
@@ -29,7 +31,8 @@ function App() {
   const [page, setPage] = useState(route)
   const [rankId, setRankId] = useState('')
   const [lobbyGame, setLobbyGame] = useState('buraco')
-  const [lobbyHall, setLobbyHall] = useState('abismo')
+  const [lobbyHall, setLobbyHall] = useState('aracaju')
+  const [needGate, setNeedGate] = useState(false)
   const [activeOffers, setActiveOffers] = useState([])
   const [showOfferPopup, setShowOfferPopup] = useState(false)
   const [filter, setFilter] = useState('Todos')
@@ -54,10 +57,21 @@ function App() {
       const u = await api('me')
       setUser(u)
       setOffline(false)
+      if (u?.login) {
+        localStorage.setItem('jogae_mode', 'official')
+        setNeedGate(false)
+      } else if (!localStorage.getItem('jogae_mode')) {
+        setNeedGate(true)
+      }
       return u
     } catch (e) {
       setOffline(true)
     }
+  }
+  function requireAccess() {
+    if (user?.login || localStorage.getItem('jogae_mode')) return true
+    setNeedGate(true)
+    return false
   }
   async function reloadOffers(autoOpen = false) {
     try {
@@ -163,6 +177,7 @@ function App() {
     lobbyHall,
     setLobbyHall,
     openLobby: (gameId, hallId) => {
+      if (!requireAccess()) return
       if (gameId) setLobbyGame(gameId)
       if (hallId) setLobbyHall(hallId)
       go('salas')
@@ -184,6 +199,7 @@ function App() {
     refresh,
     reloadOffers: () => reloadOffers(false),
     room: (id, join = false, pairs = false, only = null, variant) => {
+      if (!requireAccess()) return
       setError('')
       setModal({ type: 'sala', id, join, pairs, only, variant })
     },
@@ -212,12 +228,23 @@ function App() {
     logout: (everywhere = false) =>
       run(async () => {
         await api(everywhere === true ? 'logout-all' : 'logout', {})
+        localStorage.removeItem('jogae_mode')
+        sessionStorage.removeItem('room')
+        setMatch(null)
+        setRejoin('')
+        close()
         await refresh()
-        notify('Você saiu da conta.')
+        setNeedGate(true)
+        notify('Você saiu do site. Escolha como entrar novamente.')
       }),
-    start: (id, invite = false, only = null, pairs = false, variant, hall = null, stake = 500) =>
-      run(() => enter(api('match', { id, invite, only, pairs, variant, hall, stake }))),
-    join: (code) => run(() => enter(api('match/' + code + '/join', {}))),
+    start: (id, invite = false, only = null, pairs = false, variant, hall = null, stake = 500) => {
+      if (!requireAccess()) return
+      return run(() => enter(api('match', { id, invite, only, pairs, variant, hall, stake })))
+    },
+    join: (code) => {
+      if (!requireAccess()) return
+      return run(() => enter(api('match/' + code + '/join', {})))
+    },
     leave: () => {
       setMatch(null)
       sessionStorage.removeItem('room')
@@ -231,6 +258,9 @@ function App() {
       break
     case 'loja':
       content = <Shop ctx={ctx} />
+      break
+    case 'avatares':
+      content = <AvatarStore ctx={ctx} />
       break
     case 'bloqueados':
       content = <Blocks ctx={ctx} />
@@ -305,7 +335,7 @@ function App() {
             <h4>Seu perfil</h4>
             <ul className="footer-list">
               <li><button type="button" onClick={() => open('online')}>Jogadores online</button></li>
-              <li><button type="button" onClick={() => open('perfil')}>Personalizar avatar</button></li>
+              <li><button type="button" onClick={() => open('avatares')}>Loja de avatares</button></li>
               <li><button type="button" onClick={() => open('historico')}>Histórico</button></li>
               <li><button type="button" onClick={() => open('bonus')}>Bônus diário</button></li>
             </ul>
@@ -332,7 +362,7 @@ function App() {
       </footer>
       {modal && (
         <Modal
-          extra={modal.type === 'loja' ? 'store' : ''}
+          extra={modal.type === 'loja' ? 'store' : modal.type === 'avatares' ? 'avatar-store-modal' : ''}
           key={modal.type}
           label={modal.type}
           onClose={close}
@@ -355,8 +385,11 @@ function App() {
           }
         />
       )}
-      {showOfferPopup && (
+      {showOfferPopup && !needGate && (
         <OfferPopup offers={activeOffers} onClose={() => setShowOfferPopup(false)} ctx={ctx} />
+      )}
+      {needGate && page !== 'ofertas-admin' && (
+        <AuthGate ctx={ctx} onDone={() => setNeedGate(false)} />
       )}
       {notice && (
         <div className="toast" role="status">

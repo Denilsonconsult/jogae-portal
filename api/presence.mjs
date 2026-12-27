@@ -1,5 +1,5 @@
 // Presença efêmera por aba com rastreamento de jogo, sala e mesa atual.
-export function setupPresence({ app, db, get, run, all, check, rooms, limit, HALLS = [] }) {
+export function setupPresence({ app, db, get, run, all, check, rooms, limit, HALLS = [], getAvatarConfig }) {
   const hallNameById = new Map(HALLS.map((h) => [h.id, h.name]))
   db.exec(`CREATE TEMP TABLE activity(
     session TEXT NOT NULL,
@@ -52,6 +52,7 @@ export function setupPresence({ app, db, get, run, all, check, rooms, limit, HAL
         id: p.id,
         name: p.name,
         avatar: p.avatar,
+        avatarConfig: getAvatarConfig ? getAvatarConfig(p.id) : null,
         game: gameId,
         hall: hallId,
         hallName: hallId ? hallNameById.get(hallId) || hallId : null,
