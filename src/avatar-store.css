@@ -942,3 +942,182 @@ dialog.modal.avatar-store-modal > .modalinner > .close.icon:hover {
   color: #6366f1;
   font-weight: 700;
 }
+
+/* v6.0.0 — Compositor Modular 2.5D (Corpo Base Pintado + Camadas Alinhadas) */
+.jg-custom25-wrap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  user-select: none;
+  pointer-events: none;
+}
+
+.jg-custom25-wrap.is-full {
+  aspect-ratio: 420 / 620;
+  max-height: 100%;
+  max-width: 100%;
+}
+
+.jg-custom25-wrap.is-head {
+  transform: scale(1.62);
+  transform-origin: 50% 13%;
+}
+
+.jg-custom25-base,
+.jg-custom25-layer,
+.jg-custom25-wings {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.jg-custom25-wings {
+  z-index: 1;
+}
+
+.jg-custom25-base {
+  z-index: 2;
+  filter: drop-shadow(0 8px 14px rgba(15, 23, 42, 0.35));
+}
+
+.jg-custom25-layer {
+  z-index: 3;
+}
+
+.ludi-subrail {
+  max-height: 435px;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.ludi-subrail::-webkit-scrollbar {
+  display: none;
+}
+
+.ludi-subbar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid #e2e8f0;
+  flex-wrap: wrap;
+}
+
+.ludi-subbar-head strong {
+  font-size: 13px;
+  font-weight: 900;
+  color: #312e81;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.ludi-haircolor-strip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.ludi-hc-dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid #cbd5e1;
+  cursor: pointer;
+  padding: 0;
+  transition: transform 0.14s ease;
+}
+
+.ludi-hc-dot.active {
+  border-color: #4f46e5;
+  transform: scale(1.18);
+  box-shadow: 0 0 0 2px #c7d2fe;
+}
+
+/* Miniaturas limpas do Estúdio PERSONALIZAR */
+.ludi-mod-orb {
+  width: 66px;
+  height: 66px;
+  border-radius: 50%;
+  border: 3px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 8px 18px rgba(15, 23, 42, 0.28);
+}
+
+.ludi-mod-badge {
+  width: 72px;
+  height: 72px;
+  border-radius: 20px;
+  display: grid;
+  place-items: center;
+  border: 2.5px solid rgba(255, 255, 255, 0.72);
+  box-shadow: 0 8px 16px rgba(15, 23, 42, 0.25);
+  background: linear-gradient(145deg, #4f46e5, #312e81);
+}
+
+.ludi-mod-badge.is-face {
+  background: linear-gradient(145deg, #6366f1, #4338ca);
+}
+
+.ludi-face-pill {
+  width: 34px;
+  height: 44px;
+  border-radius: 50% 50% 45% 45%;
+  background: linear-gradient(180deg, #fde68a, #d97706);
+  border: 2.5px solid #fff;
+}
+
+.ludi-mod-badge.is-eye {
+  background: linear-gradient(145deg, #1e293b, #0f172a);
+}
+
+.ludi-eye-iris {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 4px solid #ffffff;
+  box-shadow: inset 0 0 0 6px rgba(15, 23, 42, 0.25);
+}
+
+.ludi-mod-badge.is-hat {
+  background: linear-gradient(145deg, #f59e0b, #b45309);
+}
+
+.ludi-mod-badge.is-glasses {
+  background: linear-gradient(145deg, #0ea5e9, #1d4ed8);
+}
+
+.ludi-mod-badge.is-neck {
+  background: linear-gradient(145deg, #eab308, #854d0e);
+}
+
+.ludi-mod-badge.is-hand {
+  background: linear-gradient(145deg, #10b981, #047857);
+}
+
+.ludi-mod-badge.is-extra {
+  background: linear-gradient(145deg, #ec4899, #7e22ce);
+}
+
+.ludi-jersey-mini {
+  width: 84px;
+  height: 84px;
+  filter: drop-shadow(0 5px 10px rgba(15, 23, 42, 0.28));
+}
+
+.ludi-modal-fig {
+  width: 72px;
+  height: 98px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}

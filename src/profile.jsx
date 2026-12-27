@@ -28,7 +28,7 @@ import {
 import { api, Art, Avatar } from './ui'
 import { VipBadge } from './club-suite'
 import { LevelBadge } from './game-panel'
-import { AVATAR_CATALOG, DEFAULT_AVATAR_CONFIG } from './avatar-catalog.mjs'
+import { KIT_AVATARS, DEFAULT_AVATAR_CONFIG } from './avatar-catalog.mjs'
 import { games, byId } from './data.mjs'
 import './profile.css'
 
@@ -126,15 +126,15 @@ function Identity({ person, closet }) {
 function AvailableAvatars({ config, onSelect }) {
   const wardrobe = useData('avatars')
   if (!wardrobe.data) return <Loading resource={wardrobe} />
-  const items = AVATAR_CATALOG.filter(
-    (item) => item.slot === 'costume' && (!item.price || wardrobe.data.owned.includes(item.id)),
+  const items = KIT_AVATARS.filter(
+    (item) => !item.price || wardrobe.data.owned.includes(item.id),
   )
   return (
     <div className="pf-faces" role="group" aria-label="Minhas fantasias no armário">
       {items.map((item) => {
         const base = { ...DEFAULT_AVATAR_CONFIG, ...(config || wardrobe.data.config) }
-        const next = { ...base, avatarId: item.id }
-        const active = base.avatarId === item.id
+        const next = { ...base, mode: 'kit', avatarId: item.id }
+        const active = base.mode !== 'custom' && base.avatarId === item.id
         return (
           <button
             type="button"

@@ -2,11 +2,14 @@ import { randomUUID } from 'node:crypto'
 import {
   AVATAR_CATALOG,
   AVATAR_BY_ID,
+  KIT_AVATARS,
+  MODULAR_ITEMS,
   DEFAULT_AVATAR_CONFIG,
   normalizeAvatarConfig,
+  equippedItemIds,
 } from '../src/avatar-catalog.mjs'
 
-const free = new Set(AVATAR_CATALOG.filter((item) => item.price === 0).map((item) => item.id))
+const free = new Set(AVATAR_CATALOG.filter((item) => !item.price).map((item) => item.id))
 
 export function setupAvatars({ app, db, get, all, run, limit, check, store }) {
   db.exec(`
@@ -52,6 +55,8 @@ export function setupAvatars({ app, db, get, all, run, limit, check, store }) {
     }
     return {
       totalItems: AVATAR_CATALOG.length,
+      totalKits: KIT_AVATARS.length,
+      totalModular: MODULAR_ITEMS.length,
       owned: [...owned],
       config: getConfig(uid) || { ...DEFAULT_AVATAR_CONFIG },
       balance: store.enabled ? store.summary(uid).chips : 0,
@@ -66,29 +71,62 @@ export function setupAvatars({ app, db, get, all, run, limit, check, store }) {
     limit('avatar-buy:' + uid, 50)
     check(store.enabled, 'A loja de fichas está desativada no momento.', 403)
     const { itemId, items, config: nextCfg, confirm } = req.body || {}
-    const id = itemId || (Array.isArray(items) ? items[0] : null)
-    const item = AVATAR_BY_ID.get(id)
-    check(Boolean(item), 'Avatar não encontrado na loja.', 404)
-    check(confirm === item.price, 'O preço mudou. Confira o valor na loja.', 409)
+    const rawIds = Array.isArray(items) && items.length ? items : itemId ? [itemId] : []
+    const uniqueIds = [...new Set(rawIds.filter((id) => typeof id === 'string'))]
+    check(uniqueIds.length > 0 && uniqueIds.length <= 15, 'Selecione ao menos um item válido.', 400)
+
+    const resolved = uniqueIds.map((id) => {
+      const it = AVATAR_BY_ID.get(id)
+      check(Boolean(it), 'Item não encontrado na loja.', 404)
+      return it
+    })
+
+    const toBuy = resolved.filter((it) => it.price > 0 && !owns(uid, it.id))
+    check(toBuy.length > 0, 'Os itens selecionados já estão no seu armário.', 409)
+
+    const total = toBuy.reduce((sum, it) => sum + it.price, 0)
+    check(confirm === total, 'O preço mudou. Confira o valor na loja.', 409)
 
     store.atomic(() => {
-      check(!owns(uid, item.id), 'Este avatar já está no seu armário.', 409)
-      check(store.summary(uid).chips >= item.price, 'Saldo de fichas insuficiente para a troca.', 402)
+      const fresh = toBuy.filter((it) => !owns(uid, it.id))
+      check(fresh.length === toBuy.length, 'Um ou mais itens já foram adquiridos.', 409)
+      check(store.summary(uid).chips >= total, 'Saldo de fichas insuficiente para a troca.', 402)
       const stamp = Date.now()
-      run('INSERT OR IGNORE INTO avatar_wardrobe (player, item_id, stamp) VALUES (?,?,?)', uid, item.id, stamp)
+      for (const it of fresh) {
+        run('INSERT OR IGNORE INTO avatar_wardrobe (player, item_id, stamp) VALUES (?,?,?)', uid, it.id, stamp)
+      }
+      const label =
+        fresh.length === 1
+          ? 'Avatar · ' + fresh[0].name
+          : `Avatar · ${fresh.length} itens (${fresh[0].name} +${fresh.length - 1})`
       run(
         'INSERT INTO demo_ledger (id,player,amount,label,stamp) VALUES (?,?,?,?,?)',
         randomUUID(),
         uid,
-        -item.price,
-        'Avatar · ' + item.name,
+        -total,
+        label,
         stamp,
       )
-      const bg = nextCfg?.bg ?? getConfig(uid)?.bg
-      equip(uid, normalizeAvatarConfig({ avatarId: item.id, bg }))
+      const current = getConfig(uid) || { ...DEFAULT_AVATAR_CONFIG }
+      let finalCfg
+      if (nextCfg && typeof nextCfg === 'object' && !Array.isArray(nextCfg)) {
+        finalCfg = normalizeAvatarConfig(nextCfg)
+      } else if (fresh.length === 1 && fresh[0].slot === 'kit') {
+        finalCfg = normalizeAvatarConfig({ ...current, mode: 'kit', avatarId: fresh[0].id })
+      } else {
+        const patch = { ...current, mode: 'custom' }
+        for (const it of fresh) {
+          if (it.slot && it.slot !== 'kit') patch[it.slot] = it.id
+        }
+        finalCfg = normalizeAvatarConfig(patch)
+      }
+      for (const eqId of equippedItemIds(finalCfg)) {
+        check(owns(uid, eqId), 'Adquira todos os itens equipados antes de salvar.', 403)
+      }
+      equip(uid, finalCfg)
     })
 
-    res.json({ ok: true, item, ...state(uid) })
+    res.json({ ok: true, items: toBuy, item: toBuy[0], total, ...state(uid) })
   })
 
   app.post('/api/avatars/equip', (req, res) => {
@@ -96,7 +134,9 @@ export function setupAvatars({ app, db, get, all, run, limit, check, store }) {
     const incoming = req.body?.config
     check(incoming && typeof incoming === 'object' && !Array.isArray(incoming), 'Configuração inválida.')
     const cfg = normalizeAvatarConfig(incoming)
-    check(owns(req.uid, cfg.avatarId), 'Adquira este avatar na loja antes de equipá-lo.', 403)
+    for (const id of equippedItemIds(cfg)) {
+      check(owns(req.uid, id), 'Adquira este item na loja antes de equipá-lo.', 403)
+    }
     equip(req.uid, cfg)
     res.json({ ok: true, ...state(req.uid) })
   })
