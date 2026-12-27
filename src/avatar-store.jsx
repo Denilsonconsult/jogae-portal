@@ -4,22 +4,14 @@ import {
   Coins,
   Crown,
   DoorClosed,
-  Eye,
-  Footprints,
-  Glasses,
+  Flag,
   Globe,
-  HardHat,
-  Mic,
-  MoreHorizontal,
   Palette,
   RotateCcw,
-  Scissors,
   Shirt,
   ShoppingCart,
-  Smile,
   Sparkles,
   Star,
-  User,
   X,
 } from 'lucide-react'
 import { api } from './ui'
@@ -29,22 +21,18 @@ import {
   BG_BY_ID,
   BG_OPTIONS,
   DEFAULT_AVATAR_CONFIG,
-  HAIR_COLORS,
   MAIN_TABS,
-  SKIN_TONES,
-  SUB_TABS,
-  equippedItemIds,
   normalizeAvatarConfig,
   sortCatalogItems,
 } from './avatar-catalog.mjs'
-import { AvatarFigure, ItemThumb } from './avatar-paperdoll'
 import './avatar-store.css'
 
 const fmt = (n) => Number(n || 0).toLocaleString('pt-BR')
 
-// Componente usado globalmente (header, mesas, lobbies, ranking, perfil)
+// Componente global de avatar usado em todo o site (cabeçalho, mesas, salas, ranking, perfil)
 export function CustomAvatarSvg({ config, className = '', mode = 'head' }) {
   const cfg = normalizeAvatarConfig(config)
+  const item = AVATAR_BY_ID.get(cfg.avatarId) || AVATAR_CATALOG[0]
   const bg = BG_BY_ID.get(cfg.bg) || BG_OPTIONS[0]
   return (
     <span
@@ -52,7 +40,13 @@ export function CustomAvatarSvg({ config, className = '', mode = 'head' }) {
       style={{ background: `linear-gradient(155deg, ${bg.c1}, ${bg.c2})` }}
       aria-hidden="true"
     >
-      <AvatarFigure config={cfg} mode={mode} />
+      <img
+        src={item.img}
+        alt=""
+        className={'jg-full-avatar-img ' + (mode === 'head' ? 'is-head' : 'is-full')}
+        loading={mode === 'full' ? 'lazy' : 'eager'}
+        decoding="async"
+      />
     </span>
   )
 }
@@ -61,71 +55,29 @@ function MainTabIcon({ icon }) {
   switch (icon) {
     case 'star':
       return <Star size={22} fill="#fde047" color="#b45309" />
-    case 'face':
-      return <Smile size={22} color="#1e40af" />
-    case 'hair':
-      return <Scissors size={22} color="#7e22ce" />
-    case 'shirt':
-      return <Shirt size={22} color="#0369a1" />
-    case 'hat':
-      return <HardHat size={22} color="#0f766e" />
-    case 'costume':
-      return <Crown size={22} color="#b45309" />
-    default:
-      return <Sparkles size={20} />
-  }
-}
-
-function SubTabIcon({ icon }) {
-  switch (icon) {
-    case 'head':
-      return <User size={18} />
-    case 'brows':
-      return <span className="ludi-mini-glyph">⌒⌒</span>
-    case 'eyes':
-      return <Eye size={18} />
-    case 'nose':
-      return <span className="ludi-mini-glyph">👃</span>
-    case 'mouth':
-      return <Smile size={18} />
-    case 'beard':
-      return <span className="ludi-mini-glyph">🧔</span>
-    case 'haircut':
-      return <Scissors size={18} />
     case 'globe':
-      return <Globe size={18} />
-    case 'tshirt':
-      return <Shirt size={18} />
-    case 'pants':
-      return <span className="ludi-mini-glyph">👖</span>
-    case 'dress':
-      return <span className="ludi-mini-glyph">👘</span>
-    case 'coat':
-      return <span className="ludi-mini-glyph">🧥</span>
-    case 'hat':
-      return <HardHat size={18} />
-    case 'glasses':
-      return <Glasses size={18} />
-    case 'neck':
-      return <Sparkles size={18} />
-    case 'shoes':
-      return <Footprints size={18} />
-    case 'mic':
-      return <Mic size={18} />
+      return <Globe size={22} color="#0369a1" />
+    case 'brasil':
+      return <Flag size={22} color="#15803d" />
+    case 'shirt':
+      return <Shirt size={22} color="#1d4ed8" />
+    case 'crown':
+      return <Crown size={22} color="#b45309" />
+    case 'costume':
+      return <Sparkles size={22} color="#7e22ce" />
     default:
-      return <MoreHorizontal size={18} />
+      return <Star size={20} />
   }
 }
 
-function BuyConfirmModal({ items, balance, busy, error, onCancel, onConfirm, onGoShop }) {
+function BuyConfirmModal({ item, balance, busy, error, onCancel, onConfirm, onGoShop }) {
   const ref = useRef(null)
   useEffect(() => {
     const el = ref.current
     el?.showModal()
     return () => el?.close()
   }, [])
-  const total = items.reduce((s, i) => s + i.price, 0)
-  const enough = balance >= total
+  const enough = balance >= item.price
 
   return (
     <dialog
@@ -142,21 +94,18 @@ function BuyConfirmModal({ items, balance, busy, error, onCancel, onConfirm, onG
           <X size={18} />
         </button>
       </div>
-      <ul className="ludi-modal-list">
-        {items.map((it) => (
-          <li key={it.id}>
-            <span>{it.name}</span>
-            <strong>
-              <Coins size={14} /> {fmt(it.price)}
-            </strong>
-          </li>
-        ))}
-      </ul>
+      <div className="ludi-modal-preview">
+        <img src={item.img} alt={item.name} />
+        <div>
+          <strong>{item.name}</strong>
+          {item.country && <small>{item.country}</small>}
+        </div>
+      </div>
       <div className="ludi-modal-totals">
         <div>
-          <span>Total da troca</span>
+          <span>Valor do avatar</span>
           <strong>
-            <Coins size={15} /> {fmt(total)} fichas
+            <Coins size={15} /> {fmt(item.price)} fichas
           </strong>
         </div>
         <div>
@@ -195,7 +144,6 @@ const SORT_OPTIONS = [
 export function AvatarStore({ ctx, go }) {
   const [mode, setMode] = useState('store') // 'store' (Loja) | 'wardrobe' (Armário)
   const [tab, setTab] = useState('especial')
-  const [sub, setSub] = useState('skin')
   const [sortMode, setSortMode] = useState('newest')
   const [sortOpen, setSortOpen] = useState(false)
   const [paletteOpen, setPaletteOpen] = useState(false)
@@ -243,7 +191,7 @@ export function AvatarStore({ ctx, go }) {
     setSortOpen(false)
     setPaletteOpen(false)
     if (nextMode === 'wardrobe' && tab === 'especial') {
-      setTab('fantasias')
+      setTab('vip')
     }
   }
 
@@ -251,23 +199,12 @@ export function AvatarStore({ ctx, go }) {
     setTab(nextTab)
     setSortOpen(false)
     setPaletteOpen(false)
-    const subs = SUB_TABS[nextTab]
-    if (subs?.length) setSub(subs[0].id)
   }
-
-  // Zoom automático igual ao Ludijogos: rosto para Facial/Cabelos/Chapéus/Óculos/Colares, corpo inteiro para o resto!
-  const stageZoom = useMemo(() => {
-    if (tab === 'facial' || tab === 'cabelos') return 'head'
-    if (tab === 'acessorios' && ['hat', 'glasses', 'neck'].includes(sub)) return 'head'
-    return 'full'
-  }, [tab, sub])
 
   const visibleTabs = useMemo(
     () => (mode === 'wardrobe' ? MAIN_TABS.filter((t) => !t.storeOnly) : MAIN_TABS),
     [mode],
   )
-
-  const currentSubs = SUB_TABS[tab] || []
 
   const items = useMemo(() => {
     let list
@@ -276,71 +213,22 @@ export function AvatarStore({ ctx, go }) {
     } else if (tab === 'fantasias') {
       list = AVATAR_CATALOG.filter((it) => it.category === 'fantasias')
     } else {
-      list = AVATAR_CATALOG.filter((it) => it.category === tab && it.sub === sub)
+      list = AVATAR_CATALOG.filter((it) => it.category === tab)
     }
     if (mode === 'wardrobe') {
+      // No Armário, mostra todos os avatares já adquiridos naquela aba (ou todos se escolher 'fantasias' / 'vip')
       list = list.filter((it) => !it.price || ownedSet.has(it.id))
     }
     return sortCatalogItems(list, sortMode)
-  }, [tab, sub, mode, ownedSet, sortMode])
+  }, [tab, mode, ownedSet, sortMode])
 
-  function isItemEquipped(item) {
-    if (item.slot === 'costume') return draft.costume === item.id
-    return !draft.costume && draft[item.slot] === item.id
-  }
-
-  function toggleItem(item) {
-    setDraft((prev) => {
-      if (item.slot === 'costume') {
-        const already = prev.costume === item.id
-        return { ...prev, costume: already ? null : item.id }
-      }
-      const already = !prev.costume && prev[item.slot] === item.id
-      const fallback = DEFAULT_AVATAR_CONFIG[item.slot]
-      const next = { ...prev, costume: null, [item.slot]: already ? fallback : item.id }
-      if (item.slot === 'dress' && item.id !== 'dress_none') {
-        next.coat = 'coat_none'
-      }
-      return next
-    })
-  }
-
-  function removeItem(e, item) {
-    e.stopPropagation()
-    setDraft((prev) => {
-      if (item.slot === 'costume') return { ...prev, costume: null }
-      return { ...prev, [item.slot]: DEFAULT_AVATAR_CONFIG[item.slot] }
-    })
-  }
-
-  function stripAll() {
-    setDraft({
-      ...DEFAULT_AVATAR_CONFIG,
-      costume: null,
-      skin: draft.skin,
-      eyes: draft.eyes,
-      brows: draft.brows,
-      nose: draft.nose,
-      mouth: draft.mouth,
-      hair: draft.hair,
-      hairColor: draft.hairColor,
-      bg: draft.bg,
-    })
-    flash('Acessórios e fantasias removidos!')
-  }
-
-  // Itens atualmente experimentados no preview que o usuário ainda não comprou
-  const unownedInDraft = useMemo(() => {
-    const ids = equippedItemIds(draft)
-    return ids
-      .map((id) => AVATAR_BY_ID.get(id))
-      .filter((it) => it && it.price > 0 && !ownedSet.has(it.id))
-  }, [draft, ownedSet])
-
+  const selectedItem = AVATAR_BY_ID.get(draft.avatarId) || AVATAR_CATALOG[0]
+  const needsBuy = selectedItem.price > 0 && !ownedSet.has(selectedItem.id)
   const hasChanges = JSON.stringify(draft) !== JSON.stringify(savedConfig)
+  const bgObj = BG_BY_ID.get(draft.bg) || BG_OPTIONS[0]
 
   async function saveOrBuy() {
-    if (unownedInDraft.length > 0) {
+    if (needsBuy) {
       setBuyError('')
       setBuyModal(true)
       return
@@ -352,7 +240,7 @@ export function AvatarStore({ ctx, go }) {
       setSavedConfig(norm)
       setDraft(norm)
       if (ctx.refresh) await ctx.refresh()
-      flash('Visual salvo no seu avatar!')
+      flash('Avatar salvo e equipado!')
     } catch (err) {
       flash(err.message || 'Não foi possível salvar o avatar.')
     } finally {
@@ -364,10 +252,9 @@ export function AvatarStore({ ctx, go }) {
     setBusy(true)
     setBuyError('')
     try {
-      const total = unownedInDraft.reduce((s, i) => s + i.price, 0)
       const res = await api('avatars/buy', {
-        items: unownedInDraft.map((i) => i.id),
-        confirm: total,
+        itemId: selectedItem.id,
+        confirm: selectedItem.price,
         config: draft,
       })
       setOwned(res.owned || [])
@@ -377,7 +264,7 @@ export function AvatarStore({ ctx, go }) {
       setDraft(norm)
       setBuyModal(false)
       if (ctx.refresh) await ctx.refresh()
-      flash('Itens comprados e guardados no seu armário!')
+      flash(`${selectedItem.name} guardado no seu armário!`)
     } catch (err) {
       setBuyError(err.message || 'Erro ao concluir compra.')
     } finally {
@@ -385,16 +272,26 @@ export function AvatarStore({ ctx, go }) {
     }
   }
 
-  const activeTabMeta = MAIN_TABS.find((t) => t.id === tab)
-  const bgObj = BG_BY_ID.get(draft.bg) || BG_OPTIONS[0]
+  function resetDefault() {
+    setDraft({ ...DEFAULT_AVATAR_CONFIG })
+    flash('Avatar padrão restaurado.')
+  }
+
+  const ownedTotal = useMemo(
+    () => AVATAR_CATALOG.filter((it) => !it.price || ownedSet.has(it.id)).length,
+    [ownedSet],
+  )
 
   return (
     <section className={'ludi-stage ' + (mode === 'wardrobe' ? 'is-wardrobe' : 'is-store')}>
-      {/* Barra superior discreta de saldo e status */}
       <div className="ludi-header-strip">
         <div className="ludi-title-pill">
           {mode === 'store' ? <ShoppingCart size={16} /> : <DoorClosed size={16} />}
-          <span>{mode === 'store' ? 'Loja de Avatares' : 'Meu Armário'}</span>
+          <span>
+            {mode === 'store'
+              ? `Loja de Avatares · ${AVATAR_CATALOG.length} exclusivos 2.5D`
+              : `Meu Armário · ${ownedTotal} avatares`}
+          </span>
         </div>
         <div className="ludi-balance-pill">
           <Coins size={16} color="#facc15" />
@@ -406,13 +303,13 @@ export function AvatarStore({ ctx, go }) {
       {toast && <div className="ludi-toast">{toast}</div>}
 
       <div className="ludi-main-grid">
-        {/* COLUNA ESQUERDA: Tirar tudo + Crachá (Loja) ou Pedestal (Armário) + Toggle Loja/Armário */}
+        {/* COLUNA ESQUERDA: Crachá (Loja) ou Pedestal Dourado (Armário) */}
         <div className="ludi-left">
-          <button type="button" className="ludi-strip-btn" onClick={stripAll} title="Tirar tudo">
+          <button type="button" className="ludi-strip-btn" onClick={resetDefault} title="Restaurar padrão">
             <span className="ludi-strip-circle">
-              <RotateCcw size={20} />
+              <RotateCcw size={18} />
             </span>
-            <small>Tirar tudo</small>
+            <small>Padrão</small>
           </button>
 
           {mode === 'store' ? (
@@ -421,45 +318,47 @@ export function AvatarStore({ ctx, go }) {
               <div className="ludi-badge-card">
                 <span className="ludi-level-tag">{ctx.user?.level || 1}</span>
                 <div
-                  className={'ludi-avatar-viewport ' + (stageZoom === 'head' ? 'zoom-head' : 'zoom-full')}
+                  className="ludi-avatar-viewport zoom-full"
                   style={{ background: `linear-gradient(160deg, ${bgObj.c1}, ${bgObj.c2})` }}
                 >
-                  <AvatarFigure config={draft} mode={stageZoom} />
+                  <img src={selectedItem.img} alt={selectedItem.name} className="jg-full-avatar-img is-full" />
                 </div>
+                <div className="ludi-selected-title">{selectedItem.name}</div>
                 <button
                   type="button"
-                  className={'ludi-roupa-btn ' + (unownedInDraft.length ? 'is-buy' : '')}
+                  className={'ludi-roupa-btn ' + (needsBuy ? 'is-buy' : '')}
                   onClick={saveOrBuy}
                   disabled={busy}
                 >
                   {busy
                     ? 'SALVANDO...'
-                    : unownedInDraft.length
-                      ? `COMPRAR (${fmt(unownedInDraft.reduce((s, i) => s + i.price, 0))})`
+                    : needsBuy
+                      ? `COMPRAR · ${fmt(selectedItem.price)}`
                       : hasChanges
-                        ? 'USAR ROUPA'
+                        ? 'USAR AVATAR'
                         : 'ROUPA'}
                 </button>
               </div>
             </div>
           ) : (
             <div className="ludi-pedestal-wrap">
-              <div className={'ludi-pedestal-stage ' + (stageZoom === 'head' ? 'zoom-head' : 'zoom-full')}>
-                <AvatarFigure config={draft} mode={stageZoom} />
+              <div className="ludi-pedestal-stage zoom-full">
+                <img src={selectedItem.img} alt={selectedItem.name} className="jg-full-avatar-img is-full" />
               </div>
               <div className="ludi-gold-disc" aria-hidden="true" />
+              <div className="ludi-selected-title is-pedestal">{selectedItem.name}</div>
               <button
                 type="button"
                 className="ludi-roupa-btn is-pedestal"
                 onClick={saveOrBuy}
                 disabled={busy}
               >
-                {busy ? 'SALVANDO...' : hasChanges ? 'SALVAR ROUPA' : 'ROUPA'}
+                {busy ? 'SALVANDO...' : hasChanges ? 'USAR AVATAR' : 'ROUPA'}
               </button>
             </div>
           )}
 
-          {/* Switcher Loja (Carrinho) / Armário (Portas) — igual canto inferior esquerdo do Ludijogos */}
+          {/* Switcher Loja / Armário */}
           <div className="ludi-mode-pill" role="tablist" aria-label="Alternar Loja e Armário">
             <button
               type="button"
@@ -484,7 +383,7 @@ export function AvatarStore({ ctx, go }) {
           </div>
         </div>
 
-        {/* COLUNA DIREITA: ORDENAR + 6 Abas Principais + Sub-abas verticais + Prateleira horizontal */}
+        {/* COLUNA DIREITA: ORDENAR + 6 Abas + Roda de Cores + Prateleira 100% 2.5D */}
         <div className="ludi-right">
           <div className="ludi-topbar">
             <div className="ludi-sort-wrap">
@@ -530,139 +429,79 @@ export function AvatarStore({ ctx, go }) {
                   <span className="ludi-tab-icon">
                     <MainTabIcon icon={t.icon} />
                   </span>
-                  {tab === t.id && <span className="ludi-tab-label">{t.label}</span>}
+                  <span className="ludi-tab-label">{t.label}</span>
                 </button>
               ))}
             </div>
           </div>
 
           <div className="ludi-shelf-area">
-            {/* Barra lateral de Sub-abas + Roda de Cores */}
-            {(currentSubs.length > 0 || tab === 'fantasias') && (
-              <div className="ludi-subrail">
-                {(tab === 'facial' || tab === 'cabelos' || tab === 'fantasias') && (
-                  <button
-                    type="button"
-                    className={'ludi-sub-btn is-color ' + (paletteOpen ? 'active' : '')}
-                    onClick={() => setPaletteOpen((v) => !v)}
-                    title={tab === 'cabelos' ? 'Cor do cabelo' : tab === 'facial' ? 'Tom de pele' : 'Fundo do crachá'}
-                  >
-                    <Palette size={18} />
-                  </button>
-                )}
-                {currentSubs.map((st) => (
-                  <button
-                    type="button"
-                    key={st.id}
-                    className={'ludi-sub-btn ' + (sub === st.id && !paletteOpen ? 'active' : '')}
-                    onClick={() => {
-                      setSub(st.id)
-                      setPaletteOpen(false)
-                    }}
-                    title={st.label}
-                  >
-                    <SubTabIcon icon={st.icon} />
-                  </button>
-                ))}
-              </div>
-            )}
+            <div className="ludi-subrail">
+              <button
+                type="button"
+                className={'ludi-sub-btn is-color ' + (paletteOpen ? 'active' : '')}
+                onClick={() => setPaletteOpen((v) => !v)}
+                title="Mudar cor do fundo do crachá"
+              >
+                <Palette size={18} />
+              </button>
+            </div>
 
-            {/* Prateleira Branca com Rolagem Horizontal */}
             <div className="ludi-shelf">
               {paletteOpen ? (
                 <div className="ludi-palette-panel">
-                  <h4>
-                    {tab === 'cabelos'
-                      ? 'Escolha a cor do cabelo'
-                      : tab === 'facial'
-                        ? 'Escolha o tom de pele (Grátis)'
-                        : 'Escolha o fundo do crachá (Grátis)'}
-                  </h4>
+                  <h4>Cor do fundo do seu crachá (Grátis)</h4>
                   <div className="ludi-swatches">
-                    {tab === 'cabelos' &&
-                      HAIR_COLORS.map((c) => (
-                        <button
-                          type="button"
-                          key={c.id}
-                          className={'ludi-swatch ' + (draft.hairColor === c.id ? 'active' : '')}
-                          style={{ background: `linear-gradient(135deg, ${c.hi}, ${c.hex})` }}
-                          onClick={() => setDraft((p) => ({ ...p, costume: null, hairColor: c.id }))}
-                          title={c.name}
-                        />
-                      ))}
-                    {tab === 'facial' &&
-                      SKIN_TONES.map((s) => (
-                        <button
-                          type="button"
-                          key={s.id}
-                          className={'ludi-swatch ' + (draft.skin === s.id ? 'active' : '')}
-                          style={{ background: s.hex }}
-                          onClick={() => setDraft((p) => ({ ...p, costume: null, skin: s.id }))}
-                          title={s.name}
-                        />
-                      ))}
-                    {tab === 'fantasias' &&
-                      BG_OPTIONS.map((b) => (
-                        <button
-                          type="button"
-                          key={b.id}
-                          className={'ludi-swatch ' + (draft.bg === b.id ? 'active' : '')}
-                          style={{ background: `linear-gradient(135deg, ${b.c1}, ${b.c2})` }}
-                          onClick={() => setDraft((p) => ({ ...p, bg: b.id }))}
-                          title={b.name}
-                        />
-                      ))}
+                    {BG_OPTIONS.map((b) => (
+                      <button
+                        type="button"
+                        key={b.id}
+                        className={'ludi-swatch ' + (draft.bg === b.id ? 'active' : '')}
+                        style={{ background: `linear-gradient(135deg, ${b.c1}, ${b.c2})` }}
+                        onClick={() => setDraft((p) => ({ ...p, bg: b.id }))}
+                        title={b.name}
+                      />
+                    ))}
                   </div>
                 </div>
               ) : loading ? (
-                <div className="ludi-empty">Carregando itens da {activeTabMeta?.label}...</div>
+                <div className="ludi-empty">Carregando coleção 2.5D...</div>
               ) : items.length === 0 ? (
                 <div className="ludi-empty">
-                  Você ainda não tem itens nesta categoria no seu armário. Clique no carrinho verde para visitar a Loja!
+                  Você ainda não tem avatares desta aba no seu armário. Clique no carrinho verde para visitar a Loja!
                 </div>
               ) : (
-                <div className={'ludi-grid ' + (tab === 'fantasias' ? 'is-costumes' : 'is-modular')}>
+                <div className="ludi-grid is-costumes">
                   {items.map((item) => {
                     const isOwned = !item.price || ownedSet.has(item.id)
-                    const active = isItemEquipped(item)
+                    const active = draft.avatarId === item.id
                     return (
                       <div
                         key={item.id}
                         role="button"
                         tabIndex={0}
                         className={
-                          'ludi-card ' +
-                          (tab === 'fantasias' ? 'is-tall ' : '') +
+                          'ludi-card is-tall ' +
                           (active ? 'is-equipped ' : '') +
                           (isOwned ? 'is-owned ' : '')
                         }
-                        onClick={() => toggleItem(item)}
+                        onClick={() => setDraft((p) => ({ ...p, avatarId: item.id }))}
                         onKeyDown={(e) => {
                           if (e.key === 'Enter' || e.key === ' ') {
                             e.preventDefault()
-                            toggleItem(item)
+                            setDraft((p) => ({ ...p, avatarId: item.id }))
                           }
                         }}
                         title={item.name}
                       >
                         {item.country && <span className="ludi-country-tag">{item.country}</span>}
-                        {active && (
-                          <button
-                            type="button"
-                            className="ludi-card-x"
-                            onClick={(e) => removeItem(e, item)}
-                            title="Retirar item"
-                            aria-label="Retirar item"
-                          >
-                            <X size={13} />
-                          </button>
-                        )}
                         <div className="ludi-card-art">
-                          <ItemThumb item={item} config={draft} />
+                          <img src={item.img} alt={item.name} className="ludi-card-costume-img" loading="lazy" decoding="async" />
                         </div>
+                        <div className="ludi-card-name-bar">{item.name}</div>
                         <div className="ludi-card-foot">
                           {mode === 'wardrobe' ? (
-                            <span className="ludi-card-name">{item.name}</span>
+                            <span className="ludi-owned-lbl">{active ? 'Equipado' : 'No seu armário'}</span>
                           ) : isOwned && item.price > 0 ? (
                             <span className="ludi-owned-lbl">No seu armário</span>
                           ) : !item.price ? (
@@ -687,7 +526,7 @@ export function AvatarStore({ ctx, go }) {
 
       {buyModal && (
         <BuyConfirmModal
-          items={unownedInDraft}
+          item={selectedItem}
           balance={balance}
           busy={busy}
           error={buyError}
@@ -695,7 +534,8 @@ export function AvatarStore({ ctx, go }) {
           onConfirm={confirmBuy}
           onGoShop={() => {
             setBuyModal(false)
-            (go ? go('loja') : ctx.open?.('loja'))
+            if (go) go('loja')
+            else ctx.open?.('loja')
           }}
         />
       )}

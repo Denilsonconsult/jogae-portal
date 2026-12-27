@@ -6,8 +6,7 @@ dialog.modal.avatar-store-modal {
   padding: 10px !important;
   background: #ffffff !important;
   border-radius: 26px !important;
-  overflow-x: hidden;
-  overflow-y: auto;
+  overflow: hidden;
 }
 
 dialog.modal.avatar-store-modal > .modalinner {
@@ -78,7 +77,7 @@ dialog.modal.avatar-store-modal > .modalinner > .close.icon:hover {
   position: relative;
   border-radius: 22px;
   padding: 18px 20px 22px;
-  min-height: min(615px, 84dvh);
+  min-height: min(585px, 84dvh);
   background: radial-gradient(circle at 38% 36%, #9b8cf7 0%, #5b5fe8 46%, #3142a8 100%);
   box-shadow: 0 22px 48px rgba(15, 23, 42, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25);
   color: #fff;
@@ -160,7 +159,7 @@ dialog.modal.avatar-store-modal > .modalinner > .close.icon:hover {
   flex-direction: column;
   align-items: center;
   justify-content: space-between;
-  min-height: 520px;
+  min-height: 495px;
   padding-top: 6px;
 }
 
@@ -257,7 +256,7 @@ dialog.modal.avatar-store-modal > .modalinner > .close.icon:hover {
 
 .ludi-avatar-viewport {
   width: 100%;
-  height: 330px;
+  height: 300px;
   border-radius: 16px;
   overflow: hidden;
   display: flex;
@@ -283,7 +282,7 @@ dialog.modal.avatar-store-modal > .modalinner > .close.icon:hover {
 
 .ludi-pedestal-stage {
   width: 220px;
-  height: 345px;
+  height: 310px;
   display: flex;
   align-items: flex-end;
   justify-content: center;
@@ -496,7 +495,7 @@ dialog.modal.avatar-store-modal > .modalinner > .close.icon:hover {
   display: flex;
   align-items: stretch;
   flex: 1;
-  min-height: 455px;
+  min-height: 435px;
 }
 
 .ludi-subrail {
@@ -571,8 +570,8 @@ dialog.modal.avatar-store-modal > .modalinner > .close.icon:hover {
 }
 
 .ludi-grid.is-costumes {
-  grid-template-rows: 408px;
-  grid-auto-columns: 196px;
+  grid-template-rows: 386px;
+  grid-auto-columns: 184px;
 }
 
 .ludi-grid::-webkit-scrollbar {
@@ -886,4 +885,60 @@ dialog.modal.avatar-store-modal > .modalinner > .close.icon:hover {
   .ludi-mode-pill {
     align-self: center;
   }
+}
+
+/* Polimento v5.3.0 — 100% 2.5D cards altos, nomes limpos e preview no modal */
+.ludi-selected-title {
+  font-size: 13px;
+  font-weight: 900;
+  color: #fff;
+  text-align: center;
+  text-shadow: 0 1px 3px rgba(15, 23, 42, 0.45);
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ludi-selected-title.is-pedestal {
+  margin-bottom: 8px;
+}
+.ludi-card-name-bar {
+  padding: 4px 8px 3px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 900;
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(15, 23, 42, 0.45);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ludi-card.is-equipped .ludi-card-name-bar {
+  color: #451a03;
+  text-shadow: none;
+}
+.ludi-modal-preview {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 12px;
+  background: #f8fafc;
+  border-radius: 14px;
+  border: 1px solid #e2e8f0;
+  margin-bottom: 14px;
+}
+.ludi-modal-preview img {
+  width: 68px;
+  height: 92px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+.ludi-modal-preview strong {
+  display: block;
+  font-size: 15px;
+  color: #1e1b4b;
+}
+.ludi-modal-preview small {
+  color: #6366f1;
+  font-weight: 700;
 }

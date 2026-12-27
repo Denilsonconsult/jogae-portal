@@ -133,8 +133,8 @@ function AvailableAvatars({ config, onSelect }) {
     <div className="pf-faces" role="group" aria-label="Minhas fantasias no armário">
       {items.map((item) => {
         const base = { ...DEFAULT_AVATAR_CONFIG, ...(config || wardrobe.data.config) }
-        const next = { ...base, costume: item.id }
-        const active = base.costume === item.id
+        const next = { ...base, avatarId: item.id }
+        const active = base.avatarId === item.id
         return (
           <button
             type="button"
