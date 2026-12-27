@@ -37,16 +37,29 @@ export function initOffersSchema(db, get, run) {
        (id, badge, headline, subtitle, chips, bonus_pct, cents, active, show_popup, expires_at, created_at)
        VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
       'launch-2615',
-      'OFERTA ESPECIAL',
-      'ATÉ 2615%!',
-      'Mais fichas pelo mesmo preço!',
-      250000,
-      2615,
-      1990,
+      'OFERTA ESPECIAL • 2× DOBRO',
+      'DOBRO DE FICHAS!',
+      '2× mais fichas pelo mesmo preço em todos os pacotes!',
+      13132200,
+      200,
+      2399,
       1,
       1,
       now + 72 * 3600000,
       now,
+    )
+  } else {
+    // Atualiza oferta inicial antiga de 250 mil para a escala milionária 2x
+    run(
+      `UPDATE special_offers
+       SET badge=?, headline=?, subtitle=?, chips=?, bonus_pct=?, cents=?
+       WHERE id='launch-2615' AND chips=250000`,
+      'OFERTA ESPECIAL • 2× DOBRO',
+      'DOBRO DE FICHAS!',
+      '2× mais fichas pelo mesmo preço em todos os pacotes!',
+      13132200,
+      200,
+      2399,
     )
   }
 }
@@ -122,7 +135,7 @@ export function setupOffers({ app, db, get, run, all, limit, check, broadcast })
     const numHours = Math.max(0, Number(hoursValid) || 0)
 
     check(cleanHead.length >= 2, 'Informe o título em destaque (ex: ATÉ 2615%!).')
-    check(numChips >= 100 && numChips <= 500000000, 'Quantidade de fichas inválida.')
+    check(numChips >= 100 && numChips <= 2000000000, 'Quantidade de fichas inválida.')
     check(numCents >= 500 && numCents <= 1000000, 'Preço deve ficar entre R$ 5,00 e R$ 10.000,00.')
 
     const id = 'of-' + randomUUID().slice(0, 8)

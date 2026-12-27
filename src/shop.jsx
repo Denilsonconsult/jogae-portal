@@ -262,6 +262,8 @@ export function Shop({ ctx }) {
                           <Coin key={k} />
                         ))}
                       </div>
+                      {p.promo && <em className="pack-promo-tag">{p.promo}</em>}
+                      {p.baseChips && <s className="pack-old-chips">{fmt(p.baseChips)}</s>}
                       <span>{fmt(p.chips)} fichas</span>
                       <strong>{price(p.cents)}</strong>
                       {pack === p && <CircleCheck size={17} />}

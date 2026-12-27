@@ -183,6 +183,17 @@ export function OfferPopup({ offers = [], onClose, ctx }) {
               COMPRAR
             </button>
 
+            <button
+              type="button"
+              className="offer-all-packs-btn"
+              onClick={() => {
+                onClose()
+                ctx.open('loja')
+              }}
+            >
+              Ver todos os 6 pacotes com 2× fichas →
+            </button>
+
             {offers.length > 1 && (
               <div className="offer-dots">
                 {offers.map((o, i) => (
@@ -295,11 +306,11 @@ export function OffersAdmin({ ctx }) {
 
   // Formulário de nova oferta
   const [badge, setBadge] = useState('OFERTA ESPECIAL')
-  const [headline, setHeadline] = useState('ATÉ 2615%!')
+  const [headline, setHeadline] = useState('DOBRO DE FICHAS!')
   const [subtitle, setSubtitle] = useState('Mais fichas pelo mesmo preço!')
-  const [chips, setChips] = useState('250000')
+  const [chips, setChips] = useState('6718800')
   const [bonusPct, setBonusPct] = useState('2615')
-  const [priceBRL, setPriceBRL] = useState('19.90')
+  const [priceBRL, setPriceBRL] = useState('13.99')
   const [hoursValid, setHoursValid] = useState('48')
   const [showPopup, setShowPopup] = useState(true)
 
