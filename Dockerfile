@@ -1,4 +1,4 @@
-# Stage 1: Build frontend with Vite
+﻿# Stage 1: Build frontend with Vite
 FROM node:24-slim AS builder
 WORKDIR /app
 ENV PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1
@@ -35,6 +35,5 @@ COPY engine ./engine
 COPY src ./src
 COPY public ./public
 RUN mkdir -p /data /app/data
-VOLUME ["/data"]
 EXPOSE 3000
 CMD ["node", "server.mjs"]
