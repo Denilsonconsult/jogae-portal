@@ -1,229 +1,445 @@
-// Catálogo Oficial de 80 Avatares 3D Humanizados Exclusivos — Jogaê
-// Regra absoluta: ZERO repetições — cada um dos 80 itens possui sua própria arte 3D exclusiva.
+// Catálogo Modular de Avatares de Corpo Inteiro — Jogaê v4.2
+// Proporção estilizada de corpo inteiro (masculino e feminino), 25 times/Seleção, fantasias, roupas, cabelos, olhos, chapéus e pets.
 
 export const BG_OPTIONS = [
+  { id: 'bg_violet', label: 'Roxo Clube', c1: '#5b21b6', c2: '#a78bfa' },
   { id: 'bg_royal', label: 'Azul Royal', c1: '#1d4ed8', c2: '#60a5fa' },
+  { id: 'bg_wine', label: 'Vinho Estúdio', c1: '#4a192c', c2: '#831843' },
   { id: 'bg_gold', label: 'Ouro Nobre', c1: '#b45309', c2: '#fbbf24' },
   { id: 'bg_emerald', label: 'Esmeralda', c1: '#047857', c2: '#34d399' },
-  { id: 'bg_violet', label: 'Roxo VIP', c1: '#6d28d9', c2: '#c084fc' },
-  { id: 'bg_crimson', label: 'Rubi Real', c1: '#b91c1c', c2: '#f87171' },
   { id: 'bg_midnight', label: 'Noite Estrelada', c1: '#0f172a', c2: '#334155' },
   { id: 'bg_pink', label: 'Rosa Tropical', c1: '#be185d', c2: '#f472b6' },
   { id: 'bg_cyan', label: 'Mar de Aracaju', c1: '#0e7490', c2: '#38bdf8' },
 ]
 
-function item(id, category, name, imgKey, price, extra = {}) {
-  return {
-    id,
-    category,
-    slot: 'avatarId',
-    name,
-    img: `/art/avatars-3d/${imgKey}.webp`,
-    price,
-    ...extra,
-  }
+export const SKIN_TONES = [
+  { id: 'skin_porcelain', name: 'Pele Clara', color: '#fde0c8', shade: '#e5b38d' },
+  { id: 'skin_peach', name: 'Pele Rosada', color: '#f6c5a0', shade: '#d9986d' },
+  { id: 'skin_warm', name: 'Morena Clara', color: '#e2a374', shade: '#be7b4a' },
+  { id: 'skin_golden', name: 'Morena Dourada', color: '#c88253', shade: '#9f5d32' },
+  { id: 'skin_brown', name: 'Pele Parda', color: '#a5623a', shade: '#7d4423' },
+  { id: 'skin_bronze', name: 'Bronzeada', color: '#8a4c2a', shade: '#633216' },
+  { id: 'skin_deep', name: 'Pele Negra', color: '#6b3a22', shade: '#482311' },
+  { id: 'skin_ebony', name: 'Negra Retinta', color: '#4b2615', shade: '#2f150a' },
+]
+
+export const SKIN_BY_ID = new Map(SKIN_TONES.map((s) => [s.id, s]))
+
+function item(id, category, slot, name, price, extra = {}) {
+  return { id, category, slot, name, price, ...extra }
 }
 
 export const AVATAR_CATALOG = [
-  // ==========================================================================
-  // 1. PELE & PERFIS BASE (10 avatares 3D gratuitos — todos diferentes)
-  // ==========================================================================
-  item('av_m_light', 'pele', 'Pele Clara • Masculino', 'm_light', 0, { color: '#f7d3ba' }),
-  item('av_m_tan', 'pele', 'Pele Morena Clara • Masculino', 'm_tan', 0, { color: '#e2a97c' }),
-  item('av_m_brown', 'pele', 'Pele Parda & Barba • Masculino', 'm_brown', 0, { color: '#a86a44' }),
-  item('av_m_deep', 'pele', 'Pele Negra Retinta • Masculino', 'm_deep', 0, { color: '#5c331e' }),
-  item('av_w_light', 'pele', 'Pele Clara • Feminino', 'w_light', 0, { color: '#f7d3ba' }),
-  item('av_w_tan', 'pele', 'Pele Morena Dourada • Feminino', 'w_tan', 0, { color: '#d89b6e' }),
-  item('av_w_brown', 'pele', 'Pele Parda Cacheada • Feminino', 'w_brown', 0, { color: '#9c603c' }),
-  item('av_w_deep', 'pele', 'Pele Negra Tranças • Feminino', 'w_deep', 0, { color: '#5a311c' }),
-  item('av_senior_w', 'pele', 'Vovó Simpática • Grisalho', 'senior_w', 0, { color: '#cbd5e1' }),
-  item('av_senior_m', 'pele', 'Vovô Elegante • Grisalho', 'senior_m', 0, { color: '#cbd5e1' }),
-
-  // ==========================================================================
-  // 2. TIMES DA 1ª DIVISÃO & SELEÇÃO BRASILEIRA (26 avatares 3D exclusivos)
-  // ==========================================================================
-  // Seleção Brasileira em 5 cores
-  item('av_sel_amarela', 'times', 'Seleção Brasileira • Amarela', 'sport_brasil', 250000, {
-    color: '#facc15',
-    color2: '#16a34a',
+  // =========================================================================
+  // 1. FANTASIAS COMPLETAS DE CORPO INTEIRO
+  // =========================================================================
+  item('costume_santa', 'fantasias', 'costume', 'Noel de Gala', 0, {
+    featured: true,
+    c1: '#dc2626',
+    c2: '#ffffff',
   }),
-  item('av_sel_azul', 'times', 'Seleção Brasileira • Azul Royal', 'sel_azul', 250000, {
-    color: '#1d4ed8',
-    color2: '#facc15',
+  item('costume_shark', 'fantasias', 'costume', 'Tubarão Divertido', 0, {
+    featured: true,
+    c1: '#64748b',
+    c2: '#e2e8f0',
   }),
-  item('av_sel_branca', 'times', 'Seleção Brasileira • Branca Clássica', 'sel_branca', 250000, {
-    color: '#f8fafc',
-    color2: '#16a34a',
+  item('costume_angel', 'fantasias', 'costume', 'Anjo Dourado', 240000, {
+    featured: true,
+    c1: '#facc15',
+    c2: '#fef08a',
   }),
-  item('av_sel_verde', 'times', 'Seleção Brasileira • Verde Esmeralda', 'sel_verde', 280000, {
-    color: '#15803d',
-    color2: '#facc15',
+  item('costume_scientist', 'fantasias', 'costume', 'Cientista Maluco', 160000, {
+    featured: true,
+    c1: '#f8fafc',
+    c2: '#b45309',
   }),
-  item('av_sel_preta', 'times', 'Seleção Brasileira • Preta Especial', 'sel_preta', 320000, {
-    color: '#111827',
-    color2: '#facc15',
+  item('costume_pirate', 'fantasias', 'costume', 'Pirata dos Mares', 0, {
+    featured: true,
+    c1: '#7c2d12',
+    c2: '#dc2626',
   }),
-
-  // Todos os 20 Times da 1ª Divisão do Brasileirão (Série A)
-  item('av_team_fla', 'times', 'Flamengo • Rubro-Negro RJ', 'team_fla', 180000, {
-    color: '#dc2626',
-    color2: '#111827',
+  item('costume_captain', 'fantasias', 'costume', 'Comandante Naval', 180000, {
+    featured: true,
+    c1: '#f8fafc',
+    c2: '#eab308',
   }),
-  item('av_team_pal', 'times', 'Palmeiras • Alviverde SP', 'team_pal', 180000, {
-    color: '#15803d',
-    color2: '#ffffff',
+  item('costume_vampire', 'fantasias', 'costume', 'Conde Vampiro', 0, {
+    featured: true,
+    c1: '#1e1b4b',
+    c2: '#b91c1c',
   }),
-  item('av_team_spfc', 'times', 'São Paulo • Tricolor Paulista', 'team_spfc', 180000, {
-    color: '#ffffff',
-    color2: '#dc2626',
+  item('costume_king', 'fantasias', 'costume', 'Rei / Rainha VIP', 350000, {
+    c1: '#7e22ce',
+    c2: '#fbbf24',
   }),
-  item('av_team_cor', 'times', 'Corinthians • Alvinegro SP', 'team_cor', 180000, {
-    color: '#ffffff',
-    color2: '#111827',
+  item('costume_ski', 'fantasias', 'costume', 'Esquiador Alpino', 170000, {
+    c1: '#1d4ed8',
+    c2: '#f8fafc',
   }),
-  item('av_team_bot', 'times', 'Botafogo • Estrela Solitária RJ', 'team_bot', 180000, {
-    color: '#111827',
-    color2: '#ffffff',
-  }),
-  item('av_team_flu', 'times', 'Fluminense • Tricolor das Laranjeiras', 'team_flu', 180000, {
-    color: '#881337',
-    color2: '#15803d',
-  }),
-  item('av_team_vas', 'times', 'Vasco da Gama • Cruzmaltino RJ', 'team_vas', 180000, {
-    color: '#ffffff',
-    color2: '#111827',
-  }),
-  item('av_team_san', 'times', 'Santos • Alvinegro Praiano SP', 'team_san', 180000, {
-    color: '#ffffff',
-    color2: '#facc15',
-  }),
-  item('av_team_cam', 'times', 'Atlético-MG • Galo Alvinegro MG', 'team_cam', 180000, {
-    color: '#111827',
-    color2: '#ffffff',
-  }),
-  item('av_team_cru', 'times', 'Cruzeiro • Celeste Mineiro MG', 'team_cru', 180000, {
-    color: '#1d4ed8',
-    color2: '#ffffff',
-  }),
-  item('av_team_gre', 'times', 'Grêmio • Tricolor Gaúcho RS', 'team_gre', 180000, {
-    color: '#0284c7',
-    color2: '#111827',
-  }),
-  item('av_team_int', 'times', 'Internacional • Colorado RS', 'team_int', 180000, {
-    color: '#dc2626',
-    color2: '#ffffff',
-  }),
-  item('av_team_bah', 'times', 'Bahia • Esquadrão Tricolor BA', 'team_bah', 180000, {
-    color: '#1d4ed8',
-    color2: '#dc2626',
-  }),
-  item('av_team_for', 'times', 'Fortaleza • Leão Tricolor CE', 'team_for', 180000, {
-    color: '#1d4ed8',
-    color2: '#dc2626',
-  }),
-  item('av_team_vit', 'times', 'Vitória • Leão Rubro-Negro BA', 'team_vit', 180000, {
-    color: '#dc2626',
-    color2: '#111827',
-  }),
-  item('av_team_spo', 'times', 'Sport Recife • Leão da Ilha PE', 'team_spo', 180000, {
-    color: '#dc2626',
-    color2: '#facc15',
-  }),
-  item('av_team_cap', 'times', 'Athletico-PR • Furacão PR', 'team_cap', 180000, {
-    color: '#dc2626',
-    color2: '#111827',
-  }),
-  item('av_team_rbb', 'times', 'RB Bragantino • Massa Bruta SP', 'team_rbb', 180000, {
-    color: '#ffffff',
-    color2: '#dc2626',
-  }),
-  item('av_team_cea', 'times', 'Ceará • Vozão Alvinegro CE', 'team_cea', 180000, {
-    color: '#111827',
-    color2: '#ffffff',
-  }),
-  item('av_team_juv', 'times', 'Juventude • Papo Alviverde RS', 'team_juv', 180000, {
-    color: '#16a34a',
-    color2: '#ffffff',
-  }),
-  item('av_team_rubro_vert', 'times', 'Manto Rubro-Negro Listrado Vertical', 'sport_club', 150000, {
-    color: '#dc2626',
-    color2: '#111827',
+  item('costume_cangaceiro', 'fantasias', 'costume', 'Cangaceiro Nordestino', 150000, {
+    featured: true,
+    c1: '#92400e',
+    c2: '#f59e0b',
   }),
 
-  // ==========================================================================
-  // 3. CABELOS, BARBAS & OLHOS (12 avatares 3D — cada corte/traço exclusivo)
-  // ==========================================================================
-  item('av_hair_bald', 'cabelos', 'Careca / Raspado Estiloso', 'hair_bald', 0),
-  item('av_hair_mohawk', 'cabelos', 'Cabelo Moicano Moderno', 'hair_mohawk', 45000),
-  item('av_hair_afro', 'cabelos', 'Cabelo Black Power Volumoso', 'hair_afro', 45000),
-  item('av_hair_dreads', 'cabelos', 'Cabelo Dreadlocks Longos', 'hair_dreads', 65000),
-  item('av_hair_red', 'cabelos', 'Cabelo Ruivo Longo Ondulado', 'hair_red', 55000),
-  item('av_hair_bob', 'cabelos', 'Cabelo Chanel Preto com Franja', 'hair_bob', 55000),
-  item('av_hair_pixie', 'cabelos', 'Cabelo Loiro Platinado Pixie', 'hair_pixie', 65000),
-  item('av_hair_bun', 'cabelos', 'Cabelo Coque Alto Elegante', 'hair_bun', 50000),
-  item('av_hair_blue', 'cabelos', 'Cabelo Azul Elétrico Urbano', 'hair_blue', 95000),
-  item('av_face_beard', 'cabelos', 'Barba Cheia Estilizada', 'face_beard', 45000),
-  item('av_face_mustache', 'cabelos', 'Bigode Retrô & Olhos Verdes', 'face_mustache', 55000),
-  item('av_eyes_blue', 'cabelos', 'Olhos Azuis & Sardas', 'eyes_blue', 55000),
+  // =========================================================================
+  // 2. FUTEBOL — SELEÇÃO BRASILEIRA (5 CORES) + 20 TIMES DA 1ª DIVISÃO
+  // =========================================================================
+  item('kit_sel_amarela', 'times', 'outfit', 'Seleção Brasileira • Amarela', 0, {
+    featured: true,
+    jersey: true,
+    pattern: 'solid',
+    c1: '#facc15',
+    c2: '#16a34a',
+    shorts: '#1d4ed8',
+    num: '10',
+  }),
+  item('kit_sel_azul', 'times', 'outfit', 'Seleção Brasileira • Azul', 120000, {
+    jersey: true,
+    pattern: 'solid',
+    c1: '#1d4ed8',
+    c2: '#facc15',
+    shorts: '#ffffff',
+    num: '10',
+  }),
+  item('kit_sel_branca', 'times', 'outfit', 'Seleção Brasileira • Branca', 120000, {
+    jersey: true,
+    pattern: 'solid',
+    c1: '#f8fafc',
+    c2: '#1d4ed8',
+    shorts: '#1d4ed8',
+    num: '9',
+  }),
+  item('kit_sel_verde', 'times', 'outfit', 'Seleção Brasileira • Verde', 140000, {
+    jersey: true,
+    pattern: 'solid',
+    c1: '#15803d',
+    c2: '#facc15',
+    shorts: '#facc15',
+    num: '7',
+  }),
+  item('kit_sel_preta', 'times', 'outfit', 'Seleção Brasileira • Preta', 180000, {
+    jersey: true,
+    pattern: 'solid',
+    c1: '#111827',
+    c2: '#facc15',
+    shorts: '#111827',
+    num: '11',
+  }),
+  item('kit_fla', 'times', 'outfit', 'Flamengo • Rubro-Negro', 90000, {
+    featured: true,
+    jersey: true,
+    pattern: 'hstripes',
+    c1: '#dc2626',
+    c2: '#111827',
+    shorts: '#ffffff',
+    num: '10',
+  }),
+  item('kit_pal', 'times', 'outfit', 'Palmeiras • Alviverde', 90000, {
+    jersey: true,
+    pattern: 'solid',
+    c1: '#15803d',
+    c2: '#ffffff',
+    shorts: '#ffffff',
+    num: '7',
+  }),
+  item('kit_spfc', 'times', 'outfit', 'São Paulo • Tricolor', 90000, {
+    jersey: true,
+    pattern: 'chestband',
+    c1: '#ffffff',
+    c2: '#dc2626',
+    c3: '#111827',
+    shorts: '#ffffff',
+    num: '9',
+  }),
+  item('kit_cor', 'times', 'outfit', 'Corinthians • Alvinegro', 90000, {
+    jersey: true,
+    pattern: 'solid',
+    c1: '#ffffff',
+    c2: '#111827',
+    shorts: '#111827',
+    num: '8',
+  }),
+  item('kit_bot', 'times', 'outfit', 'Botafogo • Estrela Solitária', 90000, {
+    jersey: true,
+    pattern: 'vstripes',
+    c1: '#111827',
+    c2: '#ffffff',
+    shorts: '#111827',
+    num: '7',
+  }),
+  item('kit_flu', 'times', 'outfit', 'Fluminense • Tricolor', 90000, {
+    jersey: true,
+    pattern: 'vstripes',
+    c1: '#881337',
+    c2: '#15803d',
+    shorts: '#ffffff',
+    num: '10',
+  }),
+  item('kit_vas', 'times', 'outfit', 'Vasco • Cruzmaltino', 90000, {
+    jersey: true,
+    pattern: 'sash',
+    c1: '#ffffff',
+    c2: '#111827',
+    shorts: '#111827',
+    num: '10',
+  }),
+  item('kit_san', 'times', 'outfit', 'Santos • Alvinegro Praiano', 90000, {
+    jersey: true,
+    pattern: 'solid',
+    c1: '#ffffff',
+    c2: '#facc15',
+    shorts: '#ffffff',
+    num: '10',
+  }),
+  item('kit_cam', 'times', 'outfit', 'Atlético-MG • Galo', 90000, {
+    jersey: true,
+    pattern: 'vstripes',
+    c1: '#111827',
+    c2: '#ffffff',
+    shorts: '#111827',
+    num: '7',
+  }),
+  item('kit_cru', 'times', 'outfit', 'Cruzeiro • Celeste', 90000, {
+    jersey: true,
+    pattern: 'solid',
+    c1: '#1d4ed8',
+    c2: '#ffffff',
+    shorts: '#ffffff',
+    num: '10',
+  }),
+  item('kit_gre', 'times', 'outfit', 'Grêmio • Tricolor Gaúcho', 90000, {
+    jersey: true,
+    pattern: 'vstripes',
+    c1: '#0284c7',
+    c2: '#111827',
+    shorts: '#111827',
+    num: '9',
+  }),
+  item('kit_int', 'times', 'outfit', 'Internacional • Colorado', 90000, {
+    jersey: true,
+    pattern: 'solid',
+    c1: '#dc2626',
+    c2: '#ffffff',
+    shorts: '#ffffff',
+    num: '10',
+  }),
+  item('kit_bah', 'times', 'outfit', 'Bahia • Esquadrão', 90000, {
+    jersey: true,
+    pattern: 'vstripes',
+    c1: '#1d4ed8',
+    c2: '#dc2626',
+    shorts: '#1d4ed8',
+    num: '10',
+  }),
+  item('kit_for', 'times', 'outfit', 'Fortaleza • Leão', 90000, {
+    jersey: true,
+    pattern: 'hstripes',
+    c1: '#1d4ed8',
+    c2: '#dc2626',
+    shorts: '#1d4ed8',
+    num: '9',
+  }),
+  item('kit_vit', 'times', 'outfit', 'Vitória • Leão da Barra', 90000, {
+    jersey: true,
+    pattern: 'hstripes',
+    c1: '#dc2626',
+    c2: '#111827',
+    shorts: '#111827',
+    num: '11',
+  }),
+  item('kit_spt', 'times', 'outfit', 'Sport Recife • Leão da Ilha', 90000, {
+    jersey: true,
+    pattern: 'hstripes',
+    c1: '#b91c1c',
+    c2: '#111827',
+    shorts: '#111827',
+    num: '10',
+  }),
+  item('kit_cea', 'times', 'outfit', 'Ceará • Vozão', 90000, {
+    jersey: true,
+    pattern: 'vstripes',
+    c1: '#111827',
+    c2: '#ffffff',
+    shorts: '#111827',
+    num: '9',
+  }),
+  item('kit_rbb', 'times', 'outfit', 'RB Bragantino • Massa Bruta', 90000, {
+    jersey: true,
+    pattern: 'solid',
+    c1: '#ffffff',
+    c2: '#dc2626',
+    shorts: '#dc2626',
+    num: '10',
+  }),
+  item('kit_juv', 'times', 'outfit', 'Juventude • Papo', 90000, {
+    jersey: true,
+    pattern: 'vstripes',
+    c1: '#16a34a',
+    c2: '#ffffff',
+    shorts: '#16a34a',
+    num: '8',
+  }),
+  item('kit_mir', 'times', 'outfit', 'Mirassol • Leão Amarelo', 90000, {
+    jersey: true,
+    pattern: 'solid',
+    c1: '#facc15',
+    c2: '#15803d',
+    shorts: '#15803d',
+    num: '10',
+  }),
 
-  // ==========================================================================
-  // 4. DATAS COMEMORATIVAS & FANTASIAS (16 avatares 3D exclusivos)
-  // ==========================================================================
-  item('av_kit_santa', 'kits', 'Natal: Papai Noel', 'kit_santa', 450000),
-  item('av_kit_mrs_santa', 'kits', 'Natal: Mamãe Noel', 'kit_mrs_santa', 450000),
-  item('av_kit_elf', 'kits', 'Natal: Duende Ajudante', 'kit_elf', 320000),
-  item('av_kit_carnival', 'kits', 'Carnaval: Destaque Dourado', 'kit_carnival', 520000),
-  item('av_kit_junina', 'kits', 'São João: Caipira Arretado', 'kit_junina', 280000),
-  item('av_kit_junina_f', 'kits', 'São João: Rainha da Quadrilha', 'kit_junina_f', 280000),
-  item('av_kit_pirate', 'kits', 'Pirata dos Sete Mares', 'kit_pirate', 480000),
-  item('av_kit_captain', 'kits', 'Capitão da Marinha', 'kit_captain', 550000),
-  item('av_kit_vampire', 'kits', 'Vampiro Nobre', 'kit_vampire', 620000),
-  item('av_kit_witch', 'kits', 'Bruxa das Estrelas', 'kit_witch', 420000),
-  item('av_kit_king', 'kits', 'Rei Magnata VIP', 'kit_king', 950000),
-  item('av_kit_queen', 'kits', 'Rainha Imperial VIP', 'vip_queen', 950000),
-  item('av_kit_astronaut', 'kits', 'Astronauta Espacial', 'kit_astronaut', 750000),
-  item('av_kit_hero', 'kits', 'Super-Herói Mascarado', 'kit_hero', 680000),
-  item('av_kit_wizard', 'kits', 'Mago Feiticeiro', 'kit_wizard', 580000),
-  item('av_kit_knight', 'kits', 'Cavaleiro Medieval', 'kit_knight', 640000),
+  // =========================================================================
+  // 3. ROUPAS, GALA & PROFISSÕES
+  // =========================================================================
+  item('outfit_smoking', 'roupas', 'outfit', 'Smoking Gala VIP', 0, {
+    featured: true,
+    c1: '#111827',
+    c2: '#ffffff',
+    shorts: '#0f172a',
+    style: 'smoking',
+  }),
+  item('outfit_gala_dress', 'roupas', 'outfit', 'Vestido de Gala Dourado', 0, {
+    featured: true,
+    c1: '#f8fafc',
+    c2: '#eab308',
+    shorts: '#f8fafc',
+    style: 'dress',
+  }),
+  item('outfit_jacket_gold', 'roupas', 'outfit', 'Jaqueta Caramelo Urbana', 0, {
+    c1: '#d97706',
+    c2: '#78350f',
+    shorts: '#1e293b',
+    style: 'jacket',
+  }),
+  item('outfit_beach_tank', 'roupas', 'outfit', 'Regata Verão & Bermuda', 0, {
+    c1: '#f59e0b',
+    c2: '#fde047',
+    shorts: '#111827',
+    style: 'tank',
+  }),
+  item('outfit_sport_red', 'roupas', 'outfit', 'Agasalho Esportivo Rubi', 65000, {
+    c1: '#dc2626',
+    c2: '#f97316',
+    shorts: '#111827',
+    style: 'sport',
+  }),
+  item('outfit_doctor', 'roupas', 'outfit', 'Jaleco Médico', 95000, {
+    c1: '#f8fafc',
+    c2: '#0284c7',
+    shorts: '#0369a1',
+    style: 'doctor',
+  }),
+  item('outfit_street_green', 'roupas', 'outfit', 'Urbano Verde & Jeans', 55000, {
+    c1: '#3f6212',
+    c2: '#84cc16',
+    shorts: '#292524',
+    style: 'casual',
+  }),
+  item('outfit_gamer', 'roupas', 'outfit', 'Moletom Gamer Neon', 110000, {
+    c1: '#581c87',
+    c2: '#22d3ee',
+    shorts: '#1e1b4b',
+    style: 'hoodie',
+  }),
 
-  // ==========================================================================
-  // 5. PROFISSÕES (9 avatares 3D exclusivos)
-  // ==========================================================================
-  item('av_prof_doctor', 'profissoes', 'Médica • Jaleco & Estetoscópio', 'prof_doctor', 160000),
-  item('av_prof_chef', 'profissoes', 'Chef de Cozinha Master', 'prof_chef', 160000),
-  item('av_prof_pilot', 'profissoes', 'Piloto de Aviação', 'prof_pilot', 240000),
-  item('av_prof_fire', 'profissoes', 'Bombeiro Herói', 'prof_fire', 220000),
-  item('av_prof_exec', 'profissoes', 'Executivo • Terno & Óculos', 'prof_exec', 220000),
-  item('av_prof_police', 'profissoes', 'Policial • Farda Oficial', 'prof_police', 220000),
-  item('av_prof_engineer', 'profissoes', 'Engenheira Civil • Capacete', 'prof_engineer', 190000),
-  item('av_prof_lawyer', 'profissoes', 'Advogada • Blazer & Óculos', 'prof_lawyer', 210000),
-  item('av_prof_dj', 'profissoes', 'DJ / Músico • Fones Studio', 'prof_dj', 230000),
+  // =========================================================================
+  // 4. CABELOS & BARBAS (12 ESTILOS)
+  // =========================================================================
+  item('hair_spiky_blonde', 'cabelos', 'hair', 'Topete Loiro Platinado', 0, { style: 'spiky', color: '#fef08a' }),
+  item('hair_short_dark', 'cabelos', 'hair', 'Curto Elegante Preto', 0, { style: 'short', color: '#18181b' }),
+  item('hair_long_dark', 'cabelos', 'hair', 'Longo Ondulado Castanho', 0, { style: 'long', color: '#3b2417' }),
+  item('hair_afro', 'cabelos', 'hair', 'Black Power / Afro', 0, { style: 'afro', color: '#18181b' }),
+  item('hair_ponytail', 'cabelos', 'hair', 'Rabo de Cavalo Alto', 0, { style: 'ponytail', color: '#27170d' }),
+  item('hair_blonde_long', 'cabelos', 'hair', 'Loiro Longo Radiante', 45000, { style: 'long', color: '#facc15' }),
+  item('hair_red_wave', 'cabelos', 'hair', 'Ruivo Estilizado', 50000, { style: 'curly', color: '#c2410c' }),
+  item('hair_silver_long', 'cabelos', 'hair', 'Platinado Longo', 60000, { style: 'long', color: '#e2e8f0' }),
+  item('hair_beard_brown', 'cabelos', 'hair', 'Castanho com Cavanhaque', 0, { style: 'short', color: '#451a03', beard: true }),
+  item('hair_beard_dark', 'cabelos', 'hair', 'Preto com Barba Cheia', 35000, { style: 'short', color: '#18181b', beard: true }),
+  item('hair_mohawk', 'cabelos', 'hair', 'Moicano Azul Neon', 75000, { style: 'mohawk', color: '#0ea5e9' }),
+  item('hair_mad', 'cabelos', 'hair', 'Arrepiado Cientista', 55000, { style: 'mad', color: '#d6d3d1' }),
 
-  // ==========================================================================
-  // 6. VESTUÁRIO & ACESSÓRIOS (7 avatares 3D exclusivos)
-  // ==========================================================================
-  item('av_style_cool_m', 'estilos', 'Óculos Aviador & Jaqueta Jeans', 'style_cool_m', 120000),
-  item('av_style_summer_w', 'estilos', 'Chapéu de Praia & Óculos Escuros', 'style_summer_w', 120000),
-  item('av_style_gala_w', 'estilos', 'Vestido de Gala & Colar de Pérolas', 'style_gala_w', 260000),
-  item('av_style_gamer', 'estilos', 'Gamer Pro • Headset Neon', 'style_gamer', 190000),
-  item('av_style_cap', 'estilos', 'Streetwear • Boné & Moletom', 'style_cap', 110000),
-  item('av_style_biker', 'estilos', 'Jaqueta de Couro Rock', 'style_biker', 150000),
-  item('av_style_bowtie', 'estilos', 'Social • Gravata Borboleta & Suspensório', 'style_bowtie', 140000),
+  // =========================================================================
+  // 5. OLHOS & ÓCULOS
+  // =========================================================================
+  item('eyes_blue', 'olhos', 'eyes', 'Olhos Azuis Expressivos', 0, { color: '#2563eb' }),
+  item('eyes_brown', 'olhos', 'eyes', 'Olhos Castanhos', 0, { color: '#451a03' }),
+  item('eyes_green', 'olhos', 'eyes', 'Olhos Verdes Esmeralda', 0, { color: '#16a34a' }),
+  item('eyes_amber', 'olhos', 'eyes', 'Olhos Mel Dourado', 35000, { color: '#d97706' }),
+  item('eyes_shades', 'olhos', 'eyes', 'Óculos Escuros VIP', 65000, { color: '#111827', glasses: 'shades' }),
+  item('eyes_nerd', 'olhos', 'eyes', 'Óculos Estilizado', 45000, { color: '#1d4ed8', glasses: 'round' }),
+
+  // =========================================================================
+  // 6. CHAPÉUS & ACESSÓRIOS
+  // =========================================================================
+  item('hat_none', 'chapeus', 'hat', 'Sem Chapéu', 0, { style: 'none' }),
+  item('hat_beanie', 'chapeus', 'hat', 'Gorro Urbano Cinza', 0, { style: 'beanie', c1: '#475569', c2: '#94a3b8' }),
+  item('hat_cap_blue', 'chapeus', 'hat', 'Boné Jogaê Royal', 40000, { style: 'cap', c1: '#1d4ed8', c2: '#fbbf24' }),
+  item('hat_crown', 'chapeus', 'hat', 'Coroa Dourada VIP', 160000, { style: 'crown', c1: '#fbbf24', c2: '#dc2626' }),
+  item('hat_halo', 'chapeus', 'hat', 'Auréola Luminosa', 90000, { style: 'halo', c1: '#fef08a', c2: '#f59e0b' }),
+  item('hat_headset', 'chapeus', 'hat', 'Headset Gamer RGB', 95000, { style: 'headset', c1: '#1e293b', c2: '#22d3ee' }),
+
+  // =========================================================================
+  // 7. PETS COMPANHEIROS (NO CHÃO AO LADO DO AVATAR)
+  // =========================================================================
+  item('pet_none', 'pets', 'pet', 'Sem Pet', 0, { emoji: '' }),
+  item('pet_lion', 'pets', 'pet', 'Leãozinho Real', 120000, { emoji: '🦁' }),
+  item('pet_panda', 'pets', 'pet', 'Panda do Bambu', 110000, { emoji: '🐼' }),
+  item('pet_bunny', 'pets', 'pet', 'Coelhinho da Sorte', 0, { emoji: '🐇' }),
+  item('pet_gator', 'pets', 'pet', 'Jacaré do Pantanal', 130000, { emoji: '🐊' }),
+  item('pet_macaw', 'pets', 'pet', 'Arara Brasileira', 140000, { emoji: '🦜' }),
 ]
 
 export const AVATAR_BY_ID = new Map(AVATAR_CATALOG.map((i) => [i.id, i]))
+export const BG_BY_ID = new Map(BG_OPTIONS.map((b) => [b.id, b]))
 
 export const DEFAULT_AVATAR_CONFIG = {
-  avatarId: 'av_m_tan',
-  bg: 'bg_royal',
+  body: 'male', // 'male' | 'female'
+  skin: 'skin_warm',
+  eyes: 'eyes_blue',
+  hair: 'hair_spiky_blonde',
+  outfit: 'kit_sel_amarela',
+  hat: 'hat_none',
+  costume: null,
+  pet: 'pet_none',
+  bg: 'bg_violet',
 }
 
-const backgrounds = new Set(BG_OPTIONS.map((bg) => bg.id))
+const LEGACY_MAP = {
+  av_m_light: { body: 'male', skin: 'skin_porcelain', hair: 'hair_short_dark', outfit: 'outfit_smoking' },
+  av_m_tan: { body: 'male', skin: 'skin_warm', hair: 'hair_spiky_blonde', outfit: 'kit_sel_amarela' },
+  av_m_brown: { body: 'male', skin: 'skin_brown', hair: 'hair_beard_dark', outfit: 'outfit_jacket_gold' },
+  av_m_deep: { body: 'male', skin: 'skin_deep', hair: 'hair_afro', outfit: 'outfit_beach_tank' },
+  av_w_light: { body: 'female', skin: 'skin_porcelain', hair: 'hair_long_dark', outfit: 'outfit_gala_dress' },
+  av_w_tan: { body: 'female', skin: 'skin_golden', hair: 'hair_blonde_long', outfit: 'outfit_gala_dress' },
+  av_w_brown: { body: 'female', skin: 'skin_brown', hair: 'hair_ponytail', outfit: 'outfit_sport_red' },
+  av_w_deep: { body: 'female', skin: 'skin_ebony', hair: 'hair_afro', outfit: 'outfit_sport_red' },
+  av_sel_amarela: { outfit: 'kit_sel_amarela' },
+  av_team_fla: { outfit: 'kit_fla' },
+  av_kit_pirate: { costume: 'costume_pirate' },
+  av_kit_santa: { costume: 'costume_santa' },
+  av_prof_doctor: { outfit: 'outfit_doctor' },
+}
 
-// Perfis antigos podem apontar para artes ou cores que já saíram do catálogo.
 export function normalizeAvatarConfig(raw) {
-  return {
-    avatarId: AVATAR_BY_ID.has(raw?.avatarId) ? raw.avatarId : DEFAULT_AVATAR_CONFIG.avatarId,
-    bg: backgrounds.has(raw?.bg) ? raw.bg : DEFAULT_AVATAR_CONFIG.bg,
-  }
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { ...DEFAULT_AVATAR_CONFIG }
+  const legacy = raw.avatarId && LEGACY_MAP[raw.avatarId] ? LEGACY_MAP[raw.avatarId] : {}
+  const src = { ...DEFAULT_AVATAR_CONFIG, ...legacy, ...raw }
+
+  const body = src.body === 'female' ? 'female' : 'male'
+  const skin = SKIN_BY_ID.has(src.skin) ? src.skin : DEFAULT_AVATAR_CONFIG.skin
+  const eyes = AVATAR_BY_ID.get(src.eyes)?.slot === 'eyes' ? src.eyes : DEFAULT_AVATAR_CONFIG.eyes
+  const hair = AVATAR_BY_ID.get(src.hair)?.slot === 'hair' ? src.hair : DEFAULT_AVATAR_CONFIG.hair
+  const outfit = AVATAR_BY_ID.get(src.outfit)?.slot === 'outfit' ? src.outfit : DEFAULT_AVATAR_CONFIG.outfit
+  const hat = AVATAR_BY_ID.get(src.hat)?.slot === 'hat' ? src.hat : DEFAULT_AVATAR_CONFIG.hat
+  const costume = src.costume && AVATAR_BY_ID.get(src.costume)?.slot === 'costume' ? src.costume : null
+  const pet = AVATAR_BY_ID.get(src.pet)?.slot === 'pet' ? src.pet : DEFAULT_AVATAR_CONFIG.pet
+  const bg = BG_BY_ID.has(src.bg) ? src.bg : DEFAULT_AVATAR_CONFIG.bg
+
+  return { body, skin, eyes, hair, outfit, hat, costume, pet, bg }
+}
+
+export function equippedItemIds(config) {
+  const c = normalizeAvatarConfig(config)
+  return [c.eyes, c.hair, c.outfit, c.hat, c.costume, c.pet].filter(Boolean)
 }

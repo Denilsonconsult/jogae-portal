@@ -126,18 +126,25 @@ function Identity({ person, closet }) {
 function AvailableAvatars({ config, onSelect }) {
   const wardrobe = useData('avatars')
   if (!wardrobe.data) return <Loading resource={wardrobe} />
-  const items = AVATAR_CATALOG.filter((item) => !item.price || wardrobe.data.owned.includes(item.id))
+  const items = AVATAR_CATALOG.filter(
+    (item) => (!item.price || wardrobe.data.owned.includes(item.id)) && ['costume', 'outfit'].includes(item.slot),
+  )
   return (
-    <div className="pf-faces" role="group" aria-label="Meus avatares 3D">
+    <div className="pf-faces" role="group" aria-label="Meus avatares de corpo inteiro">
       {items.map((item) => {
-        const next = { ...DEFAULT_AVATAR_CONFIG, ...wardrobe.data.config, avatarId: item.id }
+        const base = { ...DEFAULT_AVATAR_CONFIG, ...(config || wardrobe.data.config) }
+        const next =
+          item.slot === 'costume'
+            ? { ...base, costume: item.id }
+            : { ...base, outfit: item.id, costume: null }
+        const active = item.slot === 'costume' ? base.costume === item.id : !base.costume && base.outfit === item.id
         return (
           <button
             type="button"
             key={item.id}
             title={item.name}
             aria-label={item.name}
-            aria-pressed={config?.avatarId === item.id}
+            aria-pressed={active}
             onClick={() => onSelect({ avatarConfig: next })}
           >
             <Avatar config={next} />
@@ -553,7 +560,7 @@ export function Profile({ ctx, initial }) {
     setError('')
     setSaving(true)
     try {
-      if (avatarConfig && avatarConfig.avatarId !== user.avatarConfig?.avatarId) {
+      if (avatarConfig && JSON.stringify(avatarConfig) !== JSON.stringify(user.avatarConfig)) {
         await api('avatars/equip', { config: avatarConfig })
       }
       await ctx.save('profile', { name, avatar, useClassic: !avatarConfig, preferences })

@@ -4,6 +4,7 @@ import {
   AVATAR_BY_ID,
   DEFAULT_AVATAR_CONFIG,
   normalizeAvatarConfig,
+  equippedItemIds,
 } from '../src/avatar-catalog.mjs'
 
 const free = new Set(AVATAR_CATALOG.filter((item) => item.price === 0).map((item) => item.id))
@@ -24,21 +25,31 @@ export function setupAvatars({ app, db, get, all, run, limit, check, store }) {
 
   function owns(uid, itemId) {
     return (
+      !itemId ||
       free.has(itemId) ||
       Boolean(get('SELECT 1 FROM avatar_wardrobe WHERE player=? AND item_id=?', uid, itemId))
     )
   }
 
+  function sanitizeOwned(uid, raw) {
+    const cfg = normalizeAvatarConfig(raw)
+    if (!owns(uid, cfg.eyes)) cfg.eyes = DEFAULT_AVATAR_CONFIG.eyes
+    if (!owns(uid, cfg.hair)) cfg.hair = DEFAULT_AVATAR_CONFIG.hair
+    if (!owns(uid, cfg.outfit)) cfg.outfit = DEFAULT_AVATAR_CONFIG.outfit
+    if (!owns(uid, cfg.hat)) cfg.hat = DEFAULT_AVATAR_CONFIG.hat
+    if (cfg.costume && !owns(uid, cfg.costume)) cfg.costume = null
+    if (!owns(uid, cfg.pet)) cfg.pet = DEFAULT_AVATAR_CONFIG.pet
+    return cfg
+  }
+
   function getConfig(uid) {
     const row = get('SELECT config FROM avatar_loadout WHERE player=?', uid)
-    if (!row) return null // O jogador usa um dos retratos clássicos.
-    let config
+    if (!row) return { ...DEFAULT_AVATAR_CONFIG }
     try {
-      config = normalizeAvatarConfig(JSON.parse(row.config))
+      return sanitizeOwned(uid, JSON.parse(row.config))
     } catch {
       return { ...DEFAULT_AVATAR_CONFIG }
     }
-    return owns(uid, config.avatarId) ? config : { ...DEFAULT_AVATAR_CONFIG }
   }
 
   function equip(uid, config) {
@@ -57,7 +68,7 @@ export function setupAvatars({ app, db, get, all, run, limit, check, store }) {
     return {
       totalItems: AVATAR_CATALOG.length,
       owned: [...owned],
-      config: getConfig(uid) || { ...DEFAULT_AVATAR_CONFIG },
+      config: getConfig(uid),
       balance: store.enabled ? store.summary(uid).chips : 0,
       demo: Boolean(store.enabled),
     }
@@ -69,16 +80,14 @@ export function setupAvatars({ app, db, get, all, run, limit, check, store }) {
     const { uid } = req
     limit('avatar-buy:' + uid, 40)
     check(store.enabled, 'A troca de fichas de teste está desativada.', 403)
-    const { itemId, bg, confirm } = req.body || {}
+    const { itemId, config: incomingCfg, confirm } = req.body || {}
     const item = AVATAR_BY_ID.get(itemId)
-    check(Boolean(item), 'Avatar não encontrado na loja.', 404)
+    check(Boolean(item), 'Item de avatar não encontrado na loja.', 404)
     check(confirm === item.price, 'O preço mudou. Confira o valor na loja.', 409)
 
-    // Verifica posse e saldo disponível (já sem as reservas de mesa) sob o mesmo bloqueio da compra.
     store.atomic(() => {
-      check(!owns(uid, item.id), 'Este avatar já está no seu armário.', 409)
-      check(store.summary(uid).chips >= item.price, 'Saldo de teste insuficiente para a troca.', 402)
-      const config = normalizeAvatarConfig({ avatarId: item.id, bg: bg ?? getConfig(uid)?.bg })
+      check(!owns(uid, item.id), 'Este item já está no seu armário.', 409)
+      check(store.summary(uid).chips >= item.price, 'Saldo de fichas insuficiente para a troca.', 402)
       const stamp = Date.now()
       run('INSERT INTO avatar_wardrobe (player, item_id, stamp) VALUES (?,?,?)', uid, item.id, stamp)
       run(
@@ -89,7 +98,14 @@ export function setupAvatars({ app, db, get, all, run, limit, check, store }) {
         'Avatar · ' + item.name,
         stamp,
       )
-      equip(uid, config)
+      const base = incomingCfg && typeof incomingCfg === 'object' ? { ...getConfig(uid), ...incomingCfg } : getConfig(uid)
+      if (item.slot === 'costume') {
+        base.costume = item.id
+      } else {
+        base[item.slot] = item.id
+        if (item.slot === 'outfit') base.costume = null
+      }
+      equip(uid, sanitizeOwned(uid, base))
     })
 
     res.json({ ok: true, item, ...state(uid) })
@@ -98,11 +114,13 @@ export function setupAvatars({ app, db, get, all, run, limit, check, store }) {
   app.post('/api/avatars/equip', (req, res) => {
     limit('avatar-equip:' + req.uid, 80)
     const incoming = req.body?.config
-    check(AVATAR_BY_ID.has(incoming?.avatarId), 'Avatar não encontrado.')
-    const config = normalizeAvatarConfig(incoming)
-    check(owns(req.uid, config.avatarId), 'Escolha um avatar do seu armário.', 403)
-    equip(req.uid, config)
-    res.json({ ok: true, config })
+    check(incoming && typeof incoming === 'object' && !Array.isArray(incoming), 'Configuração inválida.')
+    const cfg = normalizeAvatarConfig(incoming)
+    for (const id of equippedItemIds(cfg)) {
+      check(owns(req.uid, id), 'Adquira este item na loja antes de equipá-lo.', 403)
+    }
+    equip(req.uid, cfg)
+    res.json({ ok: true, ...state(req.uid) })
   })
 
   return { getConfig }
