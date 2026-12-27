@@ -1,6 +1,7 @@
 import { ModePicker, VariantPicker } from './social'
 import { useState, useEffect } from 'react'
-import { UsersRound, Check, Plus, ArrowRight, DoorOpen, History, LogIn, CircleHelp } from 'lucide-react'
+import { UsersRound, Check, Plus, ArrowRight, DoorOpen, History, LogIn, CircleHelp, Sparkles } from 'lucide-react'
+import { AVATAR_CATALOG, DEFAULT_AVATAR_CONFIG } from './avatar-catalog.mjs'
 import { api, Avatar, Empty } from './ui'
 import { byId, games } from './data.mjs'
 
@@ -136,16 +137,82 @@ export function Room({ ctx, modal }) {
     </div>
   )
 }
+const PROFILE_3D_PRESETS = [
+  { key: 'm_clara', label: '3D Claro (M)', config: { ...DEFAULT_AVATAR_CONFIG, gender: 'm', skin: 'skin_clara', costume: 'costume_none' } },
+  { key: 'm_morena', label: '3D Moreno (M)', config: { ...DEFAULT_AVATAR_CONFIG, gender: 'm', skin: 'skin_mel', costume: 'costume_none' } },
+  { key: 'm_pardo', label: '3D Pardo (M)', config: { ...DEFAULT_AVATAR_CONFIG, gender: 'm', skin: 'skin_marrom', costume: 'costume_none' } },
+  { key: 'm_negro', label: '3D Negro (M)', config: { ...DEFAULT_AVATAR_CONFIG, gender: 'm', skin: 'skin_ebano', costume: 'costume_none' } },
+  { key: 'w_clara', label: '3D Clara (F)', config: { ...DEFAULT_AVATAR_CONFIG, gender: 'f', skin: 'skin_clara', costume: 'costume_none' } },
+  { key: 'w_morena', label: '3D Morena (F)', config: { ...DEFAULT_AVATAR_CONFIG, gender: 'f', skin: 'skin_mel', costume: 'costume_none' } },
+  { key: 'w_parda', label: '3D Cacheada (F)', config: { ...DEFAULT_AVATAR_CONFIG, gender: 'f', skin: 'skin_marrom', costume: 'costume_none' } },
+  { key: 'w_negra', label: '3D Tranças (F)', config: { ...DEFAULT_AVATAR_CONFIG, gender: 'f', skin: 'skin_ebano', costume: 'costume_none' } },
+]
+
 export function Profile({ ctx }) {
   const { user } = ctx
   const [name, setName] = useState(user.name)
   const [avatar, setAvatar] = useState(user.avatar)
+  const [useStore, setUseStore] = useState(Boolean(user.avatarConfig))
+  const [storeConfig, setStoreConfig] = useState(() =>
+    user.avatarConfig ? { ...DEFAULT_AVATAR_CONFIG, ...user.avatarConfig } : { ...DEFAULT_AVATAR_CONFIG },
+  )
+  const [ownedKits, setOwnedKits] = useState([])
+  const [saving, setSaving] = useState(false)
+
+  useEffect(() => {
+    let alive = true
+    api('avatars')
+      .then((res) => {
+        if (!alive) return
+        if (res.config) setStoreConfig({ ...DEFAULT_AVATAR_CONFIG, ...res.config })
+        const ownedSet = new Set(res.owned || [])
+        const kits = AVATAR_CATALOG.filter(
+          (i) => i.category === 'kits' && i.id !== 'costume_none' && ownedSet.has(i.id),
+        )
+        setOwnedKits(kits)
+      })
+      .catch(() => {})
+    return () => {
+      alive = false
+    }
+  }, [])
+
+  async function onSubmit(e) {
+    e.preventDefault()
+    setSaving(true)
+    try {
+      if (useStore) {
+        await api('avatars/equip', { config: storeConfig })
+        await ctx.save('profile', { name, avatar })
+      } else {
+        await ctx.save('profile', { name, avatar, useClassic: true })
+      }
+    } finally {
+      setSaving(false)
+    }
+  }
+
   return (
     <div className="modalpad">
       <h2>Meu perfil</h2>
-      <div className="my-number">
-        Perfil #{user.id}
-        <small>Use este número para receber convites exclusivos.</small>
+      <div className="profile-av-hero">
+        <div className="profile-av-preview">
+          <Avatar id={avatar} config={useStore ? storeConfig : null} frame={user.frame} className="big" />
+        </div>
+        <div className="profile-av-hero-info">
+          <div className="my-number">
+            Perfil #{user.id}
+            <small>Use este número para receber convites exclusivos.</small>
+          </div>
+          <button
+            type="button"
+            className="profile-av-store-btn"
+            onClick={() => ctx.open('avatares')}
+          >
+            <Sparkles size={16} />
+            <span>Personalizar na Loja de Avatares 3D</span>
+          </button>
+        </div>
       </div>
       <div className="personstats">
         {[
@@ -159,12 +226,7 @@ export function Profile({ ctx }) {
           </div>
         ))}
       </div>
-      <form
-        onSubmit={(e) => {
-          e.preventDefault()
-          ctx.save('profile', { name, avatar })
-        }}
-      >
+      <form onSubmit={onSubmit}>
         <label>
           Apelido
           <input
@@ -175,25 +237,79 @@ export function Profile({ ctx }) {
             onChange={(e) => setName(e.target.value)}
           />
         </label>
-        <label>Escolha seu avatar</label>
+        <label>Escolha seu avatar da Loja 3D</label>
+        <div className="avatars profile-av-3d-grid">
+          {PROFILE_3D_PRESETS.map((p) => {
+            const chosen =
+              useStore &&
+              (storeConfig.costume === 'costume_none' || !storeConfig.costume) &&
+              (storeConfig.gender || 'm') === p.config.gender &&
+              storeConfig.skin === p.config.skin
+            return (
+              <button
+                type="button"
+                key={p.key}
+                className={chosen ? 'chosen' : ''}
+                onClick={() => {
+                  setUseStore(true)
+                  setStoreConfig((prev) => ({
+                    ...prev,
+                    gender: p.config.gender,
+                    skin: p.config.skin,
+                    costume: 'costume_none',
+                  }))
+                }}
+                title={p.label}
+                aria-label={p.label}
+                aria-pressed={chosen}
+              >
+                <Avatar config={p.config} frame={user.frame} />
+              </button>
+            )
+          })}
+          {ownedKits.map((k) => {
+            const kitCfg = { ...storeConfig, costume: k.id }
+            const chosen = useStore && storeConfig.costume === k.id
+            return (
+              <button
+                type="button"
+                key={k.id}
+                className={chosen ? 'chosen' : ''}
+                onClick={() => {
+                  setUseStore(true)
+                  setStoreConfig(kitCfg)
+                }}
+                title={k.name}
+                aria-label={k.name}
+                aria-pressed={chosen}
+              >
+                <Avatar config={kitCfg} frame={user.frame} />
+              </button>
+            )
+          })}
+        </div>
+        <label className="profile-av-sublabel">Ou escolha um avatar clássico</label>
         <div className="avatars">
           {[0, 1, 2, 3, 4, 5].map((i) => (
             <button
               type="button"
               key={i}
-              className={avatar === i ? 'chosen' : ''}
-              onClick={() => setAvatar(i)}
+              className={!useStore && avatar === i ? 'chosen' : ''}
+              onClick={() => {
+                setUseStore(false)
+                setAvatar(i)
+              }}
               aria-label={'Avatar ' + (i + 1)}
-              aria-pressed={avatar === i}
+              aria-pressed={!useStore && avatar === i}
             >
               <Avatar id={i} frame={user.frame} />
             </button>
           ))}
         </div>
         <p>Seu apelido e avatar ficam visíveis nas salas e no ranking.</p>
-        <button className="primary" disabled={ctx.busy}>
+        <button className="primary" disabled={ctx.busy || saving}>
           <Check size={17} />
-          Salvar perfil
+          {saving ? 'Salvando...' : 'Salvar perfil'}
         </button>
       </form>
       {!user.login ? (

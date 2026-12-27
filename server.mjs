@@ -160,7 +160,7 @@ pgBridge = setupPgBridge({ all })
 setupAsaasRoutes({ ...deps, broadcast: realtime.broadcast, syncPg: () => pgBridge?.syncNow?.().catch(() => {}) })
 app.get('/api/me', (req, res) => res.json(profile(req.uid)))
 app.post('/api/profile', (req, res) => {
-  const { name, avatar } = req.body
+  const { name, avatar, useClassic } = req.body
   check(
     typeof name === 'string' &&
       name.trim().length >= 2 &&
@@ -170,6 +170,7 @@ app.post('/api/profile', (req, res) => {
   )
   check(Number.isInteger(avatar) && avatar >= 0 && avatar < 6)
   run('UPDATE players SET name=?,avatar=? WHERE id=?', name.trim(), avatar, req.uid)
+  if (useClassic === true) run('DELETE FROM avatar_loadout WHERE player=?', req.uid)
   res.json(profile(req.uid))
 })
 let derivations = 0
