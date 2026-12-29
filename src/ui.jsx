@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { X, Play, Heart, UsersRound, UserRound, CircleHelp, ArrowRight, Gamepad2, Trophy } from 'lucide-react'
 import { byId } from './data.mjs'
-import { CustomAvatarSvg } from './avatar-store'
+import { AvatarPortrait } from './avatar-customizer'
 
 export async function api(path, body, signal) {
   const r = await fetch(
@@ -61,7 +61,7 @@ export function Avatar({ id = 0, config = null, className = '', frame = 'basic' 
       className={'avatar frame-' + (frame || 'basic') + (custom ? ' custom-av ' : ' ') + className}
       style={{ backgroundPosition: (portrait % 3) * 50 + '% ' + Math.floor(portrait / 3) * 100 + '%' }}
     >
-      {custom && <CustomAvatarSvg config={config} />}
+      {custom && <AvatarPortrait config={config} />}
     </i>
   )
 }

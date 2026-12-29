@@ -65,7 +65,19 @@ Tranca, Buraco e Rummy oferecem mesas opcionais com fichas de teste entre pessoa
 
 O portal abre com um perfil de visitante. No menu do avatar, crie uma conta para recuperar o perfil em outro navegador. Use **Meu perfil** para editar o apelido, consultar o histórico e escolher quem pode ver suas informações ou enviar convites. As preferências do perfil não ocultam o apelido do ranking nem da mesa.
 
-O armário reúne 80 avatares. Selecione o retrato, escolha o fundo e confira o preço antes de confirmar. A troca por fichas inclui o retrato no armário. Há também molduras, bônus diário, missões e planos VIP de 30 dias sem renovação automática.
+### Loja de avatares
+
+Em **Meu perfil**, escolha o perfil masculino ou feminino e salve. Abra **Loja de avatares** pelo menu do avatar.
+
+- **Especial → Looks** oferece 120 combinações editáveis por perfil. Escolha uma, troque qualquer peça e confira o valor antes de comprar. O preço inclui apenas as peças que ainda faltam no armário. Em **Novidades** há também 12 personagens prontos por perfil, com roupa fixa. Selecionar uma aba de personalização volta ao corpo editável.
+- **Rosto** reúne oito tons de pele, corpo, formato, olhos, sobrancelhas e tatuagem facial. Em **Rostos do mundo**, os personagens são fictícios, com oito países de origem por perfil. O tom de pele é independente do personagem. A maquiagem aparece no perfil feminino.
+- **Cabelo** permite filtrar por estilo e usar uma paleta de 20 cores. As perucas de torcidas mantêm as cores originais.
+- **Camisas → Roupas e calçados** dá acesso a polos, regatas, camisas casuais, calças, bermudas, shorts, saias, vestidos, macacões, tênis, sandálias e sapatos conforme o perfil. Há quatro conjuntos por perfil em cada uma das categorias **Praia**, **Piscina**, **Surfe** e **Íntimas**. Uma peça inteira substitui a parte de cima e a de baixo. Vestir qualquer uma dessas partes remove a peça inteira.
+- **Chapéus** troca o modelo na cabeça. Em **Acessórios**, combine óculos, colar, brincos, tatuagem corporal, relógio, pulseira, objeto de mão e asas.
+
+Use **Ordenar** ou deslize a grade para os lados. O menu à direita dos filtros permite pular para uma categoria. Cartões dourados indicam itens disponíveis no armário. Em **Especial → Novos grátis**, há 20 lançamentos gratuitos no total. Cada perfil vê os itens compatíveis e mantém as peças que já possuía. O **X** retira a peça em uso. **Tirar tudo** volta à roupa básica e mantém o tom de pele e os traços já disponíveis no armário. **Desfazer** recupera a combinação anterior.
+
+Em **Meus visuais**, cada perfil tem 16 vagas. A atualização mantém as oito vagas antigas. Salvar uma combinação não altera o avatar em uso. Para vesti-la, escolha o visual e clique em **Usar avatar**. Os 19 retratos antigos ficam em **Armário → Especial → Retratos**, separados por perfil.
 
 Em **Torneios**, a inscrição simulada usa a quantidade de fichas indicada. A lista conta inscrições da semana, de segunda a domingo, pelo horário de Brasília. **Treinar** abre uma partida do jogo. A classificação é a do jogo na semana. Os prêmios são ilustrativos. A versão atual não organiza chaves eliminatórias nem distribui prêmios.
 

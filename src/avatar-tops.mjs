@@ -1,0 +1,35 @@
+// Cada modelo usa a mesma peça no armário e uma camada ajustada para cada corpo.
+const models = [
+  ['polo', 'safira', 'Polo Safira', 0],
+  ['polo', 'floresta', 'Polo Floresta', 45000],
+  ['polo', 'vinho', 'Polo Vinho', 48000],
+  ['polo', 'nautica', 'Polo Náutica', 52000],
+  ['polo', 'bronze', 'Polo Grafite e Bronze', 78000],
+  ['polo', 'coral', 'Polo Coral', 42000],
+  ['polo', 'ouro', 'Polo Verde e Ouro', 60000],
+  ['polo', 'celeste', 'Polo Celeste', 46000],
+  ['casual', 'xadrez', 'Camisa Xadrez', 65000],
+  ['casual', 'jeans', 'Camisa Jeans', 71000],
+  ['casual', 'palmeiras', 'Camisa Tropical', 72000],
+  ['casual', 'linho', 'Camisa de Linho', 0],
+  ['tank', 'branca', 'Regata Branca', 0],
+  ['tank', 'laranja', 'Regata Tangerina', 35000],
+  ['tank', 'onda', 'Regata Onda Azul', 51000],
+  ['tank', 'lilas', 'Regata Lilás', 38000],
+  ['tank', 'brasil', 'Regata Brasil', 47000],
+  ['tank', 'raio', 'Regata Raio Neon', 64000],
+  ['tank', 'amarela', 'Regata Amarela', 32000],
+  ['tank', 'verao', 'Regata Pôr do Sol', 69000],
+  ['casual', 'rock', 'Camiseta Rock Neon', 75000],
+  ['casual', 'mar', 'Camiseta Marinheira', 35000],
+  ['casual', 'abelha', 'Camiseta Jardim', 48000],
+  ['casual', 'galaxia', 'Camiseta Galáxia', 78000],
+]
+
+export const NEW_TOPS = models.map(([sub, suffix, name, price]) => ({
+  id: 'jrs_new_' + sub + '_' + suffix,
+  name,
+  price,
+  sub,
+  slot: 'jersey',
+}))

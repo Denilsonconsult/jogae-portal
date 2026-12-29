@@ -2,6 +2,9 @@ import { test, before, after } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
+import { DatabaseSync } from 'node:sqlite'
+import { setupAvatars } from '../api/avatars.mjs'
+import { AVATAR_CATALOG, AVATAR_BY_ID, LOOK_COUNT } from '../src/avatar-catalog.mjs'
 import { games } from '../src/data.mjs'
 
 const port = process.env.API_TEST_PORT || 3189
@@ -482,7 +485,24 @@ test('Segurança • alterar senha encerra outras sessões e preserva perfil', a
   assert.equal((await b('account', { login, mode: 'login', password })).id, id)
 })
 
-import { AVATAR_CATALOG } from '../src/avatar-catalog.mjs'
+test('Perfil • valida o avatar escolhido com o novo gênero antes de salvar', async () => {
+  const p = await player()
+  const data = { name: 'Luísa', avatar: 2, gender: 'f' }
+  const avatarConfig = { mode: 'kit', avatarId: 'av_urb_tropical_f' }
+  await p('avatars/equip', { config: avatarConfig }, 400)
+  const profile = await p('profile', { ...data, avatarConfig })
+  assert.equal(profile.avatarConfig.avatarId, avatarConfig.avatarId)
+  assert.equal(profile.gender, 'f')
+  await p('profile', { ...data, gender: 'm', avatarConfig }, 400)
+  await p('profile', { ...data, avatarConfig: { avatarId: 'av_kit_baiana' } }, 403)
+  const saved = await p('me')
+  assert.equal(saved.avatarConfig.avatarId, avatarConfig.avatarId)
+  assert.equal(saved.gender, 'f')
+  const classic = await p('profile', { ...data, useClassic: true, avatar: 0 })
+  assert.equal(classic.avatar, 2)
+  assert.equal(classic.avatarConfig, null)
+})
+
 test('Armário • confirma o preço, equipa e não cobra de novo', async () => {
   const p = await player()
   const item = AVATAR_CATALOG.find((i) => i.price > 0)
@@ -501,6 +521,163 @@ test('Armário • confirma o preço, equipa e não cobra de novo', async () => 
   assert((await p('avatars')).owned.includes(item.id))
   assert.equal((await p('me')).chips, order.balance)
 })
+
+test('Armário • a compra usa o modelo do perfil e preserva o item ao trocar de gênero', async () => {
+  const p = await player()
+  await fund(p)
+  await p('profile', { name: 'Lia', avatar: 2, gender: 'f' })
+  const config = { mode: 'custom', hat: 'hat_crown' }
+  await p('avatars/looks', { slot: 1, config: { mode: 'custom', hair: 'hair_spiky' } }, 400)
+  const crown = AVATAR_CATALOG.find((item) => item.id === config.hat)
+  const order = await p('avatars/buy', { itemId: crown.id, confirm: crown.price, config })
+  assert.equal(order.item.img, '/art/modular/f/hat_crown.webp')
+  assert.equal(order.item.name, 'Tiara de Rubis')
+  assert.ok((await p('shop')).history.some((entry) => entry.label.includes('Tiara de Rubis')))
+  await p('profile', { name: 'Leo', avatar: 0, gender: 'm' })
+  await p('avatars/equip', { config: { ...config, hair: 'hair_bob' } }, 400)
+  const equipped = await p('avatars/equip', { config })
+  assert.equal(equipped.config.hat, crown.id)
+  assert.equal(equipped.balance, order.balance)
+})
+
+test('Armário • compras de conjuntos e calçados respeitam o perfil e o preço em fichas', async () => {
+  for (const gender of ['m', 'f']) {
+    const p = await player()
+    const initial = await fund(p)
+    if (gender === 'f') await p('profile', { name: 'Lia', avatar: 2, gender })
+    const wrong = AVATAR_BY_ID.get(gender === 'm' ? 'shoes_floral' : 'shoes_oxford')
+    await p('avatars/buy', { itemId: wrong.id, confirm: wrong.price }, 400)
+    const outfit = AVATAR_BY_ID.get(gender === 'm' ? 'resort_m_surf_onda' : 'resort_f_surf_coral')
+    const shoes = AVATAR_BY_ID.get(gender === 'm' ? 'shoes_oxford' : 'shoes_floral')
+    const config = { mode: 'custom', outfit: outfit.id, shoes: shoes.id, watch: 'watch_azul' }
+    await p('avatars/looks', { slot: 15, config }, 403)
+    const confirm = outfit.price + shoes.price
+    const items = [outfit.id, shoes.id, shoes.id, 'watch_azul']
+    const order = await p('avatars/buy', { items, config, confirm })
+    assert.equal(order.balance, initial.chips - confirm)
+    assert.deepEqual(
+      order.items.map((item) => item.id),
+      [outfit.id, shoes.id],
+    )
+    await p('avatars/looks', { slot: 15, config })
+    const shirt = AVATAR_BY_ID.get('jrs_new_polo_floresta')
+    const changed = await p('avatars/buy', { itemId: shirt.id, confirm: shirt.price })
+    assert.equal(changed.balance, order.balance - shirt.price)
+    assert.equal(changed.config.outfit, 'outfit_none')
+    assert.equal(changed.config.jersey, shirt.id)
+    assert.equal(changed.config.shoes, shoes.id)
+    assert.equal(changed.config.watch, 'watch_azul')
+    assert.deepEqual(changed.looks[15], order.config)
+    await p('avatars/buy', { items, config, confirm }, 409)
+  }
+})
+
+test('Armário • o banco antigo mantém os visuais dos dois perfis ao passar para 16 posições', (t) => {
+  const db = new DatabaseSync(':memory:')
+  t.after(() => db.close())
+  db.exec(`
+    CREATE TABLE players (id INTEGER PRIMARY KEY);
+    INSERT INTO players VALUES (1);
+    CREATE TABLE avatar_looks (
+      player INTEGER NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+      gender TEXT NOT NULL CHECK(gender IN ('m', 'f')),
+      slot INTEGER NOT NULL CHECK(slot >= 0 AND slot < 8),
+      config TEXT NOT NULL,
+      PRIMARY KEY(player, gender, slot)
+    );
+  `)
+  const add = (gender, slot, hair) =>
+    db
+      .prepare('INSERT INTO avatar_looks VALUES (1, ?, ?, ?)')
+      .run(gender, slot, JSON.stringify({ mode: 'custom', hair }))
+  add('m', 7, 'hair_short')
+  add('f', 7, 'hair_bob')
+  assert.throws(() => add('m', 8, 'hair_spiky'), /CHECK/)
+  const rows = () => db.prepare('SELECT * FROM avatar_looks ORDER BY gender, slot').all()
+  const old = rows()
+  const init = () =>
+    setupAvatars({
+      db,
+      get: (sql) => db.prepare(sql).get(),
+      app: { get() {}, post() {} },
+      store: { atomic: (fn) => fn() },
+    })
+  init()
+  assert.deepEqual(rows(), old)
+  add('m', 8, 'hair_spiky')
+  add('f', 15, 'hair_bun')
+  const migrated = rows()
+  init()
+  assert.deepEqual(rows(), migrated)
+  assert.throws(() => add('f', 16, 'hair_pony'), /CHECK/)
+})
+
+test('Armário • 16 visuais independentes por pessoa e perfil, sem alterar o avatar em uso', async () => {
+  const [p, other] = await Promise.all([player(), player()])
+  assert.equal(LOOK_COUNT, 16)
+  const empty = Array(LOOK_COUNT).fill(null)
+  const start = await p('avatars')
+  assert.deepEqual(start.looks, empty)
+  const configs = empty.map((_, i) => ({
+    mode: 'custom',
+    skin: 'skin_' + ((i % 8) + 1),
+    hairColor: 'hc_brown',
+    bg: i < 8 ? 'bg_ocean' : 'bg_lagoon',
+  }))
+  for (const [slot, config] of configs.entries()) {
+    await p('avatars/looks', { slot, config })
+  }
+  const saved = await p('avatars')
+  assert.deepEqual(saved.config, start.config)
+  assert.deepEqual(
+    saved.looks.map(({ mode, skin, hairColor, bg }) => ({ mode, skin, hairColor, bg })),
+    configs,
+  )
+  assert.deepEqual((await other('avatars')).looks, empty)
+  const female = { name: 'Luísa', avatar: 2, gender: 'f' }
+  await p('profile', female)
+  assert.deepEqual((await p('avatars')).looks, empty)
+  const kit = { mode: 'kit', avatarId: 'av_urb_tropical_f' }
+  await p('avatars/looks', { slot: 15, config: kit })
+  await p('profile', { ...female, gender: 'm', avatar: 0 })
+  assert.deepEqual((await p('avatars')).looks, saved.looks)
+  const removed = await p('avatars/looks', { slot: 15, config: null })
+  assert.equal(removed.looks[15], null)
+  assert.deepEqual(removed.looks.slice(0, 15), saved.looks.slice(0, 15))
+  await p('profile', female)
+  const restored = (await p('avatars')).looks[15]
+  assert.equal(restored.avatarId, kit.avatarId)
+  assert.deepEqual((await p('avatars/equip', { config: restored })).config, restored)
+})
+
+test('Armário • valida posição, perfil e posse antes de substituir o visual salvo', async () => {
+  const p = await player()
+  const starter = (await p('avatars')).config
+  await p('avatars/looks', { slot: 0, config: starter })
+  for (const slot of [-1, 16, 1.2, '0', null]) await p('avatars/looks', { slot, config: null }, 400)
+  for (const config of [
+    undefined,
+    {},
+    { mode: 'kit', avatarId: 'av_desconhecido' },
+    { mode: 'kit', avatarId: 'av_urb_tropical_f' },
+    { mode: 'custom', body: 'body_feminino' },
+    { mode: 'custom', hat: 'jrs_br' },
+  ]) {
+    await p('avatars/looks', { slot: 0, config }, 400)
+  }
+  const shirt = AVATAR_CATALOG.find((it) => it.id === 'jrs_br')
+  const config = { mode: 'custom', jersey: shirt.id, extra: 'extra_none' }
+  await p('avatars/looks', { slot: 0, config }, 403)
+  assert.deepEqual((await p('avatars')).looks[0], starter)
+  await fund(p)
+  const order = await p('avatars/buy', { itemId: shirt.id, confirm: shirt.price, config })
+  await p('avatars/equip', { config: starter })
+  const result = await p('avatars/looks', { slot: 0, config })
+  assert.equal(result.looks[0].jersey, shirt.id)
+  assert.deepEqual(result.config, starter)
+  assert.equal(result.balance, order.balance)
+})
+
 test('Clube • bônus, VIP e inscrição semanal têm um lançamento por confirmação', async () => {
   const a = await player(),
     b = await player()

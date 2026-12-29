@@ -48,6 +48,178 @@ const close = async (p) => {
   if (await btn(p, 'Sair').isVisible()) await btn(p, 'Sair').click()
   await p.getByRole('dialog').waitFor({ state: 'hidden' })
 }
+async function studio() {
+  for (const gender of ['m', 'f']) {
+    const p = await open(1366)
+    const female = gender === 'f'
+    const request = async (path, data) => {
+      const response = await p.request.post(url + '/api/' + path, { data, headers: { 'X-Jogae': '1' } })
+      assert(response.ok(), path)
+      return response.json()
+    }
+    await request('profile', { gender, avatar: female ? 2 : 0, name: 'Teste' })
+    const order = await request('shop/orders', { pack: 'p1', method: 'pix', request: crypto.randomUUID() })
+    await request('shop/orders/' + order.id + '/simulate', { decision: 'approved' })
+    await p.reload({ waitUntil: 'networkidle' })
+    await btn(p, 'Menu do perfil').click()
+    await btn(p, 'Loja de Avatares').click()
+    const tab = (name) => p.getByRole('tab', { name, exact: true }).click()
+    const pick = (name) =>
+      p
+        .locator('.av-try')
+        .and(p.getByTitle(name, { exact: true }))
+        .click()
+    const preview = p.locator('.av-portrait')
+    const slot = (name) => preview.locator('[data-slot="' + name + '"]')
+    const capture = async (name) => {
+      await p
+        .locator('.ludi-stage img')
+        .evaluateAll((imgs) =>
+          Promise.all(imgs.filter((i) => i.loading !== 'lazy' || i.complete).map((i) => i.decode())),
+        )
+      await p
+        .locator('.avatar-store-modal')
+        .screenshot({ path: 'tests-output/' + name + '-' + gender + '.png', animations: 'disabled' })
+    }
+    await tab('CABELO')
+    assert.equal(await p.getByRole('tab').count(), 6)
+    assert.equal(await p.getByTitle(female ? 'Corte Executivo' : 'Chanel Moderno').count(), 0)
+    await pick(female ? 'Longo Ondulado' : 'Topete Arrepiado')
+    await capture('cabelo')
+    await tab('CAMISAS')
+    await pick('Seleção Brasil')
+    assert.equal(
+      await slot('jersey').getAttribute('src'),
+      '/art/modular/fit/body_' + (female ? 'feminino' : 'atletico') + '/jrs_br.webp',
+    )
+    await capture('camisas')
+    await tab('CHAPÉUS')
+    await pick(female ? 'Boina Vermelha com Laço' : 'Boné Vermelho')
+    await pick(female ? 'Gorro Mamãe Noel' : 'Gorro Papai Noel')
+    assert.equal(await slot('hat').count(), 1)
+    assert.match(await slot('hat').getAttribute('src'), /hat_santa.webp$/)
+    await p.getByTitle('Desfazer').click()
+    assert.match(await slot('hat').getAttribute('src'), /hat_cap_red.webp$/)
+    await p.locator('.ludi-card.is-owned .av-clear').click()
+    assert.equal(await slot('hat').count(), 0)
+    await pick(female ? 'Tiara de Rubis' : 'Boné Branco Jogaê')
+    await capture('chapeus')
+    await p.getByTitle('Abrir Meu Armário').click()
+    assert.equal(await slot('hat').count(), 0)
+    assert.equal(await slot('jersey').count(), 0)
+    await p.getByTitle('Desfazer').click()
+    assert.equal(await slot('hat').count(), 1)
+    await tab('ACESSÓRIOS')
+    await pick(female ? 'Óculos Gatinho Rosé' : 'Redondo Retrô')
+    await btn(p, 'Colares').click()
+    await pick(female ? 'Pingente Coração' : 'Corrente de Ouro')
+    await btn(p, 'Mão e Asas').click()
+    await pick('Microfone de Ouro')
+    await pick(female ? 'Asas de Anjo' : 'Asas Douradas Hórus')
+    await capture('acessorios')
+    for (const key of ['body', 'hair', 'hat', 'jersey', 'glasses', 'neck', 'hand', 'extra']) {
+      assert.equal(await slot(key).count(), 1, key)
+    }
+    await p.locator('.av-apply').click()
+    await btn(p, 'Confirmar e vestir').click()
+    await btn(p, 'EQUIPADO').waitFor()
+    await p.locator('.av-looks').click()
+    assert.equal(await p.locator('.av-slot').count(), 16)
+    await btn(p, 'Salvar Visual 16').click()
+    await p.locator('.av-popup').waitFor({ state: 'hidden' })
+    await p.getByTitle('Tirar tudo').click()
+    assert.equal(await preview.locator('[data-slot]').count(), 1)
+    await p.locator('.av-looks').click()
+    await btn(p, 'Visual 16').click()
+    assert.equal(await slot('hand').count(), 1)
+    await p.getByTitle('Abrir Meu Armário').click()
+    await tab('ESPECIAL')
+    await btn(p, 'Retratos').click()
+    assert.equal(await p.locator('.av-try').count(), female ? 8 : 11)
+    await p.locator('.av-try').first().click()
+    await preview.locator('img.mod-legacy').waitFor()
+    await p.setViewportSize({ width: 390, height: 844 })
+    await capture('retratos')
+    await p.getByTitle('Abrir Loja').click()
+    const filter = async (id) => p.getByLabel('Escolher categoria').selectOption(id)
+    await filter('free')
+    assert.equal(await p.locator('.av-try').count(), female ? 16 : 14)
+    assert.equal(await p.locator('.ludi-card:not(.is-owned)').count(), 0)
+    await filter('looks')
+    assert.equal(await p.locator('.av-try').count(), 120)
+    await pick('Passeio · Rio')
+    await btn(p, 'USAR AVATAR').waitFor()
+    await pick('Surfe · Rio')
+    await slot('outfit').waitFor()
+    await capture('looks-mobile')
+    await p.setViewportSize({ width: 1366, height: 852 })
+    await capture('looks')
+    await tab('CAMISAS')
+    await filter('pants')
+    await pick('Jeans Índigo')
+    assert.equal(await slot('outfit').count(), 0)
+    await filter('polo')
+    await pick('Polo Safira')
+    assert.equal(await slot('jersey').count(), 1)
+    assert.equal(await slot('bottom').count(), 1)
+    for (const group of ['intimates', 'pool', 'surf', 'beach']) {
+      await filter(group)
+      await p.locator('.av-try').first().click()
+      assert.equal((await slot('jersey').count()) + (await slot('bottom').count()), 0)
+      assert.equal(await slot('outfit').count(), 1)
+      assert.match(
+        await slot('outfit').getAttribute('src'),
+        new RegExp('resort_' + gender + '_' + group + '_'),
+      )
+    }
+    await capture('praia')
+    await filter('sandals')
+    await pick('Sandália Caramelo')
+    assert.equal(await slot('shoes').count(), 1)
+    await tab('CABELO')
+    assert.equal(await p.locator('.av-colors button').count(), 20)
+    for (const style of ['curl', 'short', 'braid', 'wig', 'afro']) {
+      await p.getByLabel('Estilo de cabelo').selectOption(style)
+      assert.ok((await p.locator('.av-try').count()) >= 3)
+    }
+    await pick(female ? 'Black Power Redondo' : 'Black Power Clássico')
+    await tab('ROSTO')
+    await pick('Ébano')
+    await filter('face')
+    await pick(female ? 'Lia · Brasil' : 'Caio · Brasil')
+    await filter('brows')
+    await pick('Com Risco')
+    await filter('ink')
+    await pick('Raio')
+    assert.equal(await p.locator('option[value="makeup"]').count(), Number(female))
+    if (female) {
+      await filter('makeup')
+      await pick('Cereja')
+    }
+    await p.getByTitle('Ampliar rosto').click()
+    await capture('rosto-ampliado')
+    await tab('ACESSÓRIOS')
+    for (const [type, name] of [
+      ['earrings', 'Argolas de Ouro'],
+      ['watch', 'Rali Vermelho'],
+      ['bracelet', 'Couro Trançado'],
+      ['tattoo', 'Braços em Chamas'],
+    ]) {
+      await filter(type)
+      await pick(name)
+    }
+    for (const type of ['earrings', 'watch', 'bracelet', 'tattoo', 'brows', 'ink', 'face', 'outfit', 'shoes'])
+      assert.equal(await slot(type).count(), 1, type)
+    await capture('verao')
+    await p.locator('.av-apply').click()
+    const bill = await p.locator('.av-purchase').innerText()
+    assert.doesNotMatch(bill, /Surfe|Polo Safira|Jeans Índigo|Natação/)
+    assert.match(bill, /Praia/)
+    await btn(p, 'Voltar').click()
+    await p.close()
+  }
+  console.log('✓ Avatares, acessórios, compras e armários nos dois perfis')
+}
 async function catalog() {
   const p = await open()
   await btn(p, 'Favoritar • Dominó').click()
@@ -80,7 +252,7 @@ async function catalog() {
   await btn(p, 'Menu do perfil').click()
   await btn(p, 'Meu perfil').click()
   await p.getByLabel('Apelido').fill('Jogador teste')
-  await btn(p, 'Avatar 2').click()
+  await btn(p, 'Avatar 6').click()
   await btn(p, 'Salvar perfil').click()
   await btn(p, 'Menu do perfil').click()
   await p.locator('.popover').getByText('Jogador teste', { exact: true }).waitFor()
@@ -312,12 +484,15 @@ try {
   })
   await sleep(400)
   const tests = process.argv.slice(2)
-  for (const task of tests.length ? tests : ['catalog', '390', '1280', 'room', 'shop', 'moderate']) {
+  for (const task of tests.length
+    ? tests
+    : ['catalog', 'studio', '390', '1280', 'room', 'shop', 'moderate']) {
     if (task === 'shop') {
       await shop(390)
       await shop(1280)
     } else if (task === 'moderate') await moderate()
     else if (task === 'room') await multiplayer()
+    else if (task === 'studio') await studio()
     else if (task === 'catalog') await catalog()
     else await all(+task)
   }

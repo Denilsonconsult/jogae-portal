@@ -16,5 +16,13 @@ export default defineConfig({
       ],
     },
   },
-  build: { target: 'es2022' },
+  build: {
+    target: 'es2022',
+    // O catálogo pode ser atualizado e armazenado em cache separadamente do portal.
+    rolldownOptions: {
+      output: {
+        codeSplitting: { groups: [{ name: 'avatar-catalog', test: /avatar-catalog\.mjs$/ }] },
+      },
+    },
+  },
 })

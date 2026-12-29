@@ -1,5 +1,5 @@
 import { OnlineList, Invitations, usePresence } from './social'
-import { Component, useState, useRef, useEffect } from 'react'
+import { Component, lazy, Suspense, useState, useRef, useEffect } from 'react'
 import { createRoot } from 'react-dom/client'
 import { CircleHelp, X, ArrowUp } from 'lucide-react'
 import { api, Logo, Rules, Modal } from './ui'
@@ -13,7 +13,6 @@ import { Blocks } from './moderation'
 import { Match } from './match'
 import { Lobbies, DailyBonus } from './lobbies'
 import { OfferPopup, OffersAdmin } from './offers'
-import { AvatarStore } from './avatar-store'
 import { VipClubModal, MissionsModal } from './club-suite'
 import { AuthGate } from './auth-gate'
 import '@fontsource-variable/nunito'
@@ -27,6 +26,8 @@ import './club.css'
 import './lobbies.css'
 import './refine.css'
 import './game-panel.css'
+
+const AvatarStore = lazy(() => import('./avatar-store'))
 
 function route() {
   const hash = location.hash.slice(1)
@@ -132,7 +133,10 @@ function App() {
     setModal(null)
   }
   function open(type, id) {
-    if (type === 'closet') type = 'avatares'
+    if (type === 'closet') {
+      type = 'avatares'
+      id = 'wardrobe'
+    }
     if (!user.demo && ['ofertas', 'bonus', 'loja', 'vip'].includes(type)) {
       notify('As fichas de teste estão desativadas.')
       return
@@ -320,7 +324,11 @@ function App() {
       content = <Shop ctx={ctx} initial={modal.id === 2 ? 2 : 0} offer={modal.id?.offer} />
       break
     case 'avatares':
-      content = <AvatarStore ctx={ctx} />
+      content = (
+        <Suspense fallback={<p role="status">Carregando avatares…</p>}>
+          <AvatarStore ctx={ctx} initialMode={modal.id} />
+        </Suspense>
+      )
       break
     case 'vip':
       content = <VipClubModal ctx={ctx} />

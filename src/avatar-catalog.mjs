@@ -1,24 +1,23 @@
-// Catálogo Jogaê v6.0.0 — 180 Avatares 2.5D em Alta Definição (27 Estados BR + Países + Times) + Estúdio Modular 2.5D
+import { NEW_ACCESSORIES } from './avatar-accessories.mjs'
+import { NEW_CLOTHES } from './avatar-bottoms.mjs'
+import { NEW_DETAILS } from './avatar-details.mjs'
+import { FACES, BROWS, FACE_INK, MAKEUP } from './avatar-faces.mjs'
+import { NEW_EXTRAS } from './avatar-extras.mjs'
+import { NEW_RESORT } from './avatar-resort.mjs'
+import { NEW_HAIR } from './avatar-hair.mjs'
+import { NEW_KITS } from './avatar-kits.mjs'
+import { NEW_SHOES } from './avatar-shoes.mjs'
+import { NEW_TOPS } from './avatar-tops.mjs'
 
+export const LOOK_COUNT = 16
+// Catálogo de avatares e peças do estúdio Jogaê.
 export const MAIN_TABS = [
-  { id: 'especial', label: 'DESTAQUES', icon: 'star', storeOnly: true },
-  { id: 'personalizar', label: 'PERSONALIZAR', icon: 'sliders' },
-  { id: 'brasil', label: 'BRASIL (27)', icon: 'brasil' },
-  { id: 'mundo', label: 'MUNDO', icon: 'globe' },
-  { id: 'times', label: 'TIMES', icon: 'shirt' },
-  { id: 'vip', label: 'VIP & KITS', icon: 'crown' },
-]
-
-export const CUSTOM_SUBS = [
-  { id: 'body', label: 'Corpo', zoom: 'full' },
-  { id: 'skin', label: 'Pele & Rosto', zoom: 'head' },
-  { id: 'eyes', label: 'Olhos', zoom: 'head' },
-  { id: 'hair', label: 'Cabelo', zoom: 'head' },
-  { id: 'jersey', label: 'Camisas', zoom: 'full' },
-  { id: 'hat', label: 'Chapéus', zoom: 'head' },
-  { id: 'glasses', label: 'Óculos', zoom: 'head' },
-  { id: 'neck', label: 'Colares', zoom: 'head' },
-  { id: 'hand', label: 'Mão & Asas', zoom: 'full' },
+  { id: 'especial', label: 'ESPECIAL' },
+  { id: 'rosto', label: 'ROSTO' },
+  { id: 'cabelo', label: 'CABELO' },
+  { id: 'camisas', label: 'CAMISAS' },
+  { id: 'chapeus', label: 'CHAPÉUS' },
+  { id: 'acessorios', label: 'ACESSÓRIOS' },
 ]
 
 export const BG_OPTIONS = [
@@ -30,6 +29,14 @@ export const BG_OPTIONS = [
   { id: 'bg_ocean', name: 'Azul Oceano', c1: '#0284c7', c2: '#0f172a' },
   { id: 'bg_sunset', name: 'Pôr do Sol', c1: '#f97316', c2: '#701a75' },
   { id: 'bg_obsidian', name: 'Noite Estrelada', c1: '#334155', c2: '#0f172a' },
+  { id: 'bg_dawn', name: 'Amanhecer', c1: '#ffe3a6', c2: '#f091a3' },
+  { id: 'bg_lagoon', name: 'Lagoa Azul', c1: '#ccfbf1', c2: '#0aa6bd' },
+  { id: 'bg_lilac', name: 'Lavanda', c1: '#ede9fe', c2: '#bd96ff' },
+  { id: 'bg_lemon', name: 'Lima', c1: '#fffbaf', c2: '#8dd964' },
+  { id: 'bg_coral', name: 'Recife de Coral', c1: '#fcdbc7', c2: '#e6665b' },
+  { id: 'bg_night', name: 'Aurora Boreal', c1: '#20c997', c2: '#31216a' },
+  { id: 'bg_sky', name: 'Céu de Verão', c1: '#fffbec', c2: '#83caf6' },
+  { id: 'bg_rose', name: 'Rosa Cristal', c1: '#fce7f3', c2: '#de71b4' },
 ]
 
 export const BODY_TYPES = [
@@ -41,8 +48,7 @@ export const BODY_TYPES = [
     slot: 'body',
     sub: 'body',
     gender: 'm',
-    scaleX: 1.0,
-    metrics: { eyeY: 79, lx: 186, rx: 236, neckY: 142, shoulderL: 132, shoulderR: 290, waistL: 158, waistR: 264, torsoTop: 154, torsoBot: 314, handX: 298, handY: 296 },
+    metrics: { eyeY: 78, lx: 192, rx: 231, neckY: 142, handX: 295, handY: 365 },
   },
   {
     id: 'body_musculoso',
@@ -52,8 +58,7 @@ export const BODY_TYPES = [
     slot: 'body',
     sub: 'body',
     gender: 'm',
-    scaleX: 1.18,
-    metrics: { eyeY: 77, lx: 192, rx: 234, neckY: 138, shoulderL: 112, shoulderR: 310, waistL: 148, waistR: 274, torsoTop: 150, torsoBot: 318, handX: 316, handY: 292 },
+    metrics: { eyeY: 76, lx: 191, rx: 230, neckY: 138, handX: 303, handY: 368 },
   },
   {
     id: 'body_magro',
@@ -62,9 +67,8 @@ export const BODY_TYPES = [
     price: 120000,
     slot: 'body',
     sub: 'body',
-    gender: 'u',
-    scaleX: 0.88,
-    metrics: { eyeY: 80, lx: 186, rx: 234, neckY: 144, shoulderL: 144, shoulderR: 278, waistL: 164, waistR: 256, torsoTop: 156, torsoBot: 312, handX: 286, handY: 296 },
+    gender: 'm',
+    metrics: { eyeY: 79, lx: 192, rx: 230, neckY: 144, handX: 284, handY: 360 },
   },
   {
     id: 'body_feminino',
@@ -74,20 +78,19 @@ export const BODY_TYPES = [
     slot: 'body',
     sub: 'body',
     gender: 'f',
-    scaleX: 0.86,
-    metrics: { eyeY: 82, lx: 183, rx: 237, neckY: 146, shoulderL: 150, shoulderR: 270, waistL: 168, waistR: 252, torsoTop: 160, torsoBot: 306, handX: 282, handY: 296 },
+    metrics: { eyeY: 83, lx: 188, rx: 230, neckY: 146, handX: 288, handY: 354 },
   },
 ]
 
 export const SKIN_TONES = [
-  { id: 'skin_1', name: 'Porcelana', hex: '#fde2cf', filter: 'brightness(1.16) saturate(0.76) contrast(0.96)', price: 0, slot: 'skin', sub: 'skin' },
-  { id: 'skin_2', name: 'Clara', hex: '#f5cba7', filter: 'brightness(1.08) saturate(0.88)', price: 0, slot: 'skin', sub: 'skin' },
-  { id: 'skin_3', name: 'Dourada', hex: '#e5b288', filter: 'none', price: 0, slot: 'skin', sub: 'skin' },
-  { id: 'skin_4', name: 'Bronze', hex: '#d19260', filter: 'brightness(0.95) saturate(1.18) sepia(0.14)', price: 0, slot: 'skin', sub: 'skin' },
-  { id: 'skin_5', name: 'Morena', hex: '#b87648', filter: 'brightness(0.87) saturate(1.16) sepia(0.20) contrast(1.04)', price: 0, slot: 'skin', sub: 'skin' },
-  { id: 'skin_6', name: 'Castanha', hex: '#945734', filter: 'brightness(0.79) saturate(1.14) sepia(0.24) contrast(1.06)', price: 0, slot: 'skin', sub: 'skin' },
-  { id: 'skin_7', name: 'Escura', hex: '#734024', filter: 'brightness(0.71) saturate(1.10) sepia(0.26) contrast(1.08)', price: 0, slot: 'skin', sub: 'skin' },
-  { id: 'skin_8', name: 'Ébano', hex: '#522c19', filter: 'brightness(0.64) saturate(1.05) sepia(0.24) contrast(1.12)', price: 0, slot: 'skin', sub: 'skin' },
+  { id: 'skin_1', name: 'Porcelana', hex: '#fde2cf', price: 0, slot: 'skin', sub: 'skin' },
+  { id: 'skin_2', name: 'Clara', hex: '#f5cba7', price: 0, slot: 'skin', sub: 'skin' },
+  { id: 'skin_3', name: 'Dourada', hex: '#e5b288', price: 0, slot: 'skin', sub: 'skin' },
+  { id: 'skin_4', name: 'Bronze', hex: '#d19260', price: 0, slot: 'skin', sub: 'skin' },
+  { id: 'skin_5', name: 'Morena', hex: '#b87648', price: 0, slot: 'skin', sub: 'skin' },
+  { id: 'skin_6', name: 'Castanha', hex: '#945734', price: 0, slot: 'skin', sub: 'skin' },
+  { id: 'skin_7', name: 'Escura', hex: '#734024', price: 0, slot: 'skin', sub: 'skin' },
+  { id: 'skin_8', name: 'Ébano', hex: '#522c19', price: 0, slot: 'skin', sub: 'skin' },
 ]
 
 export const FACE_SHAPES = [
@@ -95,6 +98,10 @@ export const FACE_SHAPES = [
   { id: 'face_square', name: 'Rosto Quadrado', scaleX: 1.12, scaleY: 0.94, price: 0, slot: 'faceShape', sub: 'skin' },
   { id: 'face_slim', name: 'Rosto Fino', scaleX: 0.88, scaleY: 1.06, price: 0, slot: 'faceShape', sub: 'skin' },
   { id: 'face_round', name: 'Rosto Redondo', scaleX: 1.10, scaleY: 1.04, price: 0, slot: 'faceShape', sub: 'skin' },
+  { id: 'face_long', name: 'Rosto Alongado', scaleX: 0.96, scaleY: 1.12, price: 40000, slot: 'faceShape', sub: 'faceShape' },
+  { id: 'face_wide', name: 'Rosto Largo', scaleX: 1.16, scaleY: 1, price: 40000, slot: 'faceShape', sub: 'faceShape' },
+  { id: 'face_short', name: 'Rosto Curto', scaleX: 0.97, scaleY: 0.91, price: 40000, slot: 'faceShape', sub: 'faceShape' },
+  { id: 'face_narrow', name: 'Rosto Estreito', scaleX: 0.86, scaleY: 0.97, price: 40000, slot: 'faceShape', sub: 'faceShape' },
 ]
 
 export const EYE_OPTIONS = [
@@ -106,6 +113,14 @@ export const EYE_OPTIONS = [
   { id: 'eye_violet', name: 'Violeta Estelar', hex: '#7c3aed', style: 'sparkle', price: 65000, slot: 'eyes', sub: 'eyes' },
   { id: 'eye_ruby', name: 'Olhar Rubi VIP', hex: '#dc2626', style: 'sharp', price: 95000, slot: 'eyes', sub: 'eyes' },
   { id: 'eye_wink', name: 'Piscadinha Charme', hex: '#0284c7', style: 'wink', price: 45000, slot: 'eyes', sub: 'eyes' },
+  { id: 'eye_hazel', name: 'Avelã', hex: '#997439', style: 'classic', price: 30000, slot: 'eyes', sub: 'eyes' },
+  { id: 'eye_ice', name: 'Gelo', hex: '#a7e8ff', style: 'classic', price: 35000, slot: 'eyes', sub: 'eyes' },
+  { id: 'eye_grey', name: 'Cinza Chumbo', hex: '#5c687c', style: 'classic', price: 40000, slot: 'eyes', sub: 'eyes' },
+  { id: 'eye_jade', name: 'Jade', hex: '#08baa1', style: 'classic', price: 45000, slot: 'eyes', sub: 'eyes' },
+  { id: 'eye_night', name: 'Azul Profundo', hex: '#213fc9', style: 'classic', price: 50000, slot: 'eyes', sub: 'eyes' },
+  { id: 'eye_coral', name: 'Coral Radiante', hex: '#ff704a', style: 'sparkle', price: 55000, slot: 'eyes', sub: 'eyes' },
+  { id: 'eye_lilac', name: 'Lilás Lunar', hex: '#cf9ffc', style: 'sparkle', price: 60000, slot: 'eyes', sub: 'eyes' },
+  { id: 'eye_mint', name: 'Menta', hex: '#90f79e', style: 'sparkle', price: 65000, slot: 'eyes', sub: 'eyes' },
 ]
 
 export const HAIR_COLORS = [
@@ -119,17 +134,30 @@ export const HAIR_COLORS = [
   { id: 'hc_green', name: 'Verde', hex: '#16a34a', hi: '#4ade80' },
   { id: 'hc_purple', name: 'Roxo', hex: '#7c3aed', hi: '#c084fc' },
   { id: 'hc_gold', name: 'Ouro', hex: '#d97706', hi: '#fde047' },
+  { id: 'hc_cocoa', name: 'Chocolate', hex: '#46231d' },
+  { id: 'hc_copper', name: 'Cobre', hex: '#c25a29' },
+  { id: 'hc_mahogany', name: 'Acaju', hex: '#742039' },
+  { id: 'hc_platinum', name: 'Platinado', hex: '#efdcca' },
+  { id: 'hc_smoke', name: 'Grafite', hex: '#5d616b' },
+  { id: 'hc_lavender', name: 'Lavanda', hex: '#c5a1ea' },
+  { id: 'hc_teal', name: 'Turquesa', hex: '#0fb8b3' },
+  { id: 'hc_peach', name: 'Pêssego', hex: '#ffac8f' },
+  { id: 'hc_navy', name: 'Azul Marinho', hex: '#172b71' },
+  { id: 'hc_lime', name: 'Verde Lima', hex: '#a8d632' },
 ]
 
 export const HAIR_OPTIONS = [
   { id: 'hair_none', name: 'Careca', price: 0, slot: 'hair', sub: 'hair' },
-  { id: 'hair_short', name: 'Corte Executivo', price: 0, slot: 'hair', sub: 'hair' },
-  { id: 'hair_spiky', name: 'Topete Arrepiado', price: 0, slot: 'hair', sub: 'hair' },
-  { id: 'hair_bob', name: 'Chanel Moderno', price: 0, slot: 'hair', sub: 'hair' },
-  { id: 'hair_long', name: 'Longo Ondulado', price: 45000, slot: 'hair', sub: 'hair' },
-  { id: 'hair_afro', name: 'Black Power', price: 55000, slot: 'hair', sub: 'hair' },
-  { id: 'hair_mohawk', name: 'Moicano Punk', price: 90000, slot: 'hair', sub: 'hair' },
-  { id: 'hair_cleopatra', name: 'Tranças Cleópatra', price: 180000, slot: 'hair', sub: 'hair', country: 'Egito' },
+  ...NEW_HAIR,
+  { id: 'hair_short', gender: 'm', name: 'Corte Executivo', price: 0, slot: 'hair', sub: 'hair' },
+  { id: 'hair_spiky', gender: 'm', name: 'Topete Arrepiado', price: 0, slot: 'hair', sub: 'hair' },
+  { id: 'hair_bob', gender: 'f', name: 'Chanel Moderno', price: 0, slot: 'hair', sub: 'hair' },
+  { id: 'hair_long', gender: 'f', name: 'Longo Ondulado', price: 45000, slot: 'hair', sub: 'hair' },
+  { id: 'hair_afro', gender: 'm', name: 'Black Power', price: 55000, slot: 'hair', sub: 'hair' },
+  { id: 'hair_mohawk', gender: 'm', name: 'Moicano Punk', price: 90000, slot: 'hair', sub: 'hair' },
+  { id: 'hair_cleopatra', gender: 'f', name: 'Tranças Cleópatra', price: 180000, slot: 'hair', sub: 'hair', country: 'Egito' },
+  { id: 'hair_bun', name: 'Coque Alto', gender: 'f', price: 0, slot: 'hair', sub: 'hair' },
+  { id: 'hair_pony', name: 'Rabo de Cavalo', gender: 'f', price: 0, slot: 'hair', sub: 'hair' },
   { id: 'wig_brasil', name: 'Peruca Brasil', colors: ['#16a34a', '#facc15', '#1d4ed8'], price: 0, slot: 'hair', sub: 'hair', country: 'Brasil' },
   { id: 'wig_egito', name: 'Peruca Egito', colors: ['#dc2626', '#f8fafc', '#111827'], price: 140000, slot: 'hair', sub: 'hair', country: 'Egito' },
   { id: 'wig_espanha', name: 'Peruca Espanha', colors: ['#dc2626', '#facc15', '#dc2626'], price: 140000, slot: 'hair', sub: 'hair', country: 'Espanha' },
@@ -139,6 +167,7 @@ export const HAIR_OPTIONS = [
 ]
 
 export const JERSEY_OPTIONS = [
+  ...NEW_TOPS,
   { id: 'jrs_none', name: 'Regata Base', c1: '#1e293b', c2: '#475569', badge: '', price: 0, slot: 'jersey', sub: 'jersey' },
   { id: 'jrs_br', name: 'Seleção Brasil', c1: '#facc15', c2: '#16a34a', badge: 'BR', price: 180000, slot: 'jersey', sub: 'jersey', country: 'Brasil' },
   { id: 'jrs_es', name: 'Seleção Espanha', c1: '#dc2626', c2: '#facc15', badge: 'ES', price: 120000, slot: 'jersey', sub: 'jersey', country: 'Espanha' },
@@ -203,13 +232,58 @@ export const HAND_OPTIONS = [
   { id: 'hand_cards', name: 'Cartas Royal Flush', price: 120000, slot: 'hand', sub: 'hand' },
   { id: 'hand_guitar', name: 'Guitarra Rock', price: 170000, slot: 'hand', sub: 'hand' },
   { id: 'hand_trophy', name: 'Troféu de Ouro', price: 190000, slot: 'hand', sub: 'hand' },
+  { id: 'hand_wand', name: 'Varinha de Ametista', price: 130000, slot: 'hand', sub: 'hand' },
+  { id: 'hand_tennis', name: 'Raquete de Tênis', price: 78000, slot: 'hand', sub: 'hand' },
+  { id: 'hand_umbrella', name: 'Guarda-chuva Esmeralda', price: 53000, slot: 'hand', sub: 'hand' },
+  { id: 'hand_basketball', name: 'Bola de Basquete', price: 77000, slot: 'hand', sub: 'hand' },
+  { id: 'hand_football', name: 'Bola de Futebol Americano', price: 88000, slot: 'hand', sub: 'hand' },
+  { id: 'hand_volleyball', name: 'Bola de Vôlei', price: 66000, slot: 'hand', sub: 'hand' },
+  { id: 'extra_wings_butterfly', name: 'Asas de Borboleta', price: 225000, slot: 'extra', sub: 'hand' },
+  { id: 'extra_wings_dragon', name: 'Asas de Dragão', price: 280000, slot: 'extra', sub: 'hand' },
+  { id: 'extra_halo_stars', name: 'Auréola de Estrelas', price: 175000, slot: 'extra', sub: 'hand' },
+  { id: 'extra_none', name: 'Sem Asas ou Auréola', price: 0, slot: 'extra', sub: 'hand' },
   { id: 'extra_wings_gold', name: 'Asas Douradas Hórus', price: 320000, slot: 'extra', sub: 'hand', country: 'Egito' },
   { id: 'extra_wings_angel', name: 'Asas de Anjo', price: 260000, slot: 'extra', sub: 'hand' },
   { id: 'extra_halo', name: 'Auréola Celestial', price: 150000, slot: 'extra', sub: 'hand' },
 ]
 
 
+// As variantes compartilham o código de compra para manter os direitos do armário.
+const femaleStyles = {
+  glass_aviator: 'Óculos Gatinho Rosé',
+  hat_cap_red: 'Boina Vermelha com Laço',
+  hat_cap_white: 'Boné Floral',
+  hat_nemes: 'Diadema do Nilo',
+  hat_crown: 'Tiara de Rubis',
+  hat_santa: 'Gorro Mamãe Noel',
+  hat_pirate: 'Chapéu da Corsária',
+  hat_cangaceiro: 'Chapéu Cangaceira',
+  hat_sombrero: 'Chapéu de Praia Floral',
+  hat_viking: 'Tiara de Valquíria',
+  neck_usekh: 'Gargantilha de Safiras',
+  neck_gold: 'Pingente Coração',
+  neck_medal: 'Colar de Pérolas',
+  neck_bowtie: 'Pingente de Diamante Azul',
+}
+
+export function itemForProfile(item, gender) {
+  if (gender !== 'f' || !item || !(femaleStyles[item.id] || item.id.startsWith('wig_'))) return item
+  return { ...item, name: femaleStyles[item.id] || item.name, img: '/art/modular/f/' + item.id + '.webp' }
+}
+
+const emptySlots = {
+  face: 'Rosto original', brows: 'Sobrancelhas originais', ink: 'Sem tatuagem no rosto',
+  makeup: 'Sem maquiagem', tattoo: 'Sem tatuagem no corpo', earrings: 'Sem brincos',
+  watch: 'Sem relógio', bracelet: 'Sem pulseira', shoes: 'Tênis básico',
+  bottom: 'Parte de baixo básica', outfit: 'Sem peça inteira',
+}
 export const MODULAR_ITEMS = [
+  ...Object.entries(emptySlots).map(([slot, name]) => ({
+    id: slot + '_none', slot, sub: slot, name, price: 0,
+  })),
+  ...FACES, ...BROWS, ...FACE_INK, ...MAKEUP,
+  ...NEW_CLOTHES, ...NEW_DETAILS, ...NEW_SHOES, ...NEW_RESORT,
+
   ...BODY_TYPES,
   ...SKIN_TONES,
   ...FACE_SHAPES,
@@ -218,9 +292,15 @@ export const MODULAR_ITEMS = [
   ...JERSEY_OPTIONS,
   ...HAT_OPTIONS,
   ...GLASSES_OPTIONS,
+  ...NEW_ACCESSORIES,
   ...NECK_OPTIONS,
+  ...NEW_EXTRAS,
   ...HAND_OPTIONS,
-].map((it, idx) => ({ ...it, category: 'personalizar', order: 1000 + idx }))
+].map((it, idx) => {
+  const art = !['body', 'skin', 'faceShape', 'eyes', 'face', 'makeup'].includes(it.slot)
+    && (!it.id.endsWith('_none') || it.slot === 'jersey')
+  return { ...it, img: art ? '/art/modular/' + it.id + '.webp' : it.img, category: 'personalizar', order: 1000 + idx }
+})
 
 // 180 AVATARES COMPLETOS 2.5D EM ALTA DEFINIÇÃO (public/art/avatars-full/*.webp)
 const RAW_180 = [
@@ -426,26 +506,66 @@ export const KIT_AVATARS = RAW_180.map(([id, name, img, price, category, country
 }))
 
 
-// Regras v6.1.0: Somente 2 avatares grátis em toda a loja (1 Masculino + 1 Feminino em DESTAQUES) + Gênero
+// Perfil e preços do acervo original.
 const FEMALE_KIT_IDS = new Set([
-  'av_urb_tropical_f', 'av_urb_fashion_f', 'av_urb_esqui_f', 'av_urb_executiva_f',
-  'av_urb_gorro_f', 'av_urb_afro_f', 'av_perf_vovo_f',
-  'av_kit_baiana', 'av_kit_amazonia', 'av_kit_carnaval',
-  'av_kit_cleopatra', 'av_pais_es_flamenca', 'av_pais_ar_tango_f', 'av_pais_fr_paris',
-  'av_kit_gueixa', 'av_pais_kr_kpop', 'av_pais_in_bollywood',
-  'av_kit_dama_copas', 'av_fan_fada', 'av_fan_imperatriz', 'av_kit_rainha_vip',
-  'av_gala_vestido', 'av_gala_poker_f', 'av_fan_sereia',
+  'av_kit_baiana',
+  'av_est_al',
+  'av_kit_amazonia',
+  'av_est_pa',
+  'av_est_to',
+  'av_est_sc',
+  'av_kit_carnaval',
+  'av_kit_cangaceira',
+  'av_urb_tropical_f',
+  'av_urb_gorro_f',
+  'av_urb_afro_f',
+  'av_urb_fashion_f',
+  'av_urb_esqui_f',
+  'av_urb_executiva_f',
+  'av_perf_vovo_f',
+  'av_kit_cleopatra',
+  'av_pais_es_flamenca',
+  'av_pais_pt_fadista',
+  'av_pais_ar_tango_f',
+  'av_pais_ru_czarina',
+  'av_pais_fr_paris',
+  'av_kit_gueixa',
+  'av_pais_pe_andino',
+  'av_sel_azul',
+  'av_sel_branca',
+  'av_sel_eua',
+  'av_sel_alemanha',
+  'av_sel_inglaterra',
+  'av_team_cor',
+  'av_team_flu',
+  'av_team_for',
+  'av_team_ceara',
+  'av_clube_catalao',
+  'av_clube_milao',
+  'av_clube_porto',
+  'av_clube_turim',
+  'av_kit_dama_copas',
+  'av_kit_cyber_hacker',
+  'av_fan_fada',
+  'av_fan_imperatriz',
+  'av_vip_diva_pop',
+  'av_vip_arquiteta',
+  'av_esp_tenis',
+  'av_kit_feiticeira_estelar',
+  'av_kit_rainha_vip',
+  'av_kit_mamae_noel',
+  'av_kit_anjo',
+  'av_gala_vestido',
+  'av_gala_poker_f',
+  'av_prof_gamer',
+  'av_prof_chef',
+  'av_prof_piloto',
+  'av_prof_policial',
 ])
 const FREE_STARTER_IDS = new Set(['av_urb_polo_m', 'av_urb_tropical_f'])
 
 for (const kit of KIT_AVATARS) {
-  if (kit.category === 'times') {
-    kit.gender = 'u'
-  } else if (FEMALE_KIT_IDS.has(kit.id) || /_f$/.test(kit.id)) {
-    kit.gender = 'f'
-  } else {
-    kit.gender = 'm'
-  }
+  kit.gender = FEMALE_KIT_IDS.has(kit.id) ? 'f' : 'm'
   if (FREE_STARTER_IDS.has(kit.id)) {
     kit.price = 0
     kit.special = true
@@ -454,18 +574,43 @@ for (const kit of KIT_AVATARS) {
   }
 }
 
+for (const [i, kit] of NEW_KITS.entries()) KIT_AVATARS.push({ ...kit, order: i - NEW_KITS.length })
+
+const portraits = [
+  ['m_brown', 'Corte Alto', 'm'], ['m_deep', 'Esportivo', 'm'],
+  ['m_light', 'Clássico', 'm'], ['m_tan', 'Cachos', 'm'],
+  ['w_brown', 'Cachos com Faixa', 'f'], ['w_deep', 'Tranças', 'f'],
+  ['w_light', 'Ondas Douradas', 'f'], ['w_tan', 'Coral', 'f'],
+  ['senior_m', 'Veterano', 'm'], ['senior_w', 'Veterana', 'f'],
+  ['style_biker', 'Motociclista', 'f'], ['style_bowtie', 'Gravata Borboleta', 'm'],
+  ['style_cap', 'Boné Vermelho', 'm'], ['style_cool_m', 'Óculos Escuros', 'm'],
+  ['style_gala_w', 'Noite de Gala', 'f'], ['style_gamer', 'Gamer', 'm'],
+  ['style_summer_w', 'Verão', 'f'], ['sport_brasil', 'Torcida Brasil', 'm'],
+  ['sport_club', 'Torcida Rubro-Negra', 'm'],
+]
+for (const [id, name, gender] of portraits) {
+  KIT_AVATARS.push({
+    id, name: 'Retrato · ' + name, img: '/art/avatars-3d/' + id + '.webp', gender,
+    category: 'retratos', slot: 'kit', order: KIT_AVATARS.length, price: 0,
+  })
+}
+
 export function defaultAvatarForGender(gender = 'm') {
   const isF = gender === 'f'
   return {
     ...DEFAULT_AVATAR_CONFIG,
     mode: 'kit',
     avatarId: isF ? 'av_urb_tropical_f' : 'av_urb_polo_m',
+    hair: isF ? 'hair_bob' : 'hair_short',
     body: isF ? 'body_feminino' : 'body_atletico',
   }
 }
 
 export const AVATAR_CATALOG = [...KIT_AVATARS, ...MODULAR_ITEMS]
 export const AVATAR_BY_ID = new Map(AVATAR_CATALOG.map((it) => [it.id, it]))
+export const NEW_FREE_ITEMS = [
+  ...NEW_KITS, ...NEW_HAIR, ...NEW_TOPS, ...NEW_CLOTHES, ...NEW_SHOES, ...NEW_DETAILS, ...NEW_ACCESSORIES,
+].filter(item => item.price === 0).map(item => AVATAR_BY_ID.get(item.id))
 export const KIT_BY_ID = new Map(KIT_AVATARS.map((it) => [it.id, it]))
 export const BG_BY_ID = new Map(BG_OPTIONS.map((b) => [b.id, b]))
 export const BODY_BY_ID = new Map(BODY_TYPES.map((b) => [b.id, b]))
@@ -475,10 +620,10 @@ export const EYE_BY_ID = new Map(EYE_OPTIONS.map((e) => [e.id, e]))
 export const HAIR_COLOR_BY_ID = new Map(HAIR_COLORS.map((c) => [c.id, c]))
 export const JERSEY_BY_ID = new Map(JERSEY_OPTIONS.map((j) => [j.id, j]))
 
-export const MODULAR_SLOTS = ['body', 'skin', 'faceShape', 'eyes', 'hair', 'jersey', 'hat', 'glasses', 'neck', 'hand', 'extra']
+export const MODULAR_SLOTS = ['body', 'skin', 'faceShape', 'eyes', 'hair', 'jersey', 'hat', 'glasses', 'neck', 'hand', 'extra', ...Object.keys(emptySlots)]
 
 export const DEFAULT_AVATAR_CONFIG = {
-  mode: 'kit', // 'kit' (180 avatares 2.5D) | 'custom' (estúdio 2.5D personalizável)
+  mode: 'kit',
   avatarId: 'av_urb_polo_m',
   body: 'body_atletico',
   skin: 'skin_3',
@@ -493,6 +638,7 @@ export const DEFAULT_AVATAR_CONFIG = {
   hand: 'hand_none',
   extra: 'extra_none',
   bg: 'bg_ludi',
+  ...Object.fromEntries(Object.keys(emptySlots).map(slot => [slot, slot + '_none'])),
 }
 
 export function normalizeAvatarConfig(raw) {
@@ -510,6 +656,10 @@ export function normalizeAvatarConfig(raw) {
       out[slot] = v
     }
   }
+  if (out.outfit !== 'outfit_none') {
+    out.jersey = 'jrs_none'
+    out.bottom = 'bottom_none'
+  }
   if (typeof raw.hairColor === 'string' && HAIR_COLOR_BY_ID.has(raw.hairColor)) {
     out.hairColor = raw.hairColor
   }
@@ -517,6 +667,13 @@ export function normalizeAvatarConfig(raw) {
     out.bg = raw.bg
   }
   return out
+}
+
+// Peças inteiras substituem o conjunto de cima e de baixo, inclusive no cálculo do preço.
+export function tryOn(config, item) {
+  const next = { ...config, mode: 'custom', [item.slot]: item.id }
+  if (item.slot === 'jersey' || item.slot === 'bottom') next.outfit = 'outfit_none'
+  return normalizeAvatarConfig(next)
 }
 
 export function equippedItemIds(cfg) {
@@ -543,4 +700,28 @@ export function sortCatalogItems(items, sortMode) {
     default:
       return list
   }
+}
+
+// Posições dos retratos humanos na imagem avatares.webp.
+export const classicPortraits = { m: [0, 5], f: [2, 4] }
+
+export function classicForProfile(avatar, gender) {
+  const choices = classicPortraits[gender === 'f' ? 'f' : 'm']
+  return choices.includes(avatar) ? avatar : choices[0]
+}
+
+export function matchesProfile(item, gender) {
+  if (!item) return false
+  if (item.slot === 'kit' || item.slot === 'body') return item.gender === gender
+  return !item.gender || item.gender === 'u' || item.gender === gender
+}
+
+export function avatarForProfile(config, gender) {
+  const cfg = normalizeAvatarConfig(config)
+  const starter = defaultAvatarForGender(gender)
+  if (!matchesProfile(KIT_BY_ID.get(cfg.avatarId), gender)) cfg.avatarId = starter.avatarId
+  for (const slot of MODULAR_SLOTS) {
+    if (!matchesProfile(AVATAR_BY_ID.get(cfg[slot]), gender)) cfg[slot] = starter[slot]
+  }
+  return cfg
 }

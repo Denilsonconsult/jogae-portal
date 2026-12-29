@@ -1,0 +1,193 @@
+/* Loja e armário */
+dialog.modal.avatar-store-modal {
+  width: min(1160px, 96vw) !important;
+  max-width: 96vw !important;
+  max-height: 94dvh !important;
+  padding: 10px !important;
+  background: #ffffff !important;
+  border-radius: 26px !important;
+  overflow: hidden;
+}
+
+dialog.modal.avatar-store-modal > .modalinner {
+  width: 100%;
+}
+
+dialog.modal.avatar-store-modal > .modalinner > .close.icon {
+  right: 16px;
+  top: 14px;
+  z-index: 25;
+  background: rgba(15, 23, 42, 0.55);
+  color: #ffffff;
+  border: 2px solid rgba(255, 255, 255, 0.45);
+  width: 36px;
+  height: 36px;
+}
+
+dialog.modal.avatar-store-modal > .modalinner > .close.icon:hover {
+  background: #dc2626;
+  border-color: #fecaca;
+}
+
+.custom-avatar-fullwrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  overflow: hidden;
+}
+
+.jg-full-avatar-img {
+  display: block;
+  user-select: none;
+  pointer-events: none;
+}
+
+.jg-full-avatar-img.is-full {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: 50% 96%;
+}
+
+.jg-full-avatar-img.is-head {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 0%;
+  transform: scale(1.42);
+  transform-origin: 50% 0%;
+}
+
+.avatar.custom-av {
+  background-image: none;
+}
+
+/* As peças usam o mesmo plano do corpo, inclusive na foto do perfil. */
+.mod-figure {
+  display: block;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+  container-type: size;
+}
+.mod-canvas {
+  display: block;
+  position: absolute;
+  aspect-ratio: 420 / 680;
+  width: min(100cqw, 61.7647cqh);
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+.mod-figure.is-head .mod-canvas {
+  width: min(224cqw, 172cqh);
+  top: 0;
+  transform: translateX(-50%);
+}
+.mod-figure.is-swatch .mod-canvas {
+  width: min(260cqw, 243cqh);
+  top: 0;
+  transform: translate(-50%, -8%);
+}
+.mod-canvas > *,
+.mod-head > * {
+  position: absolute;
+  display: block;
+  max-width: none;
+  max-height: none;
+  object-fit: fill;
+}
+.mod-head {
+  inset: 0;
+  transform-origin: 50% 28.82%;
+}
+.mod-legacy {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.mod-none {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #fff9;
+  height: min(70%, 64px);
+  max-width: 100%;
+  aspect-ratio: 1;
+  font-size: clamp(18px, 2vw, 30px);
+  color: #795325;
+  line-height: 1;
+}
+.mod-iris {
+  border-radius: 50%;
+  opacity: 0.87;
+  background:
+    radial-gradient(circle at 65% 32%, white 0 6%, transparent 14%),
+    radial-gradient(ellipse at 50% 42%, #17101c 0 26%, var(--iris) 48%, #201015 70%);
+}
+.mod-iris.kohl {
+  box-shadow: 0 -0.08em 0.06em #15101d;
+}
+.mod-iris.sparkle {
+  background:
+    radial-gradient(circle at 72% 62%, white, transparent 19%),
+    radial-gradient(circle at 30% 30%, white 0 9%, transparent 18%),
+    radial-gradient(circle, #17101c 0 25%, var(--iris) 48%, #201015 70%);
+}
+.mod-wink {
+  border-radius: 45%;
+  background: radial-gradient(
+    ellipse,
+    color-mix(in srgb, var(--skin), #582209 12%) 38%,
+    var(--skin) 54%,
+    transparent 73%
+  );
+}
+.mod-wink::after {
+  content: '';
+  position: absolute;
+  inset: 26% 15% 40%;
+  border-radius: 50%;
+  box-shadow: 0 0.12em #371c18;
+}
+.mod-lenses {
+  mask-image:
+    radial-gradient(ellipse 17.5% 39% at 24% 50%, #0002 90%, black 100%),
+    radial-gradient(ellipse 17.5% 39% at 76% 50%, #0002 90%, black 100%);
+  mask-composite: intersect;
+}
+.mod-lip {
+  background: var(--lip);
+  mix-blend-mode: color;
+  clip-path: polygon(
+    0 0,
+    19% 10%,
+    39% 5%,
+    50% 11%,
+    61% 5%,
+    81% 10%,
+    100% 0,
+    79% 74%,
+    67% 91%,
+    50% 99%,
+    33% 91%,
+    21% 74%
+  );
+}
+.mod-shadow {
+  background: radial-gradient(ellipse at 50% 79%, var(--shadow) 4%, transparent 69%);
+  opacity: 0.66;
+}
+.mod-blush {
+  background: radial-gradient(ellipse, var(--blush), transparent 70%);
+  opacity: 0.32;
+}

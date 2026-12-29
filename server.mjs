@@ -16,7 +16,7 @@ import { setupStore } from './api/store.mjs'
 import { setupLobbies, HALLS } from './api/lobbies.mjs'
 import { setupOffers } from './api/offers.mjs'
 import { setupAvatars } from './api/avatars.mjs'
-import { defaultAvatarForGender } from './src/avatar-catalog.mjs'
+import { classicForProfile, defaultAvatarForGender } from './src/avatar-catalog.mjs'
 import { setupClubSuite } from './api/club-suite.mjs'
 import { setupProgression } from './api/progression.mjs'
 import { setupRealtime } from './api/realtime.mjs'
@@ -93,6 +93,7 @@ function profile(id) {
   const p = get('SELECT id,name,avatar,login,favorites,gender FROM players WHERE id=?', id)
   return {
     ...p,
+    avatar: classicForProfile(p.avatar, p.gender),
     gender: p.gender === 'f' ? 'f' : 'm',
     preferences: social.prefs(id),
     favorites: JSON.parse(p.favorites),
@@ -202,11 +203,14 @@ app.post('/api/profile', (req, res) => {
     'Escolha um nome de 2 a 22 caracteres.',
   )
   check(Number.isInteger(avatar) && avatar >= 0 && avatar < 6)
+  const gender = ['m', 'f'].includes(req.body.gender) ? req.body.gender : avatars.getGender(req.uid)
+  const config = req.body.useClassic !== true && req.body.avatarConfig
+    ? avatars.validateConfig(req.uid, req.body.avatarConfig, gender)
+    : null
   social.edit(req.uid, req.body.preferences)
   if (req.body.useClassic === true) run('DELETE FROM avatar_loadout WHERE player=?', req.uid)
-  const gender = req.body.gender === 'f' ? 'f' : req.body.gender === 'm' ? 'm' : null
-  if (gender) run('UPDATE players SET name=?,avatar=?,gender=? WHERE id=?', name.trim(), avatar, gender, req.uid)
-  else run('UPDATE players SET name=?,avatar=? WHERE id=?', name.trim(), avatar, req.uid)
+  if (config) avatars.equip(req.uid, config)
+  run('UPDATE players SET name=?,avatar=?,gender=? WHERE id=?', name.trim(), classicForProfile(avatar, gender), gender, req.uid)
   res.json(profile(req.uid))
 })
 let derivations = 0
@@ -292,11 +296,12 @@ app.post('/api/account', async (req, res) => {
     check(!get('SELECT id FROM players WHERE login=?', login), 'Este usuário já existe. Tente outro.')
     const gender = req.body.gender === 'f' ? 'f' : 'm'
     run(
-      "UPDATE players SET login=?,salt=?,pw=?,pw_version=2,gender=?,name=CASE WHEN name LIKE 'Visitante %' THEN ? ELSE name END WHERE id=?",
+      "UPDATE players SET login=?,salt=?,pw=?,pw_version=2,gender=?,avatar=?,name=CASE WHEN name LIKE 'Visitante %' THEN ? ELSE name END WHERE id=?",
       login,
       salt,
       pw,
       gender,
+      classicForProfile(null, gender),
       login,
       id,
     )

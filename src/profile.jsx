@@ -28,7 +28,7 @@ import {
 import { api, Art, Avatar } from './ui'
 import { VipBadge } from './club-suite'
 import { LevelBadge } from './game-panel'
-import { KIT_AVATARS, DEFAULT_AVATAR_CONFIG } from './avatar-catalog.mjs'
+import { KIT_AVATARS, avatarForProfile, classicPortraits, matchesProfile } from './avatar-catalog.mjs'
 import { games, byId } from './data.mjs'
 import './profile.css'
 
@@ -123,16 +123,16 @@ function Identity({ person, closet }) {
   )
 }
 
-function AvailableAvatars({ config, onSelect }) {
+function AvailableAvatars({ config, gender, onSelect }) {
   const wardrobe = useData('avatars')
   if (!wardrobe.data) return <Loading resource={wardrobe} />
   const items = KIT_AVATARS.filter(
-    (item) => !item.price || wardrobe.data.owned.includes(item.id),
+    (item) => matchesProfile(item, gender) && (!item.price || wardrobe.data.owned.includes(item.id)),
   )
+  const base = avatarForProfile(config || wardrobe.data.config, gender)
   return (
     <div className="pf-faces" role="group" aria-label="Minhas fantasias no armário">
       {items.map((item) => {
-        const base = { ...DEFAULT_AVATAR_CONFIG, ...(config || wardrobe.data.config) }
         const next = { ...base, mode: 'kit', avatarId: item.id }
         const active = base.mode !== 'custom' && base.avatarId === item.id
         return (
@@ -177,10 +177,10 @@ function Edit({ draft, change, closet, save, busy }) {
           </button>
         </div>
         {custom ? (
-          <AvailableAvatars config={draft.avatarConfig} onSelect={change} />
+          <AvailableAvatars config={draft.avatarConfig} gender={draft.gender} onSelect={change} />
         ) : (
           <div className="pf-faces" role="group" aria-label="Avatares clássicos">
-            {[0, 1, 2, 3, 4, 5].map((avatar) => (
+            {classicPortraits[draft.gender].map((avatar) => (
               <button
                 type="button"
                 key={avatar}
@@ -208,7 +208,17 @@ function Edit({ draft, change, closet, save, busy }) {
         </label>
         <label>
           Gênero dos avatares
-          <select value={draft.gender || 'm'} onChange={(e) => change({ gender: e.target.value })}>
+          <select
+            value={draft.gender}
+            onChange={(e) => {
+              const gender = e.target.value
+              change({
+                gender,
+                avatar: classicPortraits[gender][0],
+                avatarConfig: draft.avatarConfig && avatarForProfile(draft.avatarConfig, gender),
+              })
+            }}
+          >
             <option value="m">Masculino</option>
             <option value="f">Feminino</option>
           </select>
@@ -558,17 +568,20 @@ export function Profile({ ctx, initial }) {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const tab = initial || 'edit'
-  const closet = () => ctx.open('closet')
+  function closet() {
+    if (draft.gender !== (user.gender === 'f' ? 'f' : 'm')) {
+      setError('Salve o perfil para abrir o armário ' + (draft.gender === 'f' ? 'feminino.' : 'masculino.'))
+      return
+    }
+    ctx.open('closet')
+  }
   async function save(e) {
     e.preventDefault()
     const { name, avatar, gender, avatarConfig, preferences } = draft
     setError('')
     setSaving(true)
     try {
-      if (avatarConfig && JSON.stringify(avatarConfig) !== JSON.stringify(user.avatarConfig)) {
-        await api('avatars/equip', { config: avatarConfig })
-      }
-      await ctx.save('profile', { name, avatar, gender, useClassic: !avatarConfig, preferences })
+      await ctx.save('profile', { name, avatar, gender, avatarConfig, useClassic: !avatarConfig, preferences })
     } catch (err) {
       setError(err.message)
     } finally {

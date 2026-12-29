@@ -4,7 +4,12 @@ import {
   AVATAR_BY_ID,
   KIT_AVATARS,
   MODULAR_ITEMS,
-  DEFAULT_AVATAR_CONFIG,
+  MODULAR_SLOTS,
+  LOOK_COUNT,
+  tryOn,
+  avatarForProfile,
+  matchesProfile,
+  itemForProfile,
   defaultAvatarForGender,
   normalizeAvatarConfig,
   equippedItemIds,
@@ -24,7 +29,33 @@ export function setupAvatars({ app, db, get, all, run, limit, check, store }) {
       player INTEGER PRIMARY KEY REFERENCES players(id),
       config TEXT NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS avatar_looks (
+      player INTEGER NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+      gender TEXT NOT NULL CHECK(gender IN ('m', 'f')),
+      slot INTEGER NOT NULL CHECK(slot >= 0 AND slot < ${LOOK_COUNT}),
+      config TEXT NOT NULL,
+      PRIMARY KEY(player, gender, slot)
+    );
   `)
+
+  // A instalação anterior limitava a tabela a oito vagas. Mantenha as fotos e os dois perfis.
+  const schema = get("SELECT sql FROM sqlite_master WHERE type='table' AND name='avatar_looks'")
+  if (/slot\s*<\s*8\b/i.test(schema.sql)) {
+    store.atomic(() => {
+      db.exec(`
+        ALTER TABLE avatar_looks RENAME TO avatar_looks_v1;
+        CREATE TABLE avatar_looks (
+          player INTEGER NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+          gender TEXT NOT NULL CHECK(gender IN ('m', 'f')),
+          slot INTEGER NOT NULL CHECK(slot >= 0 AND slot < ${LOOK_COUNT}),
+          config TEXT NOT NULL,
+          PRIMARY KEY(player, gender, slot)
+        );
+        INSERT INTO avatar_looks SELECT player, gender, slot, config FROM avatar_looks_v1;
+        DROP TABLE avatar_looks_v1;
+      `)
+    })
+  }
 
   function getGender(uid) {
     try {
@@ -44,7 +75,7 @@ export function setupAvatars({ app, db, get, all, run, limit, check, store }) {
     const row = get('SELECT config FROM avatar_loadout WHERE player=?', uid)
     if (!row) return null
     try {
-      return normalizeAvatarConfig(JSON.parse(row.config))
+      return avatarForProfile(JSON.parse(row.config), getGender(uid))
     } catch {
       return defaultAvatarForGender(getGender(uid))
     }
@@ -64,11 +95,18 @@ export function setupAvatars({ app, db, get, all, run, limit, check, store }) {
     for (const row of all('SELECT item_id FROM avatar_wardrobe WHERE player=?', uid)) {
       if (AVATAR_BY_ID.has(row.item_id)) owned.add(row.item_id)
     }
+    const totalKits = KIT_AVATARS.filter((item) => matchesProfile(item, gender)).length
+    const totalModular = MODULAR_ITEMS.filter((item) => matchesProfile(item, gender)).length
+    const looks = Array(LOOK_COUNT).fill(null)
+    for (const row of all('SELECT slot, config FROM avatar_looks WHERE player=? AND gender=?', uid, gender)) {
+      looks[row.slot] = avatarForProfile(JSON.parse(row.config), gender)
+    }
     return {
-      totalItems: AVATAR_CATALOG.length,
-      totalKits: KIT_AVATARS.length,
-      totalModular: MODULAR_ITEMS.length,
+      totalItems: totalKits + totalModular,
+      totalKits,
+      totalModular,
       gender,
+      looks,
       owned: [...owned],
       config: getConfig(uid) || defaultAvatarForGender(gender),
       balance: store.enabled ? store.summary(uid).chips : 0,
@@ -85,12 +123,18 @@ export function setupAvatars({ app, db, get, all, run, limit, check, store }) {
     const { itemId, items, config: nextCfg, confirm } = req.body || {}
     const rawIds = Array.isArray(items) && items.length ? items : itemId ? [itemId] : []
     const uniqueIds = [...new Set(rawIds.filter((id) => typeof id === 'string'))]
-    check(uniqueIds.length > 0 && uniqueIds.length <= 15, 'Selecione ao menos um item válido.', 400)
+    check(
+      uniqueIds.length > 0 && uniqueIds.length <= MODULAR_SLOTS.length,
+      'Selecione ao menos um item válido.',
+      400,
+    )
 
+    const gender = getGender(uid)
     const resolved = uniqueIds.map((id) => {
       const it = AVATAR_BY_ID.get(id)
       check(Boolean(it), 'Item não encontrado na loja.', 404)
-      return it
+      check(matchesProfile(it, gender), 'Item incompatível com o perfil.', 400)
+      return itemForProfile(it, gender)
     })
 
     const toBuy = resolved.filter((it) => it.price > 0 && !owns(uid, it.id))
@@ -105,7 +149,12 @@ export function setupAvatars({ app, db, get, all, run, limit, check, store }) {
       check(store.summary(uid).chips >= total, 'Saldo de fichas insuficiente para a troca.', 402)
       const stamp = Date.now()
       for (const it of fresh) {
-        run('INSERT OR IGNORE INTO avatar_wardrobe (player, item_id, stamp) VALUES (?,?,?)', uid, it.id, stamp)
+        run(
+          'INSERT OR IGNORE INTO avatar_wardrobe (player, item_id, stamp) VALUES (?,?,?)',
+          uid,
+          it.id,
+          stamp,
+        )
       }
       const label =
         fresh.length === 1
@@ -119,39 +168,74 @@ export function setupAvatars({ app, db, get, all, run, limit, check, store }) {
         label,
         stamp,
       )
-      const current = getConfig(uid) || defaultAvatarForGender(getGender(uid))
+      const current = getConfig(uid) || defaultAvatarForGender(gender)
       let finalCfg
       if (nextCfg && typeof nextCfg === 'object' && !Array.isArray(nextCfg)) {
-        finalCfg = normalizeAvatarConfig(nextCfg)
+        finalCfg = nextCfg
       } else if (fresh.length === 1 && fresh[0].slot === 'kit') {
-        finalCfg = normalizeAvatarConfig({ ...current, mode: 'kit', avatarId: fresh[0].id })
+        finalCfg = { ...current, mode: 'kit', avatarId: fresh[0].id }
       } else {
-        const patch = { ...current, mode: 'custom' }
+        finalCfg = { ...current, mode: 'custom' }
         for (const it of fresh) {
-          if (it.slot && it.slot !== 'kit') patch[it.slot] = it.id
+          if (it.slot && it.slot !== 'kit') finalCfg = tryOn(finalCfg, it)
         }
-        finalCfg = normalizeAvatarConfig(patch)
       }
-      for (const eqId of equippedItemIds(finalCfg)) {
-        check(owns(uid, eqId), 'Adquira todos os itens equipados antes de salvar.', 403)
-      }
-      equip(uid, finalCfg)
+      equip(uid, validateConfig(uid, finalCfg, gender))
     })
 
     res.json({ ok: true, items: toBuy, item: toBuy[0], total, ...state(uid) })
   })
 
+  function validateConfig(uid, incoming, gender = getGender(uid)) {
+    check(incoming && typeof incoming === 'object' && !Array.isArray(incoming), 'Configuração inválida.')
+    const cfg = normalizeAvatarConfig(
+      incoming.mode === 'custom' ? { ...defaultAvatarForGender(gender), ...incoming } : incoming,
+    )
+    for (const id of equippedItemIds(cfg)) {
+      check(matchesProfile(AVATAR_BY_ID.get(id), gender), 'Avatar incompatível com o perfil.', 400)
+      check(owns(uid, id), 'Adquira as peças selecionadas antes de usar ou salvar o visual.', 403)
+    }
+    return cfg
+  }
+
+  app.post('/api/avatars/looks', (req, res) => {
+    const { uid } = req
+    limit('avatar-looks:' + uid, 100)
+    const { slot, config } = req.body
+    check(Number.isInteger(slot) && slot >= 0 && slot < LOOK_COUNT, 'Posição de visual inválida.')
+    const gender = getGender(uid)
+    if (config === null) {
+      run('DELETE FROM avatar_looks WHERE player=? AND gender=? AND slot=?', uid, gender, slot)
+    } else {
+      const cfg = validateConfig(uid, config, gender)
+      // Não substitua um visual salvo pelo padrão se o catálogo do cliente estiver desatualizado.
+      check(config.mode === undefined || config.mode === cfg.mode, 'Modo de avatar inválido.')
+      if (cfg.mode === 'kit') {
+        check((config.avatarId || config.costume) === cfg.avatarId, 'Avatar inválido.')
+      } else {
+        for (const key of [...MODULAR_SLOTS, 'hairColor']) {
+          check(config[key] === undefined || config[key] === cfg[key], 'Peça inválida.')
+        }
+      }
+      check(config.bg === undefined || config.bg === cfg.bg, 'Fundo inválido.')
+      run(
+        `INSERT INTO avatar_looks (player, gender, slot, config) VALUES (?,?,?,?)
+         ON CONFLICT(player, gender, slot) DO UPDATE SET config=excluded.config`,
+        uid,
+        gender,
+        slot,
+        JSON.stringify(cfg),
+      )
+    }
+    res.json({ ok: true, ...state(uid) })
+  })
+
   app.post('/api/avatars/equip', (req, res) => {
     limit('avatar-equip:' + req.uid, 100)
-    const incoming = req.body?.config
-    check(incoming && typeof incoming === 'object' && !Array.isArray(incoming), 'Configuração inválida.')
-    const cfg = normalizeAvatarConfig(incoming)
-    for (const id of equippedItemIds(cfg)) {
-      check(owns(req.uid, id), 'Adquira este item na loja antes de equipá-lo.', 403)
-    }
+    const cfg = validateConfig(req.uid, req.body?.config)
     equip(req.uid, cfg)
     res.json({ ok: true, ...state(req.uid) })
   })
 
-  return { getConfig, equip }
+  return { getConfig, getGender, equip, validateConfig }
 }
