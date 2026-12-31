@@ -39,6 +39,8 @@ O bloqueio identifica o perfil. Uma nova conta ou um navegador sem o cookie ante
 
 ### Mesas no salão
 
+Ao clicar em **Jogar** em Truco Paulista, Poker Texas, Tranca, Buraco, Rummy, Paciência, Joker Poker ou Blackjack, você entra no salão do jogo. **Jogar agora** inicia uma partida rápida. **Abrir** e **Criar mesa** permitem configurar uma mesa com outras pessoas nos jogos multijogador. Em Paciência, Joker Poker e Blackjack, esses botões iniciam uma partida individual. Use **Salas** para voltar ao salão durante uma partida.
+
 Há 50 salas em quatro faixas de fichas, com a opção de jogar grátis. Acesse [Tranca em Aracaju](http://localhost:3000/#salas/tranca/aracaju) no servidor local. Abra uma mesa, escolha o formato e defina de 15 a 60 segundos por turno. O servidor acompanha o prazo e, na próxima atualização após o vencimento, executa uma ação automática. Em Tranca e Buraco, desative o modo expresso para disputar várias rodadas com meta de pontos.
 
 Uma mesa pública aparece no salão. A entrada ainda depende de aprovação. Tranca, Buraco e Rummy permitem habilitar espectadores em mesas públicas. Eles veem o jogo na mesa e o tamanho das mãos. O chat da mesa é exclusivo dos participantes. O chat do salão é compartilhado entre visitantes da mesma sala. Os dois chats ficam em memória.

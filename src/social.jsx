@@ -14,7 +14,7 @@ import {
   RefreshCw,
 } from 'lucide-react'
 import { api, Avatar } from './ui'
-import { byId } from './data.mjs'
+import { byId, hasLobby } from './data.mjs'
 import { colors, pawnStyle } from './race.mjs'
 import { variants } from './meld-rules.mjs'
 const empty = { people: [], invites: [], count: null, counts: {} }
@@ -320,7 +320,7 @@ export function ConnectedFriends({ ctx }) {
       ctx.publicJoin(friend.ref)
       return
     }
-    const gId = friend.game && byId[friend.game]?.room ? friend.game : 'buraco'
+    const gId = hasLobby(byId[friend.game]) ? friend.game : 'buraco'
     const hId = friend.hall || 'aracaju'
     ctx.openLobby(gId, hId)
   }

@@ -1172,6 +1172,14 @@
   font-weight: 800;
   color: #fde047;
 }
+@media (max-width: 1240px) {
+  .jg-header-lv {
+    padding: 0;
+  }
+  .jg-header-lv > span:last-child {
+    display: none;
+  }
+}
 
 .jg-profile-level-card {
   background: linear-gradient(135deg, #1e3a8a, #2563eb);

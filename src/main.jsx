@@ -6,7 +6,7 @@ import { api, Logo, Rules, Modal } from './ui'
 import { Header, Catalog, Ranking, Tournaments } from './home'
 import { Profile, Player } from './profile'
 import { Offer, Audience } from './spectator'
-import { byId } from './data.mjs'
+import { byId, hasLobby, isCardGame } from './data.mjs'
 import { Room, Account, HistoryList, Help } from './forms'
 import { Shop } from './shop'
 import { Blocks } from './moderation'
@@ -26,6 +26,7 @@ import './club.css'
 import './lobbies.css'
 import './refine.css'
 import './game-panel.css'
+import './card-halls.css'
 
 const AvatarStore = lazy(() => import('./avatar-store'))
 
@@ -37,8 +38,8 @@ function route() {
 function lobbyRoute() {
   const [, id, hall] = location.hash.split('/')
   return [
-    Object.hasOwn(byId, id) && byId[id].room ? id : 'tranca',
-    /^[a-z-]{1,32}$/.test(hall) ? hall : 'aracaju',
+    Object.hasOwn(byId, id) && hasLobby(byId[id]) ? id : 'tranca',
+    hall && /^[a-z-]{1,32}$/.test(hall) ? hall : 'aracaju',
   ]
 }
 const initialUser = { favorites: [], points: 0, wins: 0, name: 'Visitante', avatar: 0 }
@@ -150,7 +151,8 @@ function App() {
     setModal({ type, id })
   }
   function go(p, category = 'Todos', pop = false) {
-    if (!pop && location.hash !== '#' + p) history.pushState({}, '', '#' + p)
+    if (!pop && location.hash !== '#' + p && !(p === 'salas' && route() === 'salas'))
+      history.pushState({}, '', '#' + p)
     close()
     setQuery('')
     setFilter(category)
@@ -178,7 +180,7 @@ function App() {
       working.current = false
     }
   }
-  const enter = async (req) => {
+  const enter = async (req, quickTable) => {
     const m = await req
     if (m.offer) {
       open('stake', m)
@@ -186,7 +188,7 @@ function App() {
     }
     close()
     setRejoin('')
-    setMatch(m)
+    setMatch(quickTable ? { ...m, quickTable } : m)
     sessionStorage.setItem('room', m.code)
   }
   const presence = usePresence(
@@ -279,8 +281,13 @@ function App() {
         await refresh()
         notify('Você saiu da conta.')
       }),
+    playNow: (id, quickTable) => {
+      if (!requireAccess()) return
+      return run(() => enter(api('match', { id }), quickTable))
+    },
     start: (id, invite = false, only = null, pairs = false, variant, hall = null, stake = 0) => {
       if (!requireAccess()) return
+      if (!invite && isCardGame(byId[id])) return ctx.openLobby(id)
       return run(() => enter(api('match', { id, invite, only, pairs, variant, hall, stake })))
     },
     join: (code, confirmStake) => {
@@ -535,6 +542,7 @@ function App() {
                 })()
               : enter(
                   api('match', { id: match.game, invite: match.invite, only: match.only, pairs, variant }),
+                  match.quickTable,
                 )
           }
         />

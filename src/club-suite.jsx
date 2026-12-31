@@ -337,8 +337,8 @@ const QUICK_PHRASES = [
   'Tô chegando!',
 ]
 
-export function TableEmojiChat({ matchId, ctx }) {
-  const [open, setOpen] = useState(false)
+export function TableEmojiChat({ matchId, ctx, embedded = false }) {
+  const [open, setOpen] = useState(embedded)
   const [muted, setMuted] = useState(false)
   const [messages, setMessages] = useState([])
   const [text, setText] = useState('')
@@ -427,29 +427,31 @@ export function TableEmojiChat({ matchId, ctx }) {
       )}
 
       {/* Barra flutuante compacta na mesa */}
-      <div className="table-chat-dock">
-        <div className="table-quick-emojis">
-          {QUICK_EMOJIS.slice(0, 6).map((em) => (
+      <div className={embedded ? 'card-table-chat' : 'table-chat-dock'}>
+        {!embedded && (
+          <div className="table-quick-emojis">
+            {QUICK_EMOJIS.slice(0, 6).map((em) => (
+              <button
+                key={em}
+                type="button"
+                className="tchat-emoji-btn"
+                onClick={() => sendPayload({ emoji: em })}
+                title={`Reagir com ${em}`}
+              >
+                {em}
+              </button>
+            ))}
             <button
-              key={em}
               type="button"
-              className="tchat-emoji-btn"
-              onClick={() => sendPayload({ emoji: em })}
-              title={`Reagir com ${em}`}
+              className={'tchat-open-btn' + (open ? ' on' : '')}
+              onClick={() => setOpen((v) => !v)}
             >
-              {em}
+              <MessageCircle size={16} />
+              <span>Chat da Mesa</span>
+              {unread > 0 && <span className="tchat-unread">{unread}</span>}
             </button>
-          ))}
-          <button
-            type="button"
-            className={'tchat-open-btn' + (open ? ' on' : '')}
-            onClick={() => setOpen((v) => !v)}
-          >
-            <MessageCircle size={16} />
-            <span>Chat da Mesa</span>
-            {unread > 0 && <span className="tchat-unread">{unread}</span>}
-          </button>
-        </div>
+          </div>
+        )}
 
         {open && (
           <div className="table-chat-drawer">
@@ -463,9 +465,11 @@ export function TableEmojiChat({ matchId, ctx }) {
                 >
                   {muted ? <VolumeX size={15} /> : <Volume2 size={15} />}
                 </button>
-                <button type="button" onClick={() => setOpen(false)} aria-label="Fechar chat">
-                  <X size={16} />
-                </button>
+                {!embedded && (
+                  <button type="button" onClick={() => setOpen(false)} aria-label="Fechar chat">
+                    <X size={16} />
+                  </button>
+                )}
               </div>
             </div>
 

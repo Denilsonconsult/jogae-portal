@@ -1,5 +1,5 @@
 import { cardTables, seriesGames } from './halls.mjs'
-import { useEffect, useState, useRef } from 'react'
+import { useEffect, useState } from 'react'
 import {
   Bot,
   Check,
@@ -12,8 +12,6 @@ import {
   Lock,
   Minus,
   Plus,
-  Send,
-  Settings,
   SlidersHorizontal,
   Sparkles,
   Swords,
@@ -25,13 +23,13 @@ import {
   Zap,
 } from 'lucide-react'
 import { Avatar, api } from './ui'
-import { games, byId } from './data.mjs'
+import { games, byId, isCardGame } from './data.mjs'
+import { HallSidebar, HallChat, useHall } from './hall-sidebar'
 import './lobbies.css'
 
 const MULTI_GAMES = games.filter((g) => g.room)
-const CARD_GAMES = MULTI_GAMES.filter((g) => g.category === 'Cartas')
-const OTHER_GAMES = MULTI_GAMES.filter((g) => g.category !== 'Cartas')
-const EMOJIS = ['👏', '🔥', '😄', '🃏', '🏆', '😎', '❤️', '👍']
+const CARD_GAMES = games.filter(isCardGame)
+const OTHER_GAMES = MULTI_GAMES.filter((g) => !isCardGame(g))
 const BURACO_VARIANTS = [
   ['aberto', 'Aberto'],
   ['fechado', 'Fechado'],
@@ -90,9 +88,7 @@ function stakePresets(min, max) {
 }
 
 export function Lobbies({ ctx }) {
-  const [hall, setHall] = useState(() => ctx.lobbyHall || 'aracaju')
-  const [gameFilter, setGameFilter] = useState(() => ctx.lobbyGame || 'buraco')
-  const [data, setData] = useState({ halls: [], tables: [], playersList: [], chat: [] })
+  const { lobbyHall: hall, lobbyGame: gameFilter } = ctx
   const [roomModal, setRoomModal] = useState(false)
   const [optModal, setOptModal] = useState(null) // null or { tableNo }
   const [sideTab, setSideTab] = useState('sala') // 'sala' | 'ajustes'
@@ -100,16 +96,13 @@ export function Lobbies({ ctx }) {
   const [roomSearch, searchRooms] = useState('')
   const [useChips, toggleChips] = useState(false)
   const [optError, showError] = useState('')
-  const [problem, error] = useState('')
-  const generation = useRef(0)
+  const { data, problem, updateMessages } = useHall(hall, gameFilter, ctx.user.id, ctx.inMatch)
+  const cardHall = isCardGame(byId[gameFilter])
+  const individual = !byId[gameFilter].room
   const cards = cardTables.includes(gameFilter)
   const series = seriesGames.includes(gameFilter)
   const allowStake = ctx.user.demo && cards
-  const [chatText, setChatText] = useState('')
-  const [sending, setSending] = useState(false)
   const [busy, setBusy] = useState(false)
-  const chatEnd = useRef(null)
-
   // Opções de mesa (padrão LudiJogos para todos os jogos de cartas)
   const [turnSec, setTurnSec] = useState(25)
   const [ranked, setRanked] = useState(true)
@@ -122,17 +115,6 @@ export function Lobbies({ ctx }) {
   const [pairs, setPairs] = useState(true)
 
   useEffect(() => {
-    if (ctx.lobbyGame && ctx.lobbyGame !== gameFilter) {
-      setGameFilter(ctx.lobbyGame)
-    }
-  }, [ctx.lobbyGame])
-  useEffect(() => {
-    if (ctx.lobbyHall && ctx.lobbyHall !== hall) {
-      setHall(ctx.lobbyHall)
-    }
-  }, [ctx.lobbyHall])
-
-  useEffect(() => {
     if (!optModal && !roomModal) return
     function escape(e) {
       if (e.key === 'Escape') {
@@ -143,6 +125,10 @@ export function Lobbies({ ctx }) {
     window.addEventListener('keydown', escape)
     return () => window.removeEventListener('keydown', escape)
   }, [optModal, roomModal])
+  useEffect(() => {
+    if (data.currentHall && data.currentHall !== hall) selectHall(data.currentHall)
+  }, [data.currentHall])
+
   const currentHallObj = data.halls.find((h) => h.id === hall) || {
     id: hall,
     name: 'Aracaju',
@@ -152,88 +138,23 @@ export function Lobbies({ ctx }) {
   }
   const currentGameObj = byId[gameFilter] || MULTI_GAMES[0]
 
-  async function load(h = hall, g = gameFilter) {
-    const nonce = ++generation.current
-    try {
-      const q = new URLSearchParams()
-      if (h) q.set('hall', h)
-      if (g) q.set('game', g)
-      const res = await api('lobbies?' + q.toString())
-      if (nonce === generation.current) {
-        setData(res)
-        error('')
-      }
-    } catch (e) {
-      if (nonce === generation.current) error(e.message)
-    }
-  }
-
-  useEffect(() => {
-    if (ctx.inMatch) return
-    let pending,
-      ws,
-      timer,
-      closed = false
-    const connect = () => {
-      if (closed) return
-      const proto = location.protocol === 'https:' ? 'wss:' : 'ws:'
-      ws = new WebSocket(`${proto}//${location.host}/api/ws`)
-      ws.onmessage = (ev) => {
-        try {
-          const msg = JSON.parse(ev.data)
-          if (msg.payload?.hall === hall && !closed) {
-            clearTimeout(pending)
-            pending = setTimeout(() => load(hall, gameFilter), 190)
-          }
-        } catch {}
-      }
-      ws.onclose = () => {
-        if (!closed) timer = setTimeout(connect, 3000)
-      }
-    }
-    connect()
-    return () => {
-      closed = true
-      clearTimeout(pending)
-      clearTimeout(timer)
-      ws?.close()
-    }
-  }, [hall, gameFilter, ctx.inMatch, ctx.user.id])
-
-  useEffect(() => {
-    if (ctx.inMatch) return
-    setData((d) => ({ ...d, tables: [], chat: [], playersList: [] }))
-    load(hall, gameFilter)
-    const poll = setInterval(() => load(hall, gameFilter), 6000)
-    return () => {
-      generation.current++
-      clearInterval(poll)
-    }
-  }, [hall, gameFilter, ctx.inMatch, ctx.user.id])
-
-  useEffect(() => {
-    const el = chatEnd.current?.parentElement
-    if (el) el.scrollTop = el.scrollHeight
-  }, [data.chat.length])
-
   function selectHall(hObjOrId) {
     const target =
       typeof hObjOrId === 'string'
         ? data.halls.find((x) => x.id === hObjOrId) || { id: hObjOrId, minStake: 500, maxStake: 5000 }
         : hObjOrId
-    setHall(target.id)
-    ctx.setLobbyHall?.(target.id)
+    ctx.setLobbyHall(target.id)
     if (target.minStake) setStake(target.minStake)
     setRoomModal(false)
     searchRooms('')
   }
 
-  function changeGame(nextId) {
-    setGameFilter(nextId)
-    ctx.setLobbyGame?.(nextId)
+  function playNow(tableNo) {
+    ctx.playNow(gameFilter, { hall, name: currentHallObj.name, number: tableNo })
   }
 
   function openTableOptions(tableNo) {
+    if (individual) return playNow(tableNo)
     const min = currentHallObj.minStake || 500
     const max = currentHallObj.maxStake || 5000
     setStake((prev) => (prev < min || prev > max ? min : prev))
@@ -282,21 +203,7 @@ export function Lobbies({ ctx }) {
     if (!busy && !ctx.busy) ctx.publicJoin(t.ref)
   }
 
-  async function sendChat(e) {
-    e.preventDefault()
-    if (!chatText.trim() || sending) return
-    setSending(true)
-    try {
-      const res = await api('lobby/chat', { hall, text: chatText.trim() })
-      setData((d) => ({ ...d, chat: res.chat }))
-      setChatText('')
-    } catch (e) {
-      ctx.notify(e.message)
-    }
-    setSending(false)
-  }
-
-  // Monta grade estilo LudiJogos: sempre pelo menos 8 mesas numeradas (Mesa 1 .. Mesa 8+)
+  // O salão sempre exibe pelo menos doze mesas.
   const tableByNo = new Map(data.tables.map((t) => [t.tableNo, t]))
   const maxNo = Math.max(12, ...data.tables.map((t) => t.tableNo || 0))
   const slots = []
@@ -306,29 +213,35 @@ export function Lobbies({ ctx }) {
     slots.push({ tableNo: n, table: t })
   }
 
-  const meList = data.playersList.filter((p) => p.me)
-  const othersList = data.playersList.filter((p) => !p.me)
   const currentPresets = stakePresets(currentHallObj.minStake, currentHallObj.maxStake)
   const currentStep = stakeStep(currentHallObj.minStake)
 
+  const privateActions = (
+    <>
+      <button className="secondary" onClick={() => ctx.room(gameFilter, true)}>
+        <DoorOpen size={16} />
+        Entrar com código
+      </button>
+      <button className="primary" onClick={() => ctx.room(gameFilter)}>
+        <Plus size={17} />
+        Criar sala privada
+      </button>
+    </>
+  )
   return (
-    <section className="ludi-lobby">
-      <div className="lobby-intro">
-        <div>
-          <h1>Salas de jogo</h1>
-          <p>Escolha uma mesa livre ou peça para entrar. Toda sala tem opção grátis.</p>
+    <section
+      className={'ludi-lobby' + (cardHall ? ' card-hall' : '')}
+      aria-label={'Salas de ' + currentGameObj.name}
+    >
+      {!cardHall && (
+        <div className="lobby-intro">
+          <div>
+            <h1>Salas de jogo</h1>
+            <p>Escolha uma mesa livre ou peça para entrar. Toda sala tem opção grátis.</p>
+          </div>
+          <div>{privateActions}</div>
         </div>
-        <div>
-          <button className="secondary" onClick={() => ctx.room(gameFilter, true)}>
-            <DoorOpen size={16} />
-            Entrar com código
-          </button>
-          <button className="primary" onClick={() => ctx.room(gameFilter)}>
-            <Plus size={17} />
-            Criar sala privada
-          </button>
-        </div>
-      </div>
+      )}
       {problem && (
         <p className="error" role="alert">
           {problem}
@@ -343,9 +256,9 @@ export function Lobbies({ ctx }) {
             <select
               aria-label="Escolher jogo da sala"
               value={gameFilter}
-              onChange={(e) => changeGame(e.target.value)}
+              onChange={(e) => ctx.setLobbyGame(e.target.value)}
             >
-              <optgroup label="Jogos de Cartas (Padrão)">
+              <optgroup label="Jogos de cartas">
                 {CARD_GAMES.map((g) => (
                   <option key={g.id} value={g.id}>
                     {g.name}
@@ -361,8 +274,10 @@ export function Lobbies({ ctx }) {
               </optgroup>
             </select>
             <small>
-              Sala <b>{currentHallObj.name}</b> · {data.tables.length}{' '}
-              {data.tables.length === 1 ? 'mesa aberta' : 'mesas abertas'}
+              Sala <b>{currentHallObj.name}</b> ·{' '}
+              {individual
+                ? 'Mesas individuais'
+                : data.tables.length + (data.tables.length === 1 ? ' mesa aberta' : ' mesas abertas')}
             </small>
           </div>
         </div>
@@ -370,8 +285,9 @@ export function Lobbies({ ctx }) {
           <button
             type="button"
             className="ludi-salas-btn"
-            title="Jogar partida rápida contra o robô"
-            onClick={() => ctx.start(gameFilter)}
+            title={individual ? 'Jogar partida individual' : 'Jogar partida rápida contra o robô'}
+            disabled={ctx.busy}
+            onClick={() => playNow()}
           >
             <Bot size={15} /> Jogar agora
           </button>
@@ -393,6 +309,7 @@ export function Lobbies({ ctx }) {
           <button
             type="button"
             className="ludi-create-btn"
+            disabled={busy || ctx.busy}
             onClick={() => {
               const free = Array.from({ length: 100 }, (_, i) => i + 1).find((n) => !tableByNo.has(n))
               if (free) openTableOptions(free)
@@ -419,7 +336,7 @@ export function Lobbies({ ctx }) {
               onClick={() => selectHall(tg.defaultHall)}
             >
               {isVip && <Crown size={13} />}
-              {allowStake ? tg.short : tg.label.split(' (')[0]}
+              {allowStake || (cardHall && ctx.user.demo) ? tg.short : tg.label.split(' (')[0]}
             </button>
           )
         })}
@@ -517,7 +434,7 @@ export function Lobbies({ ctx }) {
                     <button
                       type="button"
                       className="ludi-action-btn play"
-                      disabled={busy}
+                      disabled={busy || ctx.busy}
                       aria-label={'Abrir mesa ' + tableNo}
                       onClick={() => openTableOptions(tableNo)}
                     >
@@ -526,181 +443,120 @@ export function Lobbies({ ctx }) {
                   )}
                 </div>
 
-                <div className="ludi-table-seats">
-                  <div className="ludi-side">
-                    {leftSeats.map((p, idx) =>
-                      p ? (
-                        <div key={idx} className="ludi-seat taken">
-                          <Avatar id={p.avatar} config={p.avatarConfig} />
-                          <span>{p.name}</span>
-                        </div>
-                      ) : (
-                        <button
-                          key={idx}
-                          type="button"
-                          className="ludi-seat open"
-                          disabled={table?.locked}
-                          title={table ? 'Sentar nesta mesa' : `Configurar Mesa ${tableNo}`}
-                          onClick={() => (table ? joinTable(table) : openTableOptions(tableNo))}
-                        >
-                          <span className="ludi-q">
-                            <UserRoundPlus size={20} />
-                          </span>
-                          <small>Livre</small>
-                        </button>
-                      ),
-                    )}
+                {individual ? (
+                  <div className="ludi-table-seats individual">
+                    <button
+                      type="button"
+                      className="ludi-seat open"
+                      disabled={ctx.busy}
+                      aria-label={'Jogar sozinho na mesa ' + tableNo}
+                      onClick={() => playNow(tableNo)}
+                    >
+                      <span className="ludi-q">
+                        <UserRoundPlus size={20} />
+                      </span>
+                      <small>1 jogador</small>
+                    </button>
                   </div>
+                ) : (
+                  <div className="ludi-table-seats">
+                    <div className="ludi-side">
+                      {leftSeats.map((p, idx) =>
+                        p ? (
+                          <div key={idx} className="ludi-seat taken">
+                            <Avatar id={p.avatar} config={p.avatarConfig} />
+                            <span>{p.name}</span>
+                          </div>
+                        ) : (
+                          <button
+                            key={idx}
+                            type="button"
+                            className="ludi-seat open"
+                            disabled={table?.locked}
+                            title={table ? 'Sentar nesta mesa' : `Configurar Mesa ${tableNo}`}
+                            onClick={() => (table ? joinTable(table) : openTableOptions(tableNo))}
+                          >
+                            <span className="ludi-q">
+                              <UserRoundPlus size={20} />
+                            </span>
+                            <small>Livre</small>
+                          </button>
+                        ),
+                      )}
+                    </div>
 
-                  <div className="ludi-vs">VS</div>
+                    <div className="ludi-vs">VS</div>
 
-                  <div className="ludi-side">
-                    {rightSeats.map((p, idx) =>
-                      p ? (
-                        <div key={idx} className="ludi-seat taken">
-                          <Avatar id={p.avatar} config={p.avatarConfig} />
-                          <span>{p.name}</span>
-                        </div>
-                      ) : (
-                        <button
-                          key={idx}
-                          type="button"
-                          className="ludi-seat open"
-                          disabled={table?.locked}
-                          title={table ? 'Sentar nesta mesa' : `Configurar Mesa ${tableNo}`}
-                          onClick={() => (table ? joinTable(table) : openTableOptions(tableNo))}
-                        >
-                          <span className="ludi-q">
-                            <UserRoundPlus size={20} />
-                          </span>
-                          <small>Livre</small>
-                        </button>
-                      ),
-                    )}
+                    <div className="ludi-side">
+                      {rightSeats.map((p, idx) =>
+                        p ? (
+                          <div key={idx} className="ludi-seat taken">
+                            <Avatar id={p.avatar} config={p.avatarConfig} />
+                            <span>{p.name}</span>
+                          </div>
+                        ) : (
+                          <button
+                            key={idx}
+                            type="button"
+                            className="ludi-seat open"
+                            disabled={table?.locked}
+                            title={table ? 'Sentar nesta mesa' : `Configurar Mesa ${tableNo}`}
+                            onClick={() => (table ? joinTable(table) : openTableOptions(tableNo))}
+                          >
+                            <span className="ludi-q">
+                              <UserRoundPlus size={20} />
+                            </span>
+                            <small>Livre</small>
+                          </button>
+                        ),
+                      )}
+                    </div>
                   </div>
-                </div>
+                )}
               </div>
             )
           })}
         </div>
 
-        {/* Barra lateral direita: Abas Sala | Ajustes + Lista de Jogadores + Chat da Sala */}
-        <aside className="ludi-sidebar">
-          <div className="ludi-side-tabs">
-            <button
-              type="button"
-              className={sideTab === 'sala' ? 'on' : ''}
-              onClick={() => setSideTab('sala')}
-            >
-              <UsersRound size={15} /> Sala ({data.playersList.length})
-            </button>
-            <button
-              type="button"
-              className={sideTab === 'ajustes' ? 'on' : ''}
-              onClick={() => setSideTab('ajustes')}
-            >
-              <Settings size={15} /> Ajustes
-            </button>
-          </div>
-
-          {sideTab === 'sala' ? (
-            <>
-              <div className="ludi-players-box">
-                <div className="ludi-players-head">
-                  <span>Jogadores</span>
-                  <span>Nv.</span>
-                  <span>XP</span>
-                  <span>Mesa</span>
-                </div>
-                <div className="ludi-players-scroll">
-                  <div className="ludi-players-group">Você</div>
-                  {meList.map((p) => (
-                    <div key={p.id} className="ludi-player-row me">
-                      <span className="ludi-p-name">{p.name}</span>
-                      <span className="ludi-lv">{p.level}</span>
-                      <span>{p.xp.toLocaleString('pt-BR')}</span>
-                      <span>{p.tableNo || '--'}</span>
-                    </div>
-                  ))}
-                  <div className="ludi-players-group">Outros jogadores ({othersList.length})</div>
-                  {!othersList.length ? (
-                    <div className="ludi-player-empty">Convide amigos para jogar nesta sala!</div>
-                  ) : (
-                    othersList.map((p) => (
-                      <div key={p.id} className="ludi-player-row">
-                        <button
-                          type="button"
-                          className="ludi-p-name"
-                          onClick={() => ctx.open('player', p.id)}
-                        >
-                          {p.name}
-                        </button>
-                        <span className="ludi-lv">{p.level}</span>
-                        <span>{p.xp.toLocaleString('pt-BR')}</span>
-                        <span>{p.tableNo || '--'}</span>
-                      </div>
-                    ))
-                  )}
-                </div>
-              </div>
-
-              <div className="ludi-chat-box">
-                <div className="ludi-chat-feed">
-                  <div className="ludi-chat-sys">
-                    Sala <b>{currentHallObj.name}</b> • {currentGameObj?.name}. Bem-vindo ao Jogaê!
-                  </div>
-                  {data.chat.map((m) =>
-                    m.system ? (
-                      <div key={m.id} className="ludi-chat-sys">
-                        {m.text}
-                      </div>
-                    ) : (
-                      <div key={m.id} className="ludi-chat-msg">
-                        <b>{m.name}:</b> {m.text}
-                      </div>
-                    ),
-                  )}
-                  <div ref={chatEnd} />
-                </div>
-                <div className="ludi-emoji-row">
-                  {EMOJIS.map((em) => (
-                    <button key={em} type="button" onClick={() => setChatText((t) => t + em)}>
-                      {em}
-                    </button>
-                  ))}
-                </div>
-                <form className="ludi-chat-form" onSubmit={sendChat}>
-                  <input
-                    placeholder="Falar na sala..."
-                    maxLength={200}
-                    value={chatText}
-                    onChange={(e) => setChatText(e.target.value)}
-                  />
-                  <button type="submit" disabled={sending || !chatText.trim()} aria-label="Enviar">
-                    <Send size={15} />
-                  </button>
-                </form>
-              </div>
-            </>
-          ) : (
+        <HallSidebar
+          players={data.playersList}
+          sideTab={sideTab}
+          setSideTab={setSideTab}
+          onPlayer={(id) => ctx.open('player', id)}
+          individual={individual}
+          footer={cardHall && !individual && <div className="card-room-links">{privateActions}</div>}
+          settings={
             <div className="ludi-ajustes-box">
               <h4>Preferências da sala</h4>
-              <label className="ludi-check-row">
-                <input type="checkbox" checked={onlyOpen} onChange={(e) => setOnlyOpen(e.target.checked)} />
-                <span>Mostrar apenas mesas com vaga</span>
-              </label>
+              {!individual && (
+                <label className="ludi-check-row">
+                  <input type="checkbox" checked={onlyOpen} onChange={(e) => setOnlyOpen(e.target.checked)} />
+                  <span>Mostrar apenas mesas com vaga</span>
+                </label>
+              )}
               <button type="button" className="ludi-salas-btn full" onClick={() => setRoomModal(true)}>
                 Trocar de sala ({currentHallObj.name})
               </button>
-              <button type="button" className="ludi-salas-btn full" onClick={() => ctx.open('bonus')}>
-                <Gift size={15} /> Abrir Bônus Diário
-              </button>
+              {ctx.user.demo && (
+                <button type="button" className="ludi-salas-btn full" onClick={() => ctx.open('bonus')}>
+                  <Gift size={15} /> Abrir Bônus Diário
+                </button>
+              )}
             </div>
-          )}
-        </aside>
+          }
+        >
+          <HallChat
+            key={hall}
+            hall={hall}
+            hallName={currentHallObj.name}
+            gameName={currentGameObj.name}
+            chat={data.chat}
+            updateMessages={updateMessages}
+          />
+        </HallSidebar>
       </div>
 
-      {/* Modal 1: Escolha uma sala (28 salas agrupadas pelas 4 faixas) */}
+      {/* Escolha uma sala por faixa */}
       {roomModal && (
         <div
           role="dialog"

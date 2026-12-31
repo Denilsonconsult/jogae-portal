@@ -1,7 +1,7 @@
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import { existsSync, mkdirSync } from 'node:fs'
-import { games } from '../src/data.mjs'
+import { games, isCardGame } from '../src/data.mjs'
 import { start, play, view } from '../engine/index.mjs'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
@@ -57,6 +57,13 @@ const close = async (p) => {
   await btn(p, 'Fechar').click()
   if (await btn(p, 'Sair').isVisible()) await btn(p, 'Sair').click()
   await p.getByRole('dialog').waitFor({ state: 'hidden' })
+  if (await p.locator('.ludi-lobby').isVisible()) {
+    await p.getByRole('link', { name: 'Início', exact: true }).click()
+  }
+}
+const playCardGame = async (p, name) => {
+  await btn(p, 'Jogar ' + name).click()
+  await btn(p.locator('.ludi-topbar'), 'Jogar agora').click()
 }
 async function room() {
   const members = await Promise.all([
@@ -148,7 +155,8 @@ async function room() {
 async function quick() {
   const p = await open('Jogador', 0, 390)
   for (const g of games.filter((g) => g.pairs)) {
-    await btn(p, 'Jogar ' + g.name).click()
+    if (isCardGame(g)) await playCardGame(p, g.name)
+    else await btn(p, 'Jogar ' + g.name).click()
     await p.locator('.modepicker button').last().click()
     await p.locator('.teammate.moving').first().waitFor()
     assert.equal(await p.locator('.teammate').count(), 4)
@@ -231,7 +239,7 @@ async function tableExamples() {
     revision: 15,
     round: 7,
   })
-  await btn(p, 'Jogar Tranca').click()
+  await playCardGame(p, 'Tranca')
   await btn(p, 'Pegar descarte').click()
   await btn(p, 'Cancelar compra do lixo').waitFor()
   assert.equal(s.revision, 15)
@@ -258,7 +266,7 @@ async function tableExamples() {
     ],
     melds: [[['3♥', '4♥', '5♥']], [['J♠', 'Q♠', 'K♠']]],
   })
-  await btn(p, 'Jogar Rummy').click()
+  await playCardGame(p, 'Rummy')
   await btn(p, 'Carta A♠').click()
   await p.locator('.theirs .laid.extend').waitFor()
   await fits(p)

@@ -20,7 +20,8 @@ import { Lobby, BlockPlayer } from './moderation'
 import { api, Avatar, Rules, Modal } from './ui'
 import { TableEmojiChat } from './club-suite'
 import { GameTopBar, GameRoomsModal, GameSidePanel, BichoFullBoard, DEFAULT_ROOM } from './game-panel'
-import { byId } from './data.mjs'
+import { byId, isCardGame } from './data.mjs'
+import { CardMatchSidebar } from './card-match-sidebar'
 import { Bingo, Memoria, Frutas, Roleta } from './single'
 import { DamasXadrez, Domino, Ludo } from './boards'
 import { Truco, Poker, Blackjack, Paciencia } from './cards'
@@ -69,11 +70,13 @@ export function Match({ initial, ctx, onRestart }) {
   const top = useRef(),
     sending = useRef(false)
   const g = byId[game],
+    cardGame = isCardGame(g),
     Table = views[game],
     done = s?.winner !== undefined
   const waiting = !s,
     solo = !invite && g.players === 1
   const bot = !invite && !solo
+  const hallName = match.settings?.name || initial.quickTable?.name
   const path = 'match/' + code
   const won = done && s.winner === s.me % 2
   const targetPlayer = players.find((v) => v && v.id === blockId)
@@ -235,7 +238,7 @@ export function Match({ initial, ctx, onRestart }) {
       }
     })
   }
-  const leave = () =>
+  const leave = (toHall = false) =>
     submit(async () => {
       if (!done && !expired)
         try {
@@ -243,34 +246,32 @@ export function Match({ initial, ctx, onRestart }) {
         } catch (e) {
           if (e.status === 409 && waiting) {
             setMatch(await api(path))
-            setOverlay('exit')
+            setOverlay(toHall === true ? 'exit-hall' : 'exit')
             return
           }
           if (![403, 404].includes(e.status)) throw e
         }
       ctx.leave()
+      if (toHall === true) ctx.openLobby(game, match.hall || initial.quickTable?.hall)
     })
-  function close() {
+  function close(toHall = false) {
     if (overlay) {
       setOverlay('')
       return
     }
-    if (match.pending && !expired) {
-      leave()
+    if (match.pending || done || expired || (!invite && s?.revision === 0)) {
+      leave(toHall)
       return
     }
-    if (done || expired || (!invite && s?.revision === 0)) {
-      leave()
-      return
-    }
-    setOverlay('exit')
+    setOverlay(toHall === true ? 'exit-hall' : 'exit')
   }
   const props = { s, move, busy, players, paused: Boolean(overlay), done }
   return (
     <Modal
-      onClose={close}
+      onClose={() => close()}
       extra={
         'match ' +
+        (cardGame && !overlay && !expired ? (s ? 'card-match card-active ' : 'card-match ') : '') +
         (overlay ? 'compact' : isMeldGame(game) && s ? 'wide-felt' : match.pairs ? 'duo-match' : '')
       }
       wide
@@ -284,12 +285,23 @@ export function Match({ initial, ctx, onRestart }) {
           </button>
         ) : (
           <>
+            {cardGame && !expired && (
+              <button className="ludi-salas-btn" title="Voltar ao salão" onClick={() => close(true)}>
+                <DoorOpen size={17} /> Salas
+              </button>
+            )}
             <h2>
               {g.name}
               {match.variant && (invite || s?.revision > 0) && (
                 <small className="table-variant">{variants[match.variant]}</small>
               )}
             </h2>
+            {cardGame && !expired && (
+              <small className="card-hall-name">
+                {hallName ? 'Sala ' + hallName : invite ? 'Sala por convite' : 'Partida rápida'}
+                {initial.quickTable?.number && ' · Mesa ' + initial.quickTable.number}
+              </small>
+            )}
             {invite && match.host && s && !done && players.some((v, i) => i && v.id) && (
               <button
                 className="hostblock"
@@ -313,7 +325,7 @@ export function Match({ initial, ctx, onRestart }) {
           </>
         )}
       </div>
-      {!overlay && !expired && (
+      {!cardGame && !overlay && !expired && (
         <GameTopBar
           ctx={ctx}
           game={game}
@@ -387,7 +399,7 @@ export function Match({ initial, ctx, onRestart }) {
         />
       )}
       {overlay === 'rules' && <Rules id={game} inside ctx={ctx} />}
-      {overlay === 'exit' && (
+      {(overlay === 'exit' || overlay === 'exit-hall') && (
         <div className="modalpad confirm">
           <div className="bigicon">
             <DoorOpen />
@@ -408,7 +420,7 @@ export function Match({ initial, ctx, onRestart }) {
             <p>Você perderá {match.stake.toLocaleString('pt-BR')} fichas de teste.</p>
           )}
           <div className="row">
-            <button className="secondary" onClick={leave}>
+            <button className="secondary" onClick={() => leave(overlay === 'exit-hall')}>
               Sair
             </button>
             <button className="primary" onClick={() => setOverlay('')}>
@@ -499,13 +511,24 @@ export function Match({ initial, ctx, onRestart }) {
                 </span>
               </div>
             )}
-            <div className="jg-match-layout">
+            <div className={cardGame ? 'ludi-body card-match-layout' : 'jg-match-layout'}>
               <div className="jg-match-main">
                 <div className={'playing ' + game + (busy ? ' busy' : '')}>
                   {game === 'bicho' ? <BichoFullBoard ctx={ctx} room={currentRoom} /> : <Table {...props} />}
                 </div>
               </div>
-              <GameSidePanel game={game} ctx={ctx} room={currentRoom} />
+              {cardGame ? (
+                <CardMatchSidebar
+                  match={match}
+                  quickTable={initial.quickTable}
+                  ctx={ctx}
+                  fullscreen={fullscreen}
+                  toggleFullscreen={toggleFullscreen}
+                  onReturn={() => close(true)}
+                />
+              ) : (
+                <GameSidePanel game={game} ctx={ctx} room={currentRoom} />
+              )}
             </div>
             {finished && !review && (
               <div className="outcome">
@@ -567,10 +590,10 @@ export function Match({ initial, ctx, onRestart }) {
           </>
         )}
       </div>
-      {match?.id && !expired && !waiting && !done && !overlay && (
+      {!cardGame && match?.id && !expired && !waiting && !done && !overlay && (
         <TableEmojiChat matchId={match.id} ctx={ctx} />
       )}
-      {showRooms && (
+      {!cardGame && showRooms && (
         <GameRoomsModal
           currentRoomId={currentRoom.id}
           onSelect={(r) => {

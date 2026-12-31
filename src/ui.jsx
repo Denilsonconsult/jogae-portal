@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { X, Play, Heart, UsersRound, UserRound, CircleHelp, ArrowRight, Gamepad2, Trophy } from 'lucide-react'
-import { byId } from './data.mjs'
+import { byId, hasLobby } from './data.mjs'
 import { AvatarPortrait } from './avatar-customizer'
 
 export async function api(path, body, signal) {
@@ -182,7 +182,7 @@ export function GameCard({ game, ctx }) {
           </span>
         </div>
       </button>
-      {game.room && (
+      {hasLobby(game) && (
         <button
           className="hall-shortcut"
           aria-label={'Salas de ' + game.name}

@@ -1,7 +1,7 @@
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import { existsSync, mkdirSync } from 'node:fs'
-import { games } from '../src/data.mjs'
+import { games, isCardGame } from '../src/data.mjs'
 import { spawn } from 'node:child_process'
 import { setTimeout as sleep } from 'node:timers/promises'
 const port = process.env.TEST_PORT || 3199
@@ -273,10 +273,109 @@ async function catalog() {
   await p.close()
   console.log('✓ Catálogo, perfil e conta')
 }
+const home = (p) => p.getByRole('link', { name: 'Início', exact: true }).click()
+const quickPlay = (p) => btn(p.locator('.ludi-topbar'), 'Jogar agora').click()
+
+async function cards() {
+  const cardGames = games.filter((g) => g.category === 'Cartas' || g.id === 'blackjack')
+  const p = await open()
+  const starts = []
+  p.on('request', (request) => {
+    if (request.method() === 'POST' && request.url() === url + '/api/match') {
+      starts.push(request.postDataJSON().id)
+    }
+  })
+  const selector = p.getByLabel('Escolher jogo da sala')
+  const hall = p.locator('.ludi-lobby')
+  const checkHall = async (game) => {
+    await p.waitForURL(url + '/#salas/' + game.id + '/aracaju')
+    await hall.locator('.ludi-player-row.me').waitFor()
+    assert.equal(await selector.inputValue(), game.id)
+    assert.equal(await p.locator('dialog.match').count(), 0)
+    assert.equal(await hall.locator('.ludi-tier-pill').count(), 4)
+    assert.ok((await hall.locator('.ludi-table-card').count()) >= 4)
+    assert.equal(await hall.locator('.ludi-sidebar').count(), 1)
+    if (p.viewportSize().width >= 1280) {
+      const tables = hall.locator('.ludi-table-card')
+      const [left, right, below] = await Promise.all([0, 1, 2].map((i) => tables.nth(i).boundingBox()))
+      const side = await hall.locator('.ludi-sidebar').boundingBox()
+      assert.ok(left.y === right.y && left.x + left.width <= right.x, game.name)
+      assert.ok(below.x === left.x && below.y >= left.y + left.height, game.name)
+      assert.ok(side.x >= right.x + right.width, game.name)
+    }
+    assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), game.name)
+  }
+  for (const [index, game] of cardGames.entries()) {
+    await btn(p, 'Jogar ' + game.name).click()
+    await checkHall(game)
+    assert.equal(starts.length, index, 'A capa não deve iniciar uma partida de ' + game.name)
+    if (game.id === 'tranca') {
+      await snap(p, 'salas-cartas')
+      await hall.getByLabel('Mensagem pública da sala').fill('Bom jogo, pessoal!')
+      await btn(hall, 'Enviar').click()
+      await hall.locator('.ludi-chat-msg').filter({ hasText: 'Bom jogo, pessoal!' }).waitFor()
+      const tiers = hall.locator('.ludi-tier-pill')
+      await tiers.nth(1).click()
+      await p.waitForURL(url + '/#salas/tranca/mare-alta')
+      await hall.locator('.ludi-player-row.me').waitFor()
+      await tiers.first().click()
+      await checkHall(game)
+    }
+    await btn(p, 'Abrir mesa 1').click()
+    if (game.room) {
+      const options = p.locator('.ludi-modal.options-modal')
+      await options.waitFor()
+      await btn(options, 'Cancelar').click()
+      assert.equal(starts.length, index)
+      await quickPlay(p)
+    }
+    await p.locator('.playing.' + game.id).waitFor()
+    assert.equal(starts.at(-1), game.id)
+    await p.locator('dialog.match .ludi-sidebar').waitFor()
+    assert.equal(await p.locator('dialog.match .jg-side-panel').count(), 0)
+    if (game.id === 'tranca') {
+      const table = p.locator('dialog.match')
+      await table.locator('.ludi-chat-msg').filter({ hasText: 'Bom jogo, pessoal!' }).waitFor()
+      await btn(table, 'Comprar do monte').click()
+      await btn(table, 'Salas').click()
+      await btn(table, 'Continuar').click()
+      await btn(table, 'Salas').click()
+      await btn(table, 'Sair').click()
+      await table.waitFor({ state: 'hidden' })
+    } else await close(p)
+    await checkHall(game)
+    await home(p)
+  }
+  await p.setViewportSize({ width: 390, height: 844 })
+  await btn(p, 'Jogar Tranca').click()
+  for (const game of cardGames) {
+    await selector.selectOption(game.id)
+    await checkHall(game)
+  }
+  await snap(p, 'salas-cartas390')
+  assert.equal(starts.length, cardGames.length)
+  await selector.selectOption('paciencia')
+  await hall.locator('.ludi-tier-pill').nth(1).click()
+  await p.waitForURL(url + '/#salas/paciencia/mare-alta')
+  await p.reload({ waitUntil: 'networkidle' })
+  assert.equal(await selector.inputValue(), 'paciencia')
+  await btn(p, 'Criar mesa').click()
+  await p.locator('.playing.paciencia').waitFor()
+  await btn(p.locator('dialog.match'), 'Salas').click()
+  await p.locator('dialog.match').waitFor({ state: 'hidden' })
+  assert.equal(p.url(), url + '/#salas/paciencia/mare-alta')
+  await home(p)
+  await btn(p, 'Jogar Dominó').click()
+  await p.locator('.playing.domino').waitFor()
+  assert.equal(await hall.count(), 0)
+  await p.close()
+  console.log('✓ Salão de cartas, partidas individuais e multijogador, troca de jogo no celular')
+}
 async function all(width) {
   const p = await open(width)
   for (const g of games) {
     await btn(p, 'Jogar ' + g.name).click()
+    if (isCardGame(g)) await quickPlay(p)
     const play = p.locator('.playing')
     await play.waitFor()
     await sleep(320)
@@ -298,10 +397,17 @@ async function all(width) {
           await p.locator('.poker-draw button').first().click()
           await btn(p, 'Trocar 4 cartas').click()
           break
-        case 'bicho':
-          await btn(p, 'Gato').click()
-          await p.getByRole('button', { name: /Sortear dezenas/ }).click()
+        case 'bicho': {
+          const bonus = await p.request.post(url + '/api/bonus/claim', {
+            headers: { 'X-Jogae': '1' },
+            data: {},
+          })
+          assert.ok(bonus.ok())
+          await play.getByRole('button', { name: /Gato/ }).click()
+          await btn(play, 'Sortear agora').click()
+          await play.locator('.jg-bicho-outcome').waitFor()
           break
+        }
         case 'tombola':
         case 'videobingo':
           await btn(p, 'Sortear 5 bolas').click()
@@ -365,6 +471,7 @@ async function all(width) {
     }
     await sleep(150)
     await close(p)
+    if (isCardGame(g)) await home(p)
     console.log('✓ ' + width + ' ' + g.name)
   }
   await p.close()
@@ -486,12 +593,13 @@ try {
   const tests = process.argv.slice(2)
   for (const task of tests.length
     ? tests
-    : ['catalog', 'studio', '390', '1280', 'room', 'shop', 'moderate']) {
+    : ['catalog', 'studio', 'cards', '390', '1280', 'room', 'shop', 'moderate']) {
     if (task === 'shop') {
       await shop(390)
       await shop(1280)
     } else if (task === 'moderate') await moderate()
     else if (task === 'room') await multiplayer()
+    else if (task === 'cards') await cards()
     else if (task === 'studio') await studio()
     else if (task === 'catalog') await catalog()
     else await all(+task)

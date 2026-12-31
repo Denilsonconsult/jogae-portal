@@ -262,6 +262,9 @@ export const games = list.map(([id, name, category, players, points, ...rules], 
     : [...rules, ...extraRules(id)],
 }))
 export const byId = Object.fromEntries(games.map((g) => [g.id, g]))
+// O Blackjack usa o salão de cartas, mas continua na categoria Cassino.
+export const isCardGame = (game) => game?.category === 'Cartas' || game?.id === 'blackjack'
+export const hasLobby = (game) => Boolean(game?.room || isCardGame(game))
 export const featured = ['tropical', 'truco', 'domino']
 export const subtitles = [
   'Complete sua cartela e conquiste o topo do ranking!',
