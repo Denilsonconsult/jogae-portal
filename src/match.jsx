@@ -1,6 +1,7 @@
 import { Teams, ModePicker, VariantPicker } from './social'
 import { isMeldGame, variants } from './meld-rules.mjs'
-import { MeldTable, Joker, Bicho, DrawGame, VideoSlots, Parcheesi, Words } from './tables'
+import { MeldTable, Joker, Bicho, DrawGame, Parcheesi, Words } from './tables'
+import { VideoSlots } from './video-slots'
 import { useEffect, useState, useRef } from 'react'
 import {
   Ban,
@@ -47,7 +48,6 @@ const views = {
   bicho: Bicho,
   tombola: DrawGame,
   videobingo: DrawGame,
-  videoslots: VideoSlots,
   parcheesi: Parcheesi,
   cruzadas: Words,
 }
@@ -68,9 +68,11 @@ export function Match({ initial, ctx, onRestart }) {
   const [fullscreen, setFullscreen] = useState(false)
 
   const top = useRef(),
+    destination = useRef(),
     sending = useRef(false)
   const g = byId[game],
     cardGame = isCardGame(g),
+    videoSlots = game === 'videoslots',
     Table = views[game],
     done = s?.winner !== undefined
   const waiting = !s,
@@ -253,8 +255,10 @@ export function Match({ initial, ctx, onRestart }) {
         }
       ctx.leave()
       if (toHall === true) ctx.openLobby(game, match.hall || initial.quickTable?.hall)
+      else if (destination.current) ctx.go(destination.current)
     })
-  function close(toHall = false) {
+  function close(toHall = false, page) {
+    destination.current = page
     if (overlay) {
       setOverlay('')
       return
@@ -271,6 +275,7 @@ export function Match({ initial, ctx, onRestart }) {
       onClose={() => close()}
       extra={
         'match ' +
+        (videoSlots && !overlay && !expired ? 'slot-match ' : '') +
         (cardGame && !overlay && !expired ? (s ? 'card-match card-active ' : 'card-match ') : '') +
         (overlay ? 'compact' : isMeldGame(game) && s ? 'wide-felt' : match.pairs ? 'duo-match' : '')
       }
@@ -325,7 +330,7 @@ export function Match({ initial, ctx, onRestart }) {
           </>
         )}
       </div>
-      {!cardGame && !overlay && !expired && (
+      {!cardGame && !videoSlots && !overlay && !expired && (
         <GameTopBar
           ctx={ctx}
           game={game}
@@ -511,25 +516,42 @@ export function Match({ initial, ctx, onRestart }) {
                 </span>
               </div>
             )}
-            <div className={cardGame ? 'ludi-body card-match-layout' : 'jg-match-layout'}>
-              <div className="jg-match-main">
-                <div className={'playing ' + game + (busy ? ' busy' : '')}>
-                  {game === 'bicho' ? <BichoFullBoard ctx={ctx} room={currentRoom} /> : <Table {...props} />}
-                </div>
-              </div>
-              {cardGame ? (
-                <CardMatchSidebar
-                  match={match}
-                  quickTable={initial.quickTable}
+            {videoSlots ? (
+              <div className="playing videoslots">
+                <VideoSlots
+                  {...props}
                   ctx={ctx}
-                  fullscreen={fullscreen}
-                  toggleFullscreen={toggleFullscreen}
-                  onReturn={() => close(true)}
+                  paused={Boolean(overlay || expired || ctx.dialogOpen)}
+                  spinError={error}
+                  onNavigate={(page) => close(false, page)}
+                  onRules={() => setOverlay('rules')}
                 />
-              ) : (
-                <GameSidePanel game={game} ctx={ctx} room={currentRoom} />
-              )}
-            </div>
+              </div>
+            ) : (
+              <div className={cardGame ? 'ludi-body card-match-layout' : 'jg-match-layout'}>
+                <div className="jg-match-main">
+                  <div className={'playing ' + game + (busy ? ' busy' : '')}>
+                    {game === 'bicho' ? (
+                      <BichoFullBoard ctx={ctx} room={currentRoom} />
+                    ) : (
+                      <Table {...props} />
+                    )}
+                  </div>
+                </div>
+                {cardGame ? (
+                  <CardMatchSidebar
+                    match={match}
+                    quickTable={initial.quickTable}
+                    ctx={ctx}
+                    fullscreen={fullscreen}
+                    toggleFullscreen={toggleFullscreen}
+                    onReturn={() => close(true)}
+                  />
+                ) : (
+                  <GameSidePanel game={game} ctx={ctx} room={currentRoom} />
+                )}
+              </div>
+            )}
             {finished && !review && (
               <div className="outcome">
                 <div className={'result ' + (won ? 'victory' : '')}>
@@ -552,6 +574,7 @@ export function Match({ initial, ctx, onRestart }) {
                             : 'Você perdeu'}
                   </h2>
                   <p>{s.note}</p>
+                  {videoSlots && <b>{s.credits.toLocaleString('pt-BR')} créditos de demonstração</b>}
                   {match.pairs && s.score && (
                     <b>
                       {s.score[s.me % 2]} × {s.score[1 - (s.me % 2)]}
@@ -590,7 +613,7 @@ export function Match({ initial, ctx, onRestart }) {
           </>
         )}
       </div>
-      {!cardGame && match?.id && !expired && !waiting && !done && !overlay && (
+      {!cardGame && !videoSlots && match?.id && !expired && !waiting && !done && !overlay && (
         <TableEmojiChat matchId={match.id} ctx={ctx} />
       )}
       {!cardGame && showRooms && (

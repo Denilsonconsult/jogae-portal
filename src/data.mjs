@@ -182,8 +182,10 @@ const list = [
     'Cassino',
     1,
     10,
-    'Em até seis giros, alinhe três ou mais símbolos iguais a partir do primeiro rolo.',
-    'Valem as três linhas horizontais, os dois caminhos em V e as duas linhas que saem do meio, fazem um desvio de três casas pela fileira de cima ou de baixo e voltam ao meio. São sete linhas no total, sem apostas.',
+    'As três máquinas dividem seis giros e 200.000 créditos de demonstração. Os créditos valem só nesta rodada e não afetam as fichas da conta.',
+    'Alinhe três ou mais símbolos iguais desde o primeiro rolo. No Sete de Ouro vale a linha central. As máquinas laterais têm sete linhas. O WILD substitui qualquer símbolo.',
+    'Três, quatro ou cinco iguais pagam 3, 5 ou 10 vezes o valor do giro. Três setes vermelhos naturais no início de uma linha pagam 50 vezes. Vale apenas o maior prêmio. A rodada termina ao ganhar ou ao usar os seis giros.',
+    'Use + e − para ajustar a aposta de demonstração. Segure o botão de giro da máquina principal ou toque em Auto nas laterais para repetir. Toque em Parar para interromper.',
   ],
   [
     'videobingo',

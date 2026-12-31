@@ -27,6 +27,7 @@ import './lobbies.css'
 import './refine.css'
 import './game-panel.css'
 import './card-halls.css'
+import './video-slots.css'
 
 const AvatarStore = lazy(() => import('./avatar-store'))
 
@@ -203,6 +204,7 @@ function App() {
   }, [page, lobbyGame, lobbyHall])
   const ctx = {
     inMatch: !!match,
+    dialogOpen: Boolean(modal || needGate),
     accessMenu: () => setNeedGate(true),
     publicJoin: (ref) => run(() => enter(api('tables/' + ref + '/join', {}))),
     presence,
