@@ -191,6 +191,76 @@
   font-weight: 700;
   color: var(--violet);
 }
+.machine {
+  padding: 20px;
+  background: radial-gradient(at 50% 20%, #a731d3, #5318a9 55%, #2d1263);
+  box-shadow: inset 0 0 0 3px #7432c3;
+  border-radius: 25px;
+}
+.machine > div:first-child,
+.paylines {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffdb64;
+  gap: 12px;
+}
+.machine strong {
+  font: 1000 25px var(--display);
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  text-shadow: 0 3px #9c3974;
+}
+.reels {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  background: #331262;
+  gap: 4px 7px;
+  margin: 19px auto;
+  border-radius: 14px;
+  padding: 5px;
+  border: 4px solid #ffc844;
+  box-shadow:
+    0 5px #bc652b,
+    0 9px 25px #3e086a;
+}
+.reels span {
+  aspect-ratio: 1.15;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(170deg, #efebff, #fff 55%, #e0d2ff);
+  border-radius: 6px;
+  font-size: clamp(21px, 7vw, 46px);
+  overflow: hidden;
+}
+.reels span.linehit {
+  background: #ffda47;
+}
+.reels.spinning span b {
+  animation: reel 0.36s ease-out both;
+}
+@keyframes reel {
+  0% {
+    transform: translateY(-100%);
+    filter: blur(4px);
+  }
+  72% {
+    transform: translateY(7%);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+.paylines {
+  gap: 7px;
+  margin-top: 25px;
+}
+.paylines svg {
+  width: min(10vw, 48px);
+  background: #381266;
+  border-radius: 6px;
+  border: 1px solid #a677db;
+}
 .race.ludoboard {
   grid-template-columns: repeat(9, 1fr);
   grid-template-rows: repeat(9, 1fr);
@@ -341,6 +411,12 @@
 @media (max-width: 580px) {
   .animals {
     gap: 5px;
+  }
+  .machine {
+    padding: 15px 10px;
+  }
+  .reels {
+    gap: 3px;
   }
   .numbers-board {
     padding: 14px 10px;

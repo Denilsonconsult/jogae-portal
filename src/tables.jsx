@@ -1,9 +1,9 @@
 import { spot, runner, colors, pawnStyle } from './race.mjs'
 import { useEffect, useState } from 'react'
-import { ArrowRight, Check, Dices, Flag, Lightbulb, RefreshCw, Star } from 'lucide-react'
+import { ArrowRight, Check, Dices, Flag, Lightbulb, RefreshCw, Star, Sparkles } from 'lucide-react'
 import { Card } from './cards'
 import { Face } from './boards'
-import { animals, animalIcons, group } from './arcade-data.mjs'
+import { animals, animalIcons, group, slotIcons, tracks } from './arcade-data.mjs'
 
 const range = (n) => Array.from({ length: n }, (_, i) => i)
 const number = (n) => String(n).padStart(2, '0')
@@ -166,6 +166,44 @@ export function DrawGame({ s, move, done }) {
     </>
   )
 }
+export function VideoSlots({ s, move, done }) {
+  return (
+    <>
+      <div className="machine">
+        <div>
+          <Sparkles size={20} /> <strong>Sete linhas</strong> <Sparkles size={20} />
+        </div>
+        <div className={'reels' + (s.spins ? ' spinning' : '')} key={s.spins}>
+          {s.grid.map((icon, i) => (
+            <span className={s.hits.some((h) => h.includes(i)) ? 'linehit' : ''} key={i}>
+              <b style={{ animationDelay: (i % 5) * 75 + 'ms' }}>{slotIcons[icon]}</b>
+            </span>
+          ))}
+        </div>
+        <div className="paylines">
+          {tracks.map((row, i) => (
+            <svg viewBox="0 0 50 30" key={i} aria-label={'Linha ' + (i + 1)}>
+              <polyline
+                points={row.map((n, j) => 5 + j * 10 + ',' + (5 + Math.floor(n / 5) * 10)).join(' ')}
+                fill="none"
+                stroke="currentColor"
+                strokeLinecap="round"
+                strokeWidth="3"
+              />
+            </svg>
+          ))}
+        </div>
+      </div>
+      <div className="hint">{done ? s.note : 'Alinhe três símbolos iguais a partir da esquerda.'}</div>
+      <div className="controls">
+        <button className="primary" onClick={() => move('spin')} disabled={done}>
+          <RefreshCw size={17} /> Girar • {6 - s.spins} {s.spins === 5 ? 'restante' : 'restantes'}
+        </button>
+      </div>
+    </>
+  )
+}
+
 export function Parcheesi({ s, move, done }) {
   const [die, select] = useState(0)
   useEffect(() => select(0), [s.revision])

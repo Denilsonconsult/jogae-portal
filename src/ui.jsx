@@ -1,7 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { X, Play, Heart, UsersRound, UserRound, CircleHelp, ArrowRight, Gamepad2, Trophy } from 'lucide-react'
 import { byId, hasLobby } from './data.mjs'
-import { tracks } from './arcade-data.mjs'
 import { AvatarPortrait } from './avatar-customizer'
 
 export async function api(path, body, signal) {
@@ -245,34 +244,6 @@ export function Rules({ id, ctx, inside = false }) {
             </p>
           ))}
         </div>
-        {id === 'videoslots' && (
-          <div className="vs-guide">
-            <strong>Linhas do Templo Real e do Pomar Tropical</strong>
-            <div>
-              {tracks.map((line, i) => (
-                <svg viewBox="0 0 50 30" key={i} role="img" aria-label={'Linha ' + (i + 1)}>
-                  {Array.from({ length: 15 }, (_, n) => (
-                    <circle
-                      key={n}
-                      cx={5 + (n % 5) * 10}
-                      cy={5 + Math.floor(n / 5) * 10}
-                      r="1.9"
-                      fill="#827bb0"
-                    />
-                  ))}
-                  <polyline
-                    points={line.map((n, j) => 5 + j * 10 + ',' + (5 + Math.floor(n / 5) * 10)).join(' ')}
-                    fill="none"
-                    stroke="#ffdf59"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth="3.5"
-                  />
-                </svg>
-              ))}
-            </div>
-          </div>
-        )}
         <div className="wininfo">
           <Trophy size={18} /> Cada vitória vale {g.points} pontos.
         </div>

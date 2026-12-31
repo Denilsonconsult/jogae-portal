@@ -371,109 +371,6 @@ async function cards() {
   await p.close()
   console.log('✓ Salão de cartas, partidas individuais e multijogador, troca de jogo no celular')
 }
-async function slots(width) {
-  const p = await open(width)
-  const profile = async () => (await p.request.get(url + '/api/me')).json()
-  const before = await profile()
-  const dialog = p.locator('dialog.match')
-  const machines = dialog.locator('.playing.videoslots .vs-machine')
-  const cabinet = (i) => dialog.locator(`.playing.videoslots .vs-machine[data-index="${i}"]`)
-  const main = cabinet(0)
-  const spin = main.getByRole('button', { name: /Girar •/ })
-  const start = async (button) => {
-    const [response] = await Promise.all([
-      p.waitForResponse((r) => r.url() === url + '/api/match' && r.request().method() === 'POST'),
-      button.click(),
-    ])
-    const { state } = await response.json()
-    assert.equal(state.credits, 200000)
-    assert.equal(state.spins, 0)
-    await dialog.locator('.outcome').waitFor({ state: 'hidden' })
-    await spin.waitFor()
-    return state
-  }
-  const play = async (button, action) => {
-    const [response] = await Promise.all([
-      p.waitForResponse(
-        (r) =>
-          r.url().startsWith(url + '/api/match/') &&
-          r.request().method() === 'POST' &&
-          r.request().postDataJSON().action?.startsWith('spin'),
-      ),
-      button.click(),
-    ])
-    assert.match(response.request().postDataJSON().action, action)
-    const { state, stake } = await response.json()
-    assert.equal(stake, 0)
-    return state
-  }
-  const openGame = btn(p, 'Jogar VideoSlots')
-  const restart = btn(dialog, 'Jogar novamente')
-  await start(openGame)
-  assert.equal(await dialog.locator('.jg-side-panel, .ludi-sidebar').count(), 0)
-  assert.equal(await machines.count(), 3)
-  for (const [i, reels] of [3, 5, 5].entries()) {
-    assert.equal(await cabinet(i).locator('.vs-reel').count(), reels)
-    assert.equal(await cabinet(i).locator('.vs-cell').count(), reels * 3)
-  }
-  assert.ok(await btn(cabinet(2), 'Girar Pomar Tropical').isVisible())
-  assert.ok(await dialog.evaluate((d) => d.scrollWidth <= d.clientWidth + 1), 'VideoSlots ' + width)
-  await snap(p, 'slots-jogo' + width)
-  await btn(dialog, 'Como jogar').click()
-  assert.equal(await dialog.locator('.vs-guide svg').count(), 7)
-  await btn(dialog, 'Voltar à partida').click()
-  await dialog.locator('.vs-collapse').click()
-  assert.equal(await machines.count(), 1)
-  await dialog.locator('.vs-collapse').click()
-  assert.equal(await machines.count(), 3)
-  const bet = main.locator('.vs-bet-value')
-  assert.equal(await bet.innerText(), '7.500')
-  for (const [label, value] of [
-    ['Aumentar aposta', '10.000'],
-    ['Aposta máxima', '15.000'],
-    ['Diminuir aposta', '10.000'],
-  ]) {
-    await btn(main, label).click()
-    assert.equal(await bet.innerText(), value)
-  }
-  let state = await play(btn(cabinet(1), 'Girar Templo Real'), /^spin:1:[0-9]+$/)
-  assert.equal(state.spins, 1)
-  assert.equal(state.credits, 200000 - 7500 + state.payout)
-  assert.deepEqual(
-    state.boards.map((board) => board.spins),
-    [0, 1, 0],
-  )
-  if (state.winner !== undefined) state = await start(restart)
-  const secondarySpins = state.spins
-  for (let n = secondarySpins + 1; n <= 6; n++) {
-    state = await play(spin, secondarySpins ? /^spin:0:10000$/ : /^spin$/)
-    assert.equal(state.spins, n)
-    assert.deepEqual(
-      state.boards.map((board) => board.spins),
-      [n - secondarySpins, secondarySpins, 0],
-    )
-    if (state.winner !== undefined) break
-  }
-  assert.notEqual(state.winner, undefined)
-  // A conta nova pode subir de nível após duas vitórias. Só esse bônus entra no extrato.
-  const after = await profile()
-  const { history } = await (await p.request.get(url + '/api/shop')).json()
-  assert.equal(history.length, after.level - before.level)
-  for (const entry of history) {
-    assert.match(entry.label, /^Subiu para Nível /)
-    assert.equal(entry.amount, Number(entry.label.split(' ').at(-1)) * 10000)
-  }
-  assert.equal(after.chips, before.chips + history.reduce((sum, entry) => sum + entry.amount, 0))
-  await start(restart)
-  assert.ok(await spin.isEnabled())
-  await close(p)
-  await openGame.waitFor()
-  assert.equal(await p.locator('.ludi-lobby').count(), 0)
-  await p.close()
-  console.log(
-    '✓ VideoSlots com três máquinas, ajustes de aposta, giros compartilhados e reinício em ' + width,
-  )
-}
 async function all(width) {
   const p = await open(width)
   for (const g of games) {
@@ -696,13 +593,10 @@ try {
   const tests = process.argv.slice(2)
   for (const task of tests.length
     ? tests
-    : ['catalog', 'studio', 'cards', 'slots', '390', '1280', 'room', 'shop', 'moderate']) {
+    : ['catalog', 'studio', 'cards', '390', '1280', 'room', 'shop', 'moderate']) {
     if (task === 'shop') {
       await shop(390)
       await shop(1280)
-    } else if (task === 'slots') {
-      await slots(390)
-      await slots(1280)
     } else if (task === 'moderate') await moderate()
     else if (task === 'room') await multiplayer()
     else if (task === 'cards') await cards()

@@ -37,14 +37,6 @@ Toque no contador verde no topo ou escolha **Jogadores online** no menu do avata
 
 O bloqueio identifica o perfil. Uma nova conta ou um navegador sem o cookie anterior pode criar um perfil diferente. Para impedir a entrada de desconhecidos mesmo se o código circular, use a restrição por número e confira a solicitação antes de aceitar.
 
-### VideoSlots
-
-Abra **Jogos → Cassino → VideoSlots**. No computador, o Sete de Ouro ocupa o painel principal e o Templo Real e o Pomar Tropical ficam à direita. No celular, as duas máquinas menores ficam abaixo da principal. A seta rosa recolhe ou mostra as duas máquinas.
-
-Cada rodada começa com 200.000 créditos de demonstração e até seis giros compartilhados. Os botões **+** e **−** ajustam a aposta de cada máquina. **Max Bet** seleciona o valor máximo. Para girar, toque em **Spin**. Para repetir, segure **Spin** na principal ou toque em **Auto** nas laterais. Use **Parar** para interromper. O servidor encerra a rodada no primeiro prêmio ou após o sexto giro. Os créditos da rodada não afetam as fichas da conta.
-
-O botão de informações explica as linhas, os coringas e os prêmios. A engrenagem permite ativar o giro rápido. A partida continua valendo pontos e experiência. Ao subir de nível, o perfil recebe o bônus de fichas habitual do portal. Para validar as três máquinas com o Chromium instalado, execute `npm run build` e `npm run test:ui -- slots`.
-
 ### Mesas no salão
 
 Ao clicar em **Jogar** em Truco Paulista, Poker Texas, Tranca, Buraco, Rummy, Paciência, Joker Poker ou Blackjack, você entra no salão do jogo. **Jogar agora** inicia uma partida rápida. **Abrir** e **Criar mesa** permitem configurar uma mesa com outras pessoas nos jogos multijogador. Em Paciência, Joker Poker e Blackjack, esses botões iniciam uma partida individual. Use **Salas** para voltar ao salão durante uma partida.
