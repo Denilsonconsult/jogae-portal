@@ -1,7 +1,7 @@
 import { Teams, ModePicker, VariantPicker } from './social'
 import { isMeldGame, variants } from './meld-rules.mjs'
-import { MeldTable, Joker, Bicho, DrawGame, VideoSlots, Parcheesi, Words } from './tables'
-import { useEffect, useState, useRef } from 'react'
+import { MeldTable, Joker, Bicho, DrawGame, Parcheesi, Words } from './tables'
+import { lazy, Suspense, useEffect, useState, useRef } from 'react'
 import {
   Ban,
   CircleHelp,
@@ -14,10 +14,6 @@ import {
   Coins,
   Target,
   Timer,
-  Maximize2,
-  Minimize2,
-  PanelRightClose,
-  PanelRightOpen,
 } from 'lucide-react'
 import { Lobby, BlockPlayer } from './moderation'
 
@@ -29,6 +25,8 @@ import { CardMatchSidebar } from './card-match-sidebar'
 import { Bingo, Memoria, Frutas, Roleta } from './single'
 import { DamasXadrez, Domino, Ludo } from './boards'
 import { Truco, Poker, Blackjack, Paciencia } from './cards'
+
+const VideoSlots = lazy(() => import('./video-slots'))
 
 const views = {
   bingo: Bingo,
@@ -51,7 +49,6 @@ const views = {
   bicho: Bicho,
   tombola: DrawGame,
   videobingo: DrawGame,
-  videoslots: VideoSlots,
   parcheesi: Parcheesi,
   cruzadas: Words,
 }
@@ -66,23 +63,19 @@ export function Match({ initial, ctx, onRestart }) {
   const [copied, setCopied] = useState(false)
   const [finished, setFinished] = useState(false)
   const [review, setReview] = useState(false)
+  const [slotIndex, selectSlot] = useState(initial.slotIndex ?? null)
+  const [guideIndex, setGuideIndex] = useState(null)
   const [secsLeft, setSecsLeft] = useState(() => match.turnSec || 25)
   const [currentRoom, setCurrentRoom] = useState(DEFAULT_ROOM)
   const [showRooms, setShowRooms] = useState(false)
   const [fullscreen, setFullscreen] = useState(false)
-  const [hideSidebar, setHideSidebar] = useState(false)
-  useEffect(() => {
-    const onFs = () => {
-      if (!document.fullscreenElement) setFullscreen(false)
-    }
-    document.addEventListener('fullscreenchange', onFs)
-    return () => document.removeEventListener('fullscreenchange', onFs)
-  }, [])
 
   const top = useRef(),
+    destination = useRef(),
     sending = useRef(false)
   const g = byId[game],
     cardGame = isCardGame(g),
+    videoSlots = game === 'videoslots',
     Table = views[game],
     done = s?.winner !== undefined
   const waiting = !s,
@@ -96,17 +89,14 @@ export function Match({ initial, ctx, onRestart }) {
     selectBlock(id)
     setOverlay('block')
   }
-  function toggleFullscreen(e) {
-    e?.preventDefault?.()
-    e?.stopPropagation?.()
-    const next = !fullscreen
-    setFullscreen(next)
+  function toggleFullscreen() {
     try {
-      const targetEl = top.current?.closest('dialog') || document.documentElement
-      if (next && !document.fullscreenElement) {
-        targetEl.requestFullscreen?.()?.catch?.(() => {})
-      } else if (!next && document.fullscreenElement) {
-        document.exitFullscreen?.()?.catch?.(() => {})
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.()
+        setFullscreen(true)
+      } else {
+        document.exitFullscreen?.()
+        setFullscreen(false)
       }
     } catch {}
   }
@@ -268,8 +258,10 @@ export function Match({ initial, ctx, onRestart }) {
         }
       ctx.leave()
       if (toHall === true) ctx.openLobby(game, match.hall || initial.quickTable?.hall)
+      else if (destination.current) ctx.go(destination.current)
     })
-  function close(toHall = false) {
+  function close(toHall = false, page) {
+    destination.current = page
     if (overlay) {
       setOverlay('')
       return
@@ -281,12 +273,15 @@ export function Match({ initial, ctx, onRestart }) {
     setOverlay(toHall === true ? 'exit-hall' : 'exit')
   }
   const props = { s, move, busy, players, paused: Boolean(overlay), done }
+  const restart = () => submit(() => onRestart(undefined, undefined, slotIndex))
+  const newGallery = () => submit(() => onRestart())
   return (
     <Modal
       onClose={() => close()}
       extra={
         'match ' +
-        (cardGame && !overlay && !expired ? (s ? 'card-match card-active ' : 'card-match ') + (fullscreen ? 'card-fullscreen ' : '') + (hideSidebar ? 'card-solo-table ' : '') : '') +
+        (videoSlots && !overlay && !expired ? 'slot-match ' : '') +
+        (cardGame && !overlay && !expired ? (s ? 'card-match card-active ' : 'card-match ') : '') +
         (overlay ? 'compact' : isMeldGame(game) && s ? 'wide-felt' : match.pairs ? 'duo-match' : '')
       }
       wide
@@ -301,14 +296,9 @@ export function Match({ initial, ctx, onRestart }) {
         ) : (
           <>
             {cardGame && !expired && (
-              <>
-                <button type="button" className="card-btn-sair" title="Voltar ao salão" onClick={() => close(true)}>
-                  Sair
-                </button>
-                <button type="button" className="card-icon-btn" title="Salas" aria-label="Salas" onClick={() => close(true)}>
-                  <DoorOpen size={15} />
-                </button>
-              </>
+              <button className="ludi-salas-btn" title="Voltar ao salão" onClick={() => close(true)}>
+                <DoorOpen size={17} /> Salas
+              </button>
             )}
             <h2>
               {g.name}
@@ -317,53 +307,10 @@ export function Match({ initial, ctx, onRestart }) {
               )}
             </h2>
             {cardGame && !expired && (
-              <>
-                <div className="card-xp-star-bar" title="Nível e progresso">
-                  <span className="card-star-lv">{ctx.user?.level || 1}</span>
-                  <div className="card-xp-pill">
-                    <div className="card-xp-fill" style={{ width: '48%' }} />
-                  </div>
-                </div>
-                {(match.tableNo || initial.quickTable?.number) && (
-                  <span className="card-mesa-tag">Mesa {match.tableNo || initial.quickTable?.number}</span>
-                )}
-                <div className="card-chips-box">
-                  <span className="card-chips-val">
-                    🪙 {(ctx.user?.chips ?? 94420).toLocaleString('pt-BR')} fichas
-                  </span>
-                  <button
-                    type="button"
-                    className="card-btn-comprar"
-                    onClick={() => ctx.openModal?.('shop') || ctx.notify?.('Loja de fichas disponível no menu superior!')}
-                  >
-                    Comprar
-                  </button>
-                </div>
-                <button
-                  type="button"
-                  className={`card-action-pill${hideSidebar ? ' is-on' : ''}`}
-                  title={hideSidebar ? 'Mostrar chat e mini-jogos' : 'Ocultar chat e ampliar só a mesa'}
-                  aria-label={hideSidebar ? 'Mostrar barra lateral' : 'Só a mesa'}
-                  onClick={(e) => {
-                    e.preventDefault()
-                    e.stopPropagation()
-                    setHideSidebar((v) => !v)
-                  }}
-                >
-                  {hideSidebar ? <PanelRightOpen size={14} /> : <PanelRightClose size={14} />}
-                  <span>{hideSidebar ? 'Chat' : 'Só mesa'}</span>
-                </button>
-                <button
-                  type="button"
-                  className={`card-action-pill${fullscreen ? ' is-on' : ''}`}
-                  title={fullscreen ? 'Reduzir tela' : 'Ampliar para tela cheia'}
-                  aria-label={fullscreen ? 'Reduzir tela' : 'Ampliar tela'}
-                  onClick={toggleFullscreen}
-                >
-                  {fullscreen ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
-                  <span>{fullscreen ? 'Reduzir' : 'Ampliar'}</span>
-                </button>
-              </>
+              <small className="card-hall-name">
+                {hallName ? 'Sala ' + hallName : invite ? 'Sala por convite' : 'Partida rápida'}
+                {initial.quickTable?.number && ' · Mesa ' + initial.quickTable.number}
+              </small>
             )}
             {invite && match.host && s && !done && players.some((v, i) => i && v.id) && (
               <button
@@ -388,7 +335,7 @@ export function Match({ initial, ctx, onRestart }) {
           </>
         )}
       </div>
-      {!cardGame && !overlay && !expired && (
+      {!cardGame && !videoSlots && !overlay && !expired && (
         <GameTopBar
           ctx={ctx}
           game={game}
@@ -399,7 +346,7 @@ export function Match({ initial, ctx, onRestart }) {
           onToggleFullscreen={toggleFullscreen}
         />
       )}
-      {!cardGame && (match.hall || match.stake > 0 || match.tableNo) && !overlay && (
+      {(match.hall || match.stake > 0 || match.tableNo) && !overlay && (
         <div className="match-meta-bar">
           {match.tableNo && <span className="mm-pill mesa">Mesa {match.tableNo}</span>}
           {match.stake > 0 && (
@@ -461,7 +408,7 @@ export function Match({ initial, ctx, onRestart }) {
           confirm={() => manage('block', targetPlayer.id)}
         />
       )}
-      {overlay === 'rules' && <Rules id={game} inside ctx={ctx} />}
+      {overlay === 'rules' && <Rules id={game} inside ctx={ctx} slotIndex={guideIndex} />}
       {(overlay === 'exit' || overlay === 'exit-hall') && (
         <div className="modalpad confirm">
           <div className="bigicon">
@@ -574,60 +521,50 @@ export function Match({ initial, ctx, onRestart }) {
                 </span>
               </div>
             )}
-            <div className={cardGame ? 'ludi-body card-match-layout' : 'jg-match-layout'}>
-              <div className="jg-match-main">
-                {cardGame && !done && s && players.length > 0 && (
-                  <div className="card-felt-hud" aria-label="Jogadores e tempo de turno">
-                    {players.slice(0, 2).map((pl, idx) => {
-                      if (!pl) return null
-                      const isTurn = s.turn === idx
-                      const isMe = idx === s.me
-                      const scoreVal = s.score ? s.score[idx % 2] : s.totals ? s.totals[idx] : 0
-                      const mm = String(Math.floor((secsLeft || 25) / 60))
-                      const ss = String((secsLeft || 25) % 60).padStart(2, '0')
-                      return (
-                        <div
-                          key={pl.id || idx}
-                          className={`card-hud-seat ${isMe ? 'is-me' : 'is-rival'}${isTurn ? ' is-turn' : ''}`}
-                        >
-                          <div className="card-hud-ava">
-                            <Avatar id={pl.avatar ?? idx} config={pl.avatarConfig} className="card-hud-avatar-el" />
-                            {isTurn && (
-                              <span className="card-turn-ring" title="Tempo restante">
-                                {mm}:{ss}
-                              </span>
-                            )}
-                          </div>
-                          <span className="card-hud-name">{pl.name}</span>
-                          <span className="card-hud-score">{scoreVal ?? 0}</span>
-                        </div>
-                      )
-                    })}
-                    {match.stake > 0 && (
-                      <div className="card-acum-pill">
-                        <small>Acum.</small>
-                        <strong>{(match.stake * 2).toLocaleString('pt-BR')}</strong>
-                      </div>
+            {videoSlots ? (
+              <div className="playing videoslots">
+                <Suspense fallback={<div role="status">Carregando jogos…</div>}>
+                  <VideoSlots
+                    {...props}
+                    ctx={ctx}
+                    paused={Boolean(overlay || expired || ctx.dialogOpen)}
+                    spinError={error}
+                    selected={slotIndex}
+                    onSelect={selectSlot}
+                    onNewGallery={newGallery}
+                    onNavigate={(page) => close(false, page)}
+                    onRules={(index) => {
+                      setGuideIndex(index)
+                      setOverlay('rules')
+                    }}
+                  />
+                </Suspense>
+              </div>
+            ) : (
+              <div className={cardGame ? 'ludi-body card-match-layout' : 'jg-match-layout'}>
+                <div className="jg-match-main">
+                  <div className={'playing ' + game + (busy ? ' busy' : '')}>
+                    {game === 'bicho' ? (
+                      <BichoFullBoard ctx={ctx} room={currentRoom} />
+                    ) : (
+                      <Table {...props} />
                     )}
                   </div>
-                )}
-                <div className={'playing ' + game + (busy ? ' busy' : '')}>
-                  {game === 'bicho' ? <BichoFullBoard ctx={ctx} room={currentRoom} /> : <Table {...props} />}
                 </div>
+                {cardGame ? (
+                  <CardMatchSidebar
+                    match={match}
+                    quickTable={initial.quickTable}
+                    ctx={ctx}
+                    fullscreen={fullscreen}
+                    toggleFullscreen={toggleFullscreen}
+                    onReturn={() => close(true)}
+                  />
+                ) : (
+                  <GameSidePanel game={game} ctx={ctx} room={currentRoom} />
+                )}
               </div>
-              {cardGame ? (
-                !hideSidebar && <CardMatchSidebar
-                  match={match}
-                  quickTable={initial.quickTable}
-                  ctx={ctx}
-                  fullscreen={fullscreen}
-                  toggleFullscreen={toggleFullscreen}
-                  onReturn={() => close(true)}
-                />
-              ) : (
-                <GameSidePanel game={game} ctx={ctx} room={currentRoom} />
-              )}
-            </div>
+            )}
             {finished && !review && (
               <div className="outcome">
                 <div className={'result ' + (won ? 'victory' : '')}>
@@ -650,6 +587,7 @@ export function Match({ initial, ctx, onRestart }) {
                             : 'Você perdeu'}
                   </h2>
                   <p>{s.note}</p>
+                  {videoSlots && <b>{s.credits.toLocaleString('pt-BR')} créditos de demonstração</b>}
                   {match.pairs && s.score && (
                     <b>
                       {s.score[s.me % 2]} × {s.score[1 - (s.me % 2)]}
@@ -667,10 +605,15 @@ export function Match({ initial, ctx, onRestart }) {
                       <Star fill="currentColor" size={17} />+{match.points ?? g.points} pontos
                     </div>
                   )}
-                  <button className="primary" disabled={busy} onClick={() => submit(onRestart)}>
+                  <button className="primary" disabled={busy} onClick={restart}>
                     <RefreshCw size={17} />
                     {match.hall ? 'Voltar às mesas' : invite ? 'Criar nova sala' : 'Jogar novamente'}
                   </button>
+                  {videoSlots && (
+                    <button className="secondary" disabled={busy} onClick={newGallery}>
+                      Escolher outro jogo
+                    </button>
+                  )}
                   <button className="more" onClick={() => setReview(true)}>
                     Conferir partida
                   </button>
@@ -680,7 +623,7 @@ export function Match({ initial, ctx, onRestart }) {
             {review && (
               <div className="after">
                 <b>{s.winner === -1 ? 'Empate' : won ? 'Vitória' : 'Derrota'}</b>
-                <button className="primary" onClick={() => submit(onRestart)}>
+                <button className="primary" onClick={restart}>
                   {match.hall ? 'Voltar às mesas' : invite ? 'Criar nova sala' : 'Jogar novamente'}
                 </button>
               </div>
@@ -688,7 +631,7 @@ export function Match({ initial, ctx, onRestart }) {
           </>
         )}
       </div>
-      {!cardGame && match?.id && !expired && !waiting && !done && !overlay && (
+      {!cardGame && !videoSlots && match?.id && !expired && !waiting && !done && !overlay && (
         <TableEmojiChat matchId={match.id} ctx={ctx} />
       )}
       {!cardGame && showRooms && (

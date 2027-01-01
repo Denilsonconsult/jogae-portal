@@ -29,15 +29,8 @@ function sequence(list, joker) {
 }
 
 // A posição natural de um dois do próprio naipe tem prioridade sobre seu uso como curinga.
-export const isJokerCanasta = (id, group) =>
-  id === 'tranca' && group.length >= 7 && group.every((c) => c[0] === '2')
-
 export function meld(id, cards, variant = 'aberto') {
   if (cards.length < 3 || cards.length > (id === 'rummy' ? 13 : 14)) return
-  // Tranca: permite jogo puro de curingas (2) para formar Canastra de Curingas (7 dois = 1000 pts)
-  if (id === 'tranca' && cards.every((c) => c[0] === '2') && cards.length <= 8) {
-    return [...cards]
-  }
   const flexible = cards.filter((c) => wild(id, c))
   const fixed = cards.filter((c) => !wild(id, c))
   if (flexible.length > 2 || !fixed.length) return
@@ -61,13 +54,12 @@ export function meld(id, cards, variant = 'aberto') {
 }
 
 export const clean = (id, group) =>
-  isJokerCanasta(id, group) ||
-  (group.length >= 7 &&
-    group.every(
-      (c, i) =>
-        !wild(id, c) ||
-        (c[0] === '2' && group[i + 1] === '3' + c[1] && (!i || (i === 1 && group[0] === 'A' + c[1]))),
-    ))
+  group.length >= 7 &&
+  group.every(
+    (c, i) =>
+      !wild(id, c) ||
+      (c[0] === '2' && group[i + 1] === '3' + c[1] && (!i || (i === 1 && group[0] === 'A' + c[1]))),
+  )
 export const canasta = (sets, id) => sets.some((m) => clean(id, m))
 export const reserveCount = (s, t) => (Array.isArray(s.reserve[t]) ? s.reserve[t].length : s.reserve[t])
 
@@ -91,22 +83,8 @@ export function combination(s, indices, k = null, mode = 'hand') {
   if (k !== null && (!Number.isInteger(k) || k < 0 || k >= sets.length)) return
   const fromHand = indices.map((i) => h[i])
   if (take) fromHand.push(s.pile.at(-1))
-  const existing = k === null ? null : sets[k]
-  const wasDirtyCanasta = s.id === 'tranca' && existing && existing.length >= 7 && !clean(s.id, existing)
-  let cards = meld(s.id, [...(existing || []), ...fromHand], s.variant)
+  const cards = meld(s.id, [...(k === null ? [] : sets[k]), ...fromHand], s.variant)
   if (!cards) return
-  if (wasDirtyCanasta && clean(s.id, cards)) {
-    // Regra oficial da Tranca: não se pode limpar canastra já suja — o 2 continua como curinga na extremidade direita (ou esquerda)
-    const suit = cards.find((c) => c[0] !== '2')?.[1]
-    const twoIdx = cards.findIndex((c) => c === '2' + suit)
-    if (twoIdx !== -1) {
-      const twoCard = cards[twoIdx]
-      const rest = cards.filter((_, idx) => idx !== twoIdx)
-      const reloc = sequence(rest, twoCard)
-      if (reloc && !clean(s.id, reloc)) cards = reloc
-      else return
-    }
-  }
   const remaining = h.length - indices.length + (take ? (s.pileCount ?? s.pile.length) - 1 : 0)
   if (
     remaining === 0 &&

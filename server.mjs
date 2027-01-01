@@ -15,7 +15,6 @@ import { safeHeaders, guard, digest } from './api/safety.mjs'
 import { setupStore } from './api/store.mjs'
 import { setupLobbies, HALLS } from './api/lobbies.mjs'
 import { setupOffers } from './api/offers.mjs'
-import { setupVideoSlots } from './api/videoslots.mjs'
 import { setupAvatars } from './api/avatars.mjs'
 import { classicForProfile, defaultAvatarForGender } from './src/avatar-catalog.mjs'
 import { setupClubSuite } from './api/club-suite.mjs'
@@ -190,7 +189,6 @@ const halls = setupHalls({ ...deps, store, access })
 setupPresence({ ...deps, HALLS, social, halls, getAvatarConfig: avatars.getConfig })
 setupLobbies({ ...deps, store, access, halls, broadcast: realtime.broadcast })
 setupOffers({ ...deps, store, broadcast: realtime.broadcast })
-setupVideoSlots({ ...deps, store, progression })
 pgBridge = setupPgBridge({ all })
 app.get('/api/payments/asaas/status', (_, res) => res.json({ enabled: false }))
 app.post('/webhooks/asaas', (_, res) => res.sendStatus(404))

@@ -1,6 +1,15 @@
 import { range, pick, deck, shuffle, finish, high, result } from './util.mjs'
 import { pokerScore } from './cards.mjs'
-import { animals, group, tracks, slotIcons } from '../src/arcade-data.mjs'
+import {
+  animals,
+  group,
+  tracks,
+  slotMachines,
+  slotBets,
+  slotDefaultBet,
+  slotSpinLimit,
+  slotAction,
+} from '../src/arcade-data.mjs'
 const balls = (n) => shuffle(range(n).map((i) => i + 1))
 export function wildPoker(hand) {
   const natural = hand.filter((c) => c !== '★')
@@ -118,26 +127,100 @@ export const videobingo = {
     if (s.draws.length === 35) finish(s, 1, 'As 35 bolas saíram sem completar uma linha ou os quatro cantos.')
   },
 }
-export function slotHits(grid) {
-  return tracks
-    .map((row) => {
-      const n = row.findIndex((i) => grid[i] !== grid[row[0]])
-      return n === -1 ? row : n >= 3 ? row.slice(0, n) : []
-    })
-    .filter((row) => row.length)
+const wild = 8
+export function slotHits(grid, lines = tracks) {
+  const hits = []
+  for (const line of lines) {
+    // Um curinga inicial assume o valor do primeiro símbolo comum da linha.
+    let symbol
+    let n = 0
+    for (const i of line) {
+      if (grid[i] !== wild) {
+        symbol ??= grid[i]
+        if (grid[i] !== symbol) break
+      }
+      n++
+    }
+    if (n >= 3) hits.push(line.slice(0, n))
+  }
+  return hits
 }
+
+function slotMultiplier(machine, grid, line) {
+  if (line.slice(0, 3).every((i) => grid[i] === machine.special)) return machine.jackpot
+  return machine.payouts[line.length]
+}
+
+const slotTurns = new Map(
+  slotMachines.flatMap((_, index) => slotBets.map((bet) => [slotAction(index, bet), { index, bet }])),
+)
+const slotDisplays = [
+  [4, 3, 9, 7, 8, 7, 1, 9, 4],
+  [10, 12, 9, 2, 11, 12, 3, 10, 8, 9, 11, 7, 4, 12, 10],
+  [0, 6, 1, 2, 5, 4, 1, 3, 6, 0, 5, 0, 6, 4, 1],
+]
+function createBoard(machine, index) {
+  const board = { grid: [], hits: [], spins: 0 }
+  if (slotDisplays[index]) board.grid = [...slotDisplays[index]]
+  else if (machine.sectors) board.grid = [0]
+  else {
+    // O símbolo exclusivo fica no centro da vitrine, sem gastar um giro.
+    const { columns } = machine
+    const icons = machine.symbols.filter((n) => n !== wild)
+    const center = Math.floor(columns / 2)
+    board.grid = range(3).flatMap((row) =>
+      range(columns).map((col) => icons[(icons.length + col - center + (row - 1) * 2) % icons.length]),
+    )
+  }
+  return board
+}
+
+function spinBoard(machine, board) {
+  if (machine.sectors) {
+    const sector = pick(range(machine.sectors.length))
+    board.grid = [sector]
+    return machine.sectors[sector]
+  }
+  board.grid = range(machine.columns * 3).map(() => pick(machine.symbols))
+  board.hits = slotHits(board.grid, machine.lines)
+  // Se várias linhas combinarem, paga apenas o maior prêmio.
+  return Math.max(0, ...board.hits.map((line) => slotMultiplier(machine, board.grid, line)))
+}
+
 export const videoslots = {
   init(s) {
-    Object.assign(s, { grid: range(15).map((i) => (3 * i + Math.floor(i / 5)) % 7), hits: [], spins: 0 })
+    Object.assign(s, {
+      boards: slotMachines.map(createBoard),
+      spins: 0,
+      credits: 200000,
+      payout: 0,
+      lastMachine: 0,
+      lastBet: slotDefaultBet,
+    })
   },
-  options: () => ['spin'],
-  move(s) {
-    s.grid = range(15).map(() => pick(range(slotIcons.length)))
-    s.hits = slotHits(s.grid)
+  options(s) {
+    const actions = []
+    for (const [action, { bet }] of slotTurns) if (bet <= s.credits) actions.push(action)
+    return actions
+  },
+  move(s, action) {
+    const { index, bet } = slotTurns.get(action)
+    const machine = slotMachines[index]
+    const board = s.boards[index]
+    const multiplier = spinBoard(machine, board)
+    board.spins++
     s.spins++
-    if (s.hits.length)
-      finish(s, 0, Math.max(...s.hits.map((row) => row.length)) + ' símbolos iguais na sequência!')
-    else if (s.spins === 6)
-      finish(s, 1, 'Fim das seis rodadas. Nenhuma linha começou com três símbolos iguais.')
+    s.lastMachine = index
+    s.lastBet = bet
+    // O saldo de demonstração existe somente nesta partida.
+    s.payout = bet * multiplier
+    s.credits += s.payout - bet
+    if (s.payout) {
+      const prize = s.payout.toLocaleString('pt-BR')
+      const label = multiplier === machine.jackpot ? 'Jackpot' : machine.name
+      finish(s, 0, `${label} · ${multiplier}×! Você ganhou ${prize} créditos de demonstração.`)
+    } else if (s.spins === slotSpinLimit) {
+      finish(s, 1, 'Fim dos seis giros. Nenhum prêmio nesta rodada.')
+    }
   },
 }

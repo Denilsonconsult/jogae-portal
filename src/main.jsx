@@ -27,15 +27,15 @@ import './lobbies.css'
 import './refine.css'
 import './game-panel.css'
 import './card-halls.css'
+import './video-slots.css'
+import './slot-gallery.css'
 
 const AvatarStore = lazy(() => import('./avatar-store'))
-const VideoSlotsRoom = lazy(() => import('./videoslots-room'))
 
 function route() {
   const hash = location.hash.slice(1)
   if (hash.startsWith('salas/')) return 'salas'
-  if (hash.startsWith('videoslots/')) return 'videoslots'
-  return ['jogos', 'salas', 'ranking', 'torneios', 'ofertas-admin', 'videoslots'].includes(hash) ? hash : 'inicio'
+  return ['jogos', 'salas', 'ranking', 'torneios', 'ofertas-admin'].includes(hash) ? hash : 'inicio'
 }
 function lobbyRoute() {
   const [, id, hall] = location.hash.split('/')
@@ -182,7 +182,7 @@ function App() {
       working.current = false
     }
   }
-  const enter = async (req, quickTable) => {
+  const enter = async (req, quickTable, slotIndex) => {
     const m = await req
     if (m.offer) {
       open('stake', m)
@@ -190,7 +190,7 @@ function App() {
     }
     close()
     setRejoin('')
-    setMatch(quickTable ? { ...m, quickTable } : m)
+    setMatch(m.game === 'videoslots' ? { ...m, slotIndex } : quickTable ? { ...m, quickTable } : m)
     sessionStorage.setItem('room', m.code)
   }
   const presence = usePresence(
@@ -205,6 +205,7 @@ function App() {
   }, [page, lobbyGame, lobbyHall])
   const ctx = {
     inMatch: !!match,
+    dialogOpen: Boolean(modal || needGate),
     accessMenu: () => setNeedGate(true),
     publicJoin: (ref) => run(() => enter(api('tables/' + ref + '/join', {}))),
     presence,
@@ -285,12 +286,10 @@ function App() {
       }),
     playNow: (id, quickTable) => {
       if (!requireAccess()) return
-      if (id === 'videoslots') return go('videoslots')
       return run(() => enter(api('match', { id }), quickTable))
     },
     start: (id, invite = false, only = null, pairs = false, variant, hall = null, stake = 0) => {
       if (!requireAccess()) return
-      if (!invite && id === 'videoslots') return go('videoslots')
       if (!invite && isCardGame(byId[id])) return ctx.openLobby(id)
       return run(() => enter(api('match', { id, invite, only, pairs, variant, hall, stake })))
     },
@@ -341,13 +340,6 @@ function App() {
         </Suspense>
       )
       break
-    case 'videoslots':
-      content = (
-        <Suspense fallback={<p role="status">Carregando Sala de 240 VideoSlots…</p>}>
-          <VideoSlotsRoom ctx={ctx} onClose={close} />
-        </Suspense>
-      )
-      break
     case 'vip':
       content = <VipClubModal ctx={ctx} />
       break
@@ -382,12 +374,6 @@ function App() {
   return (
     <>
       <Header ctx={ctx} />
-      {page === 'videoslots' ? (
-        <Suspense fallback={<div className="vs-viewport-shell"><p role="status" style={{ color: '#fff' }}>Carregando Sala de 240 VideoSlots…</p></div>}>
-          <VideoSlotsRoom ctx={ctx} initialSlotId={location.hash.split('/')[1] || ''} onClose={() => go('inicio')} />
-        </Suspense>
-      ) : (
-      <>
       <main className="wrap">
         {!match && !modal && <Invitations ctx={ctx} />}
         {offline && (
@@ -521,8 +507,6 @@ function App() {
           </div>
         </div>
       </footer>
-      </>
-      )}
       {modal && (
         <Modal
           extra={
@@ -532,11 +516,9 @@ function App() {
                 ? 'personal'
                 : modal.type === 'assistir'
                   ? 'spectator-modal'
-                  : modal.type === 'videoslots'
-                    ? 'videoslots-room-modal'
-                    : ['avatares', 'vip', 'missoes'].includes(modal.type)
-                      ? 'avatar-store-modal'
-                      : ''
+                  : ['avatares', 'vip', 'missoes'].includes(modal.type)
+                    ? 'avatar-store-modal'
+                    : ''
           }
           key={modal.type}
           label={modal.type}
@@ -555,7 +537,7 @@ function App() {
           key={match.code}
           initial={match}
           ctx={ctx}
-          onRestart={async (pairs = match.pairs, variant = match.variant) =>
+          onRestart={async (pairs = match.pairs, variant = match.variant, slotIndex) =>
             match.hall || match.settings?.hall
               ? (() => {
                   ctx.leave()
@@ -564,6 +546,7 @@ function App() {
               : enter(
                   api('match', { id: match.game, invite: match.invite, only: match.only, pairs, variant }),
                   match.quickTable,
+                  slotIndex,
                 )
           }
         />

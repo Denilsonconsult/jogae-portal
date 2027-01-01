@@ -1,6 +1,7 @@
-import { useEffect, useRef } from 'react'
+import { lazy, Suspense, useEffect, useRef } from 'react'
 import { X, Play, Heart, UsersRound, UserRound, CircleHelp, ArrowRight, Gamepad2, Trophy } from 'lucide-react'
 import { byId, hasLobby } from './data.mjs'
+import { slotMachines } from './arcade-data.mjs'
 import { AvatarPortrait } from './avatar-customizer'
 
 export async function api(path, body, signal) {
@@ -224,7 +225,10 @@ export function Grid({ items, ctx }) {
     </div>
   )
 }
-export function Rules({ id, ctx, inside = false }) {
+const MachineGuide = lazy(() => import('./slot-guide'))
+
+export function Rules({ id, ctx, inside = false, slotIndex }) {
+  const machine = id === 'videoslots' && slotMachines[slotIndex]
   const g = byId[id]
   return (
     <>
@@ -235,9 +239,14 @@ export function Rules({ id, ctx, inside = false }) {
         <div className="kicker">
           <CircleHelp size={16} /> Como jogar
         </div>
-        <h2>{g.name}</h2>
+        <h2>{machine ? machine.name : g.name}</h2>
+        {machine && (
+          <Suspense fallback={null}>
+            <MachineGuide machine={machine} />
+          </Suspense>
+        )}
         <div className="rulelist">
-          {g.rules.map((r, i) => (
+          {(machine ? [g.rules[1], g.rules[3]] : g.rules).map((r, i) => (
             <p key={r}>
               <b>{i + 1}</b>
               {r}

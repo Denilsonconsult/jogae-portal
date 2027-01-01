@@ -6,7 +6,6 @@ import {
   wild,
   canasta,
   clean,
-  isJokerCanasta,
   combination,
   meld,
   closedPile,
@@ -67,15 +66,13 @@ function tally(s, final = false) {
       sets.map((m) =>
         m.length < 7
           ? 0
-          : isJokerCanasta(s.id, m)
-            ? 1000
-            : !clean(s.id, m)
-              ? 100
-              : m.length === 14
-                ? 1000
-                : m.length === 13 && (m[0][0] === 'A' || m.at(-1)[0] === 'A')
-                  ? 500
-                  : 200,
+          : !clean(s.id, m)
+            ? 100
+            : m.length === 14
+              ? 1000
+              : m.length === 13 && m[0][0] === 'A'
+                ? 500
+                : 200,
       ),
     )
     const reds =
@@ -88,10 +85,9 @@ function tally(s, final = false) {
 
 function countPoints(s) {
   tally(s, true)
-  const winner = s.id === 'tranca' && s.score[0] === s.score[1] ? 0 : result(...s.score)
   finish(
     s,
-    winner,
+    result(...s.score),
     s.id === 'rummy'
       ? 'Fim da rodada. Vence quem tiver menos pontos na mão.'
       : 'Fim da rodada por pontos. Foram descontadas as cartas na mão e os mortos não retirados.',
